@@ -1,0 +1,13 @@
+{
+  "documentId": 1,
+  "kind": "create",
+  "handle": "handle-3",
+  "componentIds": [
+    "componentIds-5"
+  ],
+  "toolboxItemId": "toolboxItemId-6",
+  "pointer": {
+    "x": 8.5,
+    "y": 9.5
+  }
+}

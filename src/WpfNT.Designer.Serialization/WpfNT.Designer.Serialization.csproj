@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lossless XAML document model and source <-> object tree round-trip. -->
+  <PropertyGroup>
+    <RootNamespace>WpfNT.Designer.Serialization</RootNamespace>
+    <UsesWpfNt>true</UsesWpfNt>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../WpfNT.Designer.Core/WpfNT.Designer.Core.csproj" />
+  </ItemGroup>
+</Project>

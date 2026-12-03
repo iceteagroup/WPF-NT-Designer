@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>WpfNT.Designer.Model.Tests</RootNamespace>
+    <UsesWpfNt>true</UsesWpfNt>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/WpfNT.Designer.Model/WpfNT.Designer.Model.csproj" />
+    <ProjectReference Include="../../src/WpfNT.Designer.Design/WpfNT.Designer.Design.csproj" />
+    <ProjectReference Include="../../samples/ThirdPartyControl/Vendor.Gauge.Design/Vendor.Gauge.Design.csproj" />
+  </ItemGroup>
+</Project>

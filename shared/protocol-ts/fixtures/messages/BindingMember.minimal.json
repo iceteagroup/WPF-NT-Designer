@@ -1,0 +1,6 @@
+{
+  "name": "name-1",
+  "typeName": "typeName-2",
+  "kind": "scalar",
+  "isReadOnly": false
+}

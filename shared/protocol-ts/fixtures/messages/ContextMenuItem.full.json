@@ -1,0 +1,9 @@
+{
+  "id": "id-1",
+  "parentId": "parentId-2",
+  "title": "title-3",
+  "enabled": false,
+  "checked": true,
+  "command": "command-6",
+  "builtIn": true
+}

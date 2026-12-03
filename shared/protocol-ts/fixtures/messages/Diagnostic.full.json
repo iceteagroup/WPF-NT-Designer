@@ -1,0 +1,22 @@
+{
+  "severity": "warning",
+  "message": "message-2",
+  "code": "code-3",
+  "path": "path-4",
+  "line": 5,
+  "column": 6,
+  "componentId": "componentId-7",
+  "exception": {
+    "type": "type-9",
+    "message": "message-10",
+    "frames": [
+      {
+        "method": "method-13",
+        "user": false,
+        "path": "path-15",
+        "line": 16,
+        "column": 17
+      }
+    ]
+  }
+}

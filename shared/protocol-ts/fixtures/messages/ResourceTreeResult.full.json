@@ -1,0 +1,28 @@
+{
+  "scopes": [
+    {
+      "id": "id-3",
+      "kind": "kind-4",
+      "name": "name-5",
+      "path": "path-6",
+      "componentId": "componentId-7",
+      "resources": [
+        {
+          "key": "key-10",
+          "typeName": "typeName-11",
+          "isImplicit": false,
+          "previewKind": "previewKind-13",
+          "preview": "preview-14",
+          "componentId": "componentId-15",
+          "definition": {
+            "path": "path-17",
+            "line": 18,
+            "column": 19,
+            "start": 20,
+            "length": 21
+          }
+        }
+      ]
+    }
+  ]
+}

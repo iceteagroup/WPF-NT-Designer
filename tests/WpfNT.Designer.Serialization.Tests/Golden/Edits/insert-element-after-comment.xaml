@@ -1,0 +1,11 @@
+<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <TextBlock x:Name="caption">
+        Hello, &lt;world&gt;  again
+    </TextBlock>
+    <Button x:Name="ok" Width="80">OK</Button>
+    <Button x:Name="go" Width="80"><!-- primary -->Go</Button>
+    <Border x:Name="note"><!-- placeholder -->
+        <TextBlock Text="Inside"/>
+    </Border>
+</StackPanel>

@@ -1,0 +1,76 @@
+<!--
+  Fulfillment (the Wisej FulfillmentView): shipper on-time gauges, the lead-time KPI and the open orders as a board,
+  a delivery calendar or a lead-time timeline. 12-column card grid, rows 172 / fill.
+-->
+<v:DashboardView x:Class="NorthwindDashboard.Views.FulfillmentView"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:c="clr-namespace:NorthwindDashboard.Controls"
+                 xmlns:v="clr-namespace:NorthwindDashboard.Views">
+  <v:DashboardView.Resources>
+    <!-- A shipper card: the on-time gauge (thresholds 0 danger, 90 warning, 95 success), the shipper and its stats. -->
+    <DataTemplate x:Key="ShipperTemplate">
+      <DockPanel Margin="0,14,0,8">
+        <RadialGauge DockPanel.Dock="Left" Width="116" Height="116" VerticalAlignment="Top" Label="ON TIME" Thickness="10" ValueFormat="{}{0:N1}%"
+                       Value="{Binding Value}" Loaded="Gauge_Loaded" />
+        <StackPanel Margin="14,4,0,0">
+          <TextBlock Text="{Binding Name}" Style="{StaticResource Nw.Strong}" />
+          <TextBlock Text="{Binding Stats}" Style="{StaticResource Nw.Subtitle}" Margin="0,6,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+      </DockPanel>
+    </DataTemplate>
+  </v:DashboardView.Resources>
+
+  <ScrollViewer x:Name="scroller" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+    <Grid x:Name="layout" Margin="16">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+        <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="172" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+
+      <c:CardPanel x:Name="shipper1Card" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" ShowHeader="False" Padding="16,0,16,0"
+                   Content="{Binding Shippers[0]}" ContentTemplate="{StaticResource ShipperTemplate}" />
+      <c:CardPanel x:Name="shipper2Card" Grid.Row="0" Grid.Column="3" Grid.ColumnSpan="3" ShowHeader="False" Padding="16,0,16,0"
+                   Content="{Binding Shippers[1]}" ContentTemplate="{StaticResource ShipperTemplate}" />
+      <c:CardPanel x:Name="shipper3Card" Grid.Row="0" Grid.Column="6" Grid.ColumnSpan="3" ShowHeader="False" Padding="16,0,16,0"
+                   Content="{Binding Shippers[2]}" ContentTemplate="{StaticResource ShipperTemplate}" />
+      <KpiPanel x:Name="leadTimeKpi" Grid.Row="0" Grid.Column="9" Grid.ColumnSpan="3" Margin="8" Title="DAYS TO SHIP" Visual="Sparkline"
+                  Icon="{Binding LeadTimeKpi.Icon}" Value="{Binding LeadTimeKpi.Value}" Caption="{Binding LeadTimeKpi.Caption}"
+                  SparklineValues="{Binding LeadTimeKpi.SparklineValues}" />
+
+      <c:CardPanel x:Name="workCard" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="12" Header="{Binding WorkTitle}">
+        <DockPanel>
+          <DockPanel x:Name="workToolbar" DockPanel.Dock="Top" Height="44" Margin="0,0,0,8">
+            <SegmentedButton x:Name="viewSwitcher" DockPanel.Dock="Left" SegmentSize="Small" VerticalAlignment="Center"
+                               SelectedIndex="{Binding SelectedView, Mode=TwoWay}" />
+            <TextBlock x:Name="workSummary" Style="{StaticResource Nw.Subtitle}" Text="{Binding WorkSummary}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="16,0,0,0" />
+          </DockPanel>
+          <Grid>
+            <KanbanBoard x:Name="kanbanBoard" StatusMember="Stage" OrderMember="Position" TitleMember="Title" MetaMember="Meta" AvatarMember="SalesRep"
+                           ProgressMember="Progress" TagMember="TagText" TagToneMember="TagTone" MaxVisibleCards="8"
+                           CardMoving="kanbanBoard_CardMoving" CardMoved="kanbanBoard_CardMoved" CardDoubleClick="kanbanBoard_CardDoubleClick"
+                           WipLimitExceeded="kanbanBoard_WipLimitExceeded"
+                           Visibility="{Binding SelectedView, Converter={StaticResource EqualsVisible}, ConverterParameter=0}">
+              <KanbanBoard.Columns>
+                <KanbanColumn Text="New" Value="New" Tone="Neutral" />
+                <KanbanColumn Text="Picking" Value="Picking" WipLimit="8" />
+                <KanbanColumn Text="Packed" Value="Packed" Tone="Warning" />
+                <KanbanColumn Text="Shipped" Value="Shipped" Tone="Success" />
+              </KanbanBoard.Columns>
+            </KanbanBoard>
+            <SchedulerView x:Name="scheduler" View="Month" AllowCreate="False" AllowMove="False" AllowResize="False" ShowCurrentTime="False"
+                             AppointmentClick="scheduler_AppointmentClick"
+                             Visibility="{Binding SelectedView, Converter={StaticResource EqualsVisible}, ConverterParameter=1}" />
+            <GanttView x:Name="gantt" AllowDrag="False" AllowLink="False" AllowResize="False" ShowToday="False" TaskListWidth="300"
+                         TaskDoubleClick="gantt_TaskDoubleClick"
+                         Visibility="{Binding SelectedView, Converter={StaticResource EqualsVisible}, ConverterParameter=2}" />
+          </Grid>
+        </DockPanel>
+      </c:CardPanel>
+    </Grid>
+  </ScrollViewer>
+</v:DashboardView>

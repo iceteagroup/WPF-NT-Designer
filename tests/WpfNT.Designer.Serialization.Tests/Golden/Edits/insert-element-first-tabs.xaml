@@ -1,0 +1,10 @@
+<DockPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Width="400" Height="300" LastChildFill="True">
+	<Border DockPanel.Dock="Top" Height="40" Background="LightGray">
+		<TextBlock Text="Toolbar" VerticalAlignment="Center" Margin="8,0"/>
+	</Border>
+	<ListBox>
+		<ListBoxItem Content="Zero"/>
+		<ListBoxItem Content="One"/>
+		<ListBoxItem Content="Two"/>
+	</ListBox>
+</DockPanel>

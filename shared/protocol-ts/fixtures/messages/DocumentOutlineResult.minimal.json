@@ -1,0 +1,10 @@
+{
+  "nodes": [
+    {
+      "componentId": "componentId-3",
+      "typeName": "typeName-4",
+      "acceptsChildren": true,
+      "isTabStop": false
+    }
+  ]
+}

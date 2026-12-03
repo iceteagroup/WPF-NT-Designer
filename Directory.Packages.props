@@ -1,0 +1,24 @@
+<Project>
+  <ItemGroup>
+    <!--
+      Prebuilt WPF NT from lucapivato/wpf-nt (eng/WpfNt/pack-prebuilt.sh, workflow wpfnt-packages.yml).
+      Pin an exact version; updating it is a deliberate change.
+    -->
+    <PackageVersion Include="WpfNt.Prebuilt" Version="0.1.0-ci.20261115.181913.8127a19" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageVersion Include="K4os.Compression.LZ4" Version="1.3.8" />
+    <!-- The official MCP C# SDK (MIT): Streamable HTTP server in the designer server, client in the tests (Phase 14). -->
+    <PackageVersion Include="ModelContextProtocol" Version="2.3.1" />
+    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.3.1" />
+    <PackageVersion Include="Microsoft.Build" Version="18.0.2" />
+    <PackageVersion Include="Microsoft.Build.Framework" Version="18.0.2" />
+    <PackageVersion Include="Microsoft.Build.Locator" Version="1.11.2" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.VisualBasic" Version="4.14.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="4.14.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+</Project>

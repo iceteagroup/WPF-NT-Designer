@@ -1,0 +1,8 @@
+{
+  "name": "name-1",
+  "category": "category-2",
+  "type": "type-3",
+  "isReadOnly": false,
+  "valueSource": "default",
+  "hasEditor": false
+}

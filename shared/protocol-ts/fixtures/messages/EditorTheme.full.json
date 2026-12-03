@@ -1,0 +1,12 @@
+{
+  "kind": "dark",
+  "background": "background-2",
+  "foreground": "foreground-3",
+  "controlBackground": "controlBackground-4",
+  "border": "border-5",
+  "selectionBackground": "selectionBackground-6",
+  "selectionForeground": "selectionForeground-7",
+  "muted": "muted-8",
+  "hover": "hover-9",
+  "accent": "accent-10"
+}

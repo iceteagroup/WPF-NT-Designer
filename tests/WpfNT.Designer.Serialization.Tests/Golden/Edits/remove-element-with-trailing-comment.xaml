@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A file with comments everywhere -->
+<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Width="300" Height="200" Background="White">
+  <!-- header -->
+  <!-- trailing comment on the same line -->
+  <TextBlock><![CDATA[Some <raw> & unescaped text]]></TextBlock>
+  <!--
+    A multi-line comment
+    with <markup> inside
+  -->
+  <Button Content="OK"/>
+</StackPanel>
+<!-- after the root -->

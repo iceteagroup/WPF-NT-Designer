@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The designer server executable: host switch, WebSocket, renderer. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>WpfNT.Designer.Server</RootNamespace>
+    <AssemblyName>WpfNT.Designer.Server</AssemblyName>
+    <UsesWpfNt>true</UsesWpfNt>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Kestrel for the localhost WebSocket and static files. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- LZ4 block compression of frame payloads. -->
+    <PackageReference Include="K4os.Compression.LZ4" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../WpfNT.Designer.Core/WpfNT.Designer.Core.csproj" />
+    <ProjectReference Include="../WpfNT.Designer.Serialization/WpfNT.Designer.Serialization.csproj" />
+    <ProjectReference Include="../WpfNT.Designer.ProjectSystem/WpfNT.Designer.ProjectSystem.csproj" />
+    <ProjectReference Include="../WpfNT.Designer.Model/WpfNT.Designer.Model.csproj" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="Microsoft.CodeAnalysis.VisualBasic" />
+    <ProjectReference Include="../WpfNT.Designer.Design/WpfNT.Designer.Design.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The built web client (npm run build in shared/), served in standalone mode from wwwroot/. -->
+    <None Include="$(RepoRoot)shared/web-client/dist/**" LinkBase="wwwroot" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="WpfNT.Designer.Server.Tests" />
+  </ItemGroup>
+</Project>

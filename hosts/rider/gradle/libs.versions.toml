@@ -1,0 +1,15 @@
+[versions]
+kotlin = "2.3.21"
+rdGen = "2026.3.2"
+intellijPlatform = "2.20.1"
+junit = "4.13.2"
+
+[libraries]
+kotlinStdLib = { group = "org.jetbrains.kotlin", name = "kotlin-stdlib", version.ref = "kotlin" }
+rdGen = { group = "com.jetbrains.rd", name = "rd-gen", version.ref = "rdGen" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+
+[plugins]
+kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+intellijPlatform = { id = "org.jetbrains.intellij.platform", version.ref = "intellijPlatform" }
+rdGen = { id = "com.jetbrains.rdgen", version.ref = "rdGen" }

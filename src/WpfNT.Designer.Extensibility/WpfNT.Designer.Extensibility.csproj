@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The public extensibility API of the WPF NT designer (docs/EXTENSIBILITY.md). Design assemblies reference only this assembly and WPF NT. Every built-in
+    designer uses only this API. Public API changes are tracked in PublicAPI.Shipped.txt / PublicAPI.Unshipped.txt.
+  -->
+  <PropertyGroup>
+    <RootNamespace>WpfNT.Designer.Extensibility</RootNamespace>
+    <UsesWpfNt>true</UsesWpfNt>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+</Project>

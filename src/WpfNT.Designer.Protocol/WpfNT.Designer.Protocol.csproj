@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Message contracts and the frame format. No dependencies. -->
+  <PropertyGroup>
+    <RootNamespace>WpfNT.Designer.Protocol</RootNamespace>
+  </PropertyGroup>
+</Project>

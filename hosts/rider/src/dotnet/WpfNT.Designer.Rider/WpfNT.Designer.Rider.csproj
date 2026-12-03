@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>WpfNT.Designer.Rider</AssemblyName>
+    <RootNamespace>WpfNT.Designer.Rider</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <DefineConstants>$(DefineConstants);RIDER</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="JetBrains.Rider.SDK" Version="$(SdkVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../../../../common/ServerLauncher.cs" Link="ServerLauncher.cs" />
+  </ItemGroup>
+
+</Project>

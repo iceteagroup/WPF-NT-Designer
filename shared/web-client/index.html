@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WPF NT Designer</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <header>
+    <p id="status" role="status" data-state="connecting">Loading…</p>
+  </header>
+  <main>
+    <nav id="toolbox" aria-label="Toolbox" hidden>
+      <div id="toolbox-items"></div>
+    </nav>
+    <!-- Data and Resources (Phase 16s) share the side panel the Data button opens, as tabs. -->
+    <div id="side" hidden>
+      <div id="side-tabs" role="tablist" aria-label="Data and resources">
+        <button type="button" role="tab" id="side-tab-data" aria-selected="true" aria-controls="data">Data</button>
+        <button type="button" role="tab" id="side-tab-resources" aria-selected="false" aria-controls="resources">Resources</button>
+      </div>
+      <nav id="data" aria-label="Data"></nav>
+      <nav id="resources" aria-label="Resources" hidden></nav>
+    </div>
+    <div id="center">
+      <div id="workspace">
+        <div id="ruler-corner" class="ruler"></div>
+        <canvas id="ruler-top" class="ruler" width="0" height="0"></canvas>
+        <canvas id="ruler-left" class="ruler" width="0" height="0"></canvas>
+        <div id="surface" role="application" aria-roledescription="design surface" aria-label="Design surface">
+          <canvas id="frame" width="0" height="0"></canvas>
+          <canvas id="adorners" width="0" height="0"></canvas>
+          <canvas id="overlay" width="0" height="0"></canvas>
+          <div id="tab-layer" hidden></div>
+          <div id="rail-layer" hidden></div>
+          <div id="smart-tag" role="dialog" aria-label="Smart tag" hidden></div>
+          <div id="scope-bar" role="navigation" aria-label="Template scope" hidden>
+            <button type="button" id="scope-return" title="Return scope" aria-label="Return scope"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg></button>
+            <button type="button" id="scope-control" class="scope-crumb"></button>
+            <span class="scope-separator" aria-hidden="true">›</span>
+            <span class="scope-crumb" aria-current="location">Template</span>
+          </div>
+        </div>
+      </div>
+      <div id="toolbar" role="toolbar" aria-label="Designer" hidden>
+        <div id="toolbar-commands">
+          <button type="button" class="tb-item tb-icon" id="tb-theme" title="Theme" aria-label="Theme" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 0 0 11z" fill="currentColor"/></svg></button>
+          <div class="tb-item tb-zoom" id="tb-zoom" role="group" aria-label="Zoom">
+            <button type="button" class="tb-icon" id="zoom-out" title="Zoom out (Ctrl+-)" aria-label="Zoom out"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M10.5 10.5l3.5 3.5"/></svg></button>
+            <input type="range" id="zoom-slider" min="-2" max="3" step="0.01" value="0" aria-label="Zoom">
+            <button type="button" class="tb-icon" id="zoom-in" title="Zoom in (Ctrl+=)" aria-label="Zoom in"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M7 5v4M10.5 10.5l3.5 3.5"/></svg></button>
+            <select id="zoom-select" aria-label="Zoom presets"></select>
+            <select id="size-select" aria-label="Design size" title="Design size (d:DesignWidth and d:DesignHeight)"></select>
+            <button type="button" class="tb-icon" id="size-swap" title="Swap width and height (orientation)" aria-label="Swap width and height"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="5.5" width="7" height="9" rx="1"/><path d="M10 2.5h2a1.5 1.5 0 0 1 1.5 1.5v3.5M12 6l1.5 1.5L15 6"/></svg></button>
+          </div>
+          <button type="button" class="tb-item tb-icon" id="tb-toolbox" aria-pressed="true" title="Toolbox" aria-label="Toolbox"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="5.5" width="13" height="8" rx="1"/><path d="M5.5 5.5v-2h5v2M1.5 9h13M7 9v1.5h2V9"/></svg></button>
+          <button type="button" class="tb-item tb-icon" id="tb-data" aria-pressed="false" title="Data and resources (design-time data context, binding, the Resources panel)" aria-label="Data"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></svg></button>
+          <button type="button" class="tb-item tb-icon" id="tb-outline" aria-pressed="false" title="Document outline" aria-label="Document outline"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h4M5 7h4M5 11h4M3 3v8h2M3 7h2"/><path d="M11 7h2.5M11 11h2.5M9.5 3h4"/></svg></button>
+          <button type="button" class="tb-item tb-icon" id="tb-properties" aria-pressed="false" title="Properties" aria-label="Properties"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h3M8 4h6M2 8h7M12 8h2M2 12h2M7 12h7"/><circle cx="6.5" cy="4" r="1.5"/><circle cx="10.5" cy="8" r="1.5"/><circle cx="5.5" cy="12" r="1.5"/></svg></button>
+          <button type="button" class="tb-item tb-icon" id="tb-taborder" aria-pressed="false" title="Tab order" aria-label="Tab order"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h9M8 1.5 11 4 8 6.5M14 1.5v5"/><circle cx="4" cy="11.5" r="2.5"/><path d="M3.3 10.6 4 10v3"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg></button>
+          <button type="button" class="tb-item tb-icon" id="tb-visibility" aria-pressed="true" title="Show controls whose Visibility is Hidden or Collapsed (the source is not changed)" aria-label="Show hidden controls"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg></button>
+          <button type="button" class="tb-item tb-icon" id="tb-artboard" title="Artboard: background, effects, project code, reload" aria-label="Artboard" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="1"/><path d="M1.5 8h13M8 1.5v13" /><path d="M1.5 1.5h6.5v6.5H1.5zM8 8h6.5v6.5H8z" fill="currentColor" fill-opacity="0.35" stroke="none"/></svg></button>
+          <button type="button" class="tb-item tb-icon" id="tb-source" title="XAML code" aria-label="Open the XAML code"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5 1.5 8 5 11.5M11 4.5 14.5 8 11 11.5M9.5 2.5l-3 11"/></svg></button>
+          <button type="button" class="tb-item tb-icon" id="tb-split" aria-pressed="false" title="Split view: the designer and its XAML" aria-label="Split view"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="1"/><path d="M1.5 8.5h13M4 11h3M8.5 11H12"/></svg></button>
+          <button type="button" class="tb-item tb-icon" id="tb-snap-grid" aria-pressed="false" title="Snap to gridlines" aria-label="Snap to gridlines"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 5.5h13M1.5 10.5h13M5.5 1.5v13M10.5 1.5v13" stroke-dasharray="1.5 1.5"/><rect x="5.5" y="5.5" width="5" height="5" fill="currentColor"/></svg></button>
+          <button type="button" class="tb-item tb-icon" id="tb-snap-lines" aria-pressed="true" title="Snap to snaplines" aria-label="Snap to snaplines"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="5" height="4"/><rect x="2.5" y="9.5" width="8" height="4"/><path d="M2.5 1v14" stroke-dasharray="1.5 1.5"/><path d="M10 4.5h4.5"/></svg></button>
+          <button type="button" class="tb-item tb-icon" id="tb-show-grid" aria-pressed="false" title="Show snapping grid" aria-label="Show snapping grid"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="1"/><path d="M1.5 6h13M1.5 10.5h13M6 1.5v13M10.5 1.5v13"/></svg></button>
+        </div>
+        <span id="selection-info" aria-live="polite"></span>
+        <button type="button" id="toolbar-more" aria-label="More commands" aria-haspopup="true" aria-expanded="false" hidden>⋯</button>
+        <div id="toolbar-menu" role="menu" hidden></div>
+        <div id="theme-menu" role="menu" aria-label="Theme" hidden>
+          <button type="button" role="menuitemradio" data-theme="ide" aria-checked="true">Follow IDE</button>
+          <button type="button" role="menuitemradio" data-theme="light" aria-checked="false">Light</button>
+          <button type="button" role="menuitemradio" data-theme="dark" aria-checked="false">Dark</button>
+        </div>
+      </div>
+      <!-- The component tray (non-visual components) goes here in designers that have one. -->
+      <!-- Split view (Phase 15c): the XAML below the designer, with a splitter; Phase 16f's layout buttons sit on its bar. -->
+      <div id="xaml-split-bar" hidden><div id="xaml-splitter" role="separator" aria-orientation="horizontal" aria-label="Resize the XAML pane" tabindex="0"></div></div>
+      <section id="xaml-pane" aria-label="XAML" hidden></section>
+    </div>
+    <aside id="outline" aria-label="Document outline" hidden>
+      <h2>Document outline</h2>
+      <div id="outline-tree"></div>
+    </aside>
+    <aside id="properties" aria-label="Properties" hidden></aside>
+  </main>
+</body>
+</html>

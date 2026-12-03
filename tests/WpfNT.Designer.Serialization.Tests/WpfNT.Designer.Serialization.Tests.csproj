@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>WpfNT.Designer.Serialization.Tests</RootNamespace>
+    <UsesWpfNt>true</UsesWpfNt>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/WpfNT.Designer.Serialization/WpfNT.Designer.Serialization.csproj" />
+  </ItemGroup>
+</Project>

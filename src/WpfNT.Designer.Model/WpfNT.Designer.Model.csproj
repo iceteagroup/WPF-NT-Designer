@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The XAML-backed implementation of the public model API (ModelItem over the lossless XAML document). -->
+  <PropertyGroup>
+    <RootNamespace>WpfNT.Designer.Model</RootNamespace>
+    <UsesWpfNt>true</UsesWpfNt>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../WpfNT.Designer.Extensibility/WpfNT.Designer.Extensibility.csproj" />
+    <ProjectReference Include="../WpfNT.Designer.Serialization/WpfNT.Designer.Serialization.csproj" />
+  </ItemGroup>
+</Project>

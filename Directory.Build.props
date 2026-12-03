@@ -1,0 +1,26 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    <Deterministic>true</Deterministic>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <Company>Ice Tea Group LLC</Company>
+    <Product>WPF NT Designer</Product>
+    <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
+    <!--
+      Local WPF NT: WpfNtPrebuilt (or the WPFNT_PREBUILT environment variable) names a folder made by wpf-nt's
+      eng/WpfNt/make-prebuilt.sh. Projects then reference its assemblies instead of the WpfNt.Prebuilt package.
+    -->
+    <WpfNtPrebuilt Condition="'$(WpfNtPrebuilt)' == ''">$(WPFNT_PREBUILT)</WpfNtPrebuilt>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+</Project>

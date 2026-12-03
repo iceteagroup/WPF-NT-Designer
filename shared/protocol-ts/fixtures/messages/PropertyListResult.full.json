@@ -1,0 +1,52 @@
+{
+  "properties": [
+    {
+      "name": "name-3",
+      "category": "category-4",
+      "type": "type-5",
+      "value": {
+        "sample": [
+          6,
+          "text",
+          true,
+          null
+        ]
+      },
+      "displayValue": "displayValue-7",
+      "isReadOnly": false,
+      "valueSource": "expression",
+      "hasEditor": false,
+      "standardValues": [
+        "standardValues-12"
+      ],
+      "isBindable": true,
+      "markup": "markup-14",
+      "objectId": "objectId-15",
+      "objectType": "objectType-16",
+      "canCreate": true,
+      "isSet": false,
+      "designTimeValue": "designTimeValue-19",
+      "extendedEditor": false,
+      "categoryEditor": "categoryEditor-21"
+    }
+  ],
+  "events": [
+    {
+      "name": "name-24",
+      "category": "category-25",
+      "handler": "handler-26"
+    }
+  ],
+  "title": "title-27",
+  "typeName": "typeName-28",
+  "componentName": "componentName-29",
+  "categories": [
+    {
+      "name": "name-32",
+      "editor": {
+        "id": "id-34",
+        "title": "title-35"
+      }
+    }
+  ]
+}

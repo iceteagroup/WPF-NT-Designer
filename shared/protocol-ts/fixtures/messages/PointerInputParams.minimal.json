@@ -1,0 +1,16 @@
+{
+  "documentId": 1,
+  "kind": "up",
+  "position": {
+    "x": 4.5,
+    "y": 5.5
+  },
+  "buttons": 6,
+  "modifiers": {
+    "shift": false,
+    "ctrl": true,
+    "alt": false,
+    "meta": true
+  },
+  "clickCount": 12
+}

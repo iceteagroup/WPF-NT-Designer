@@ -1,0 +1,20 @@
+{
+  "id": "id-1",
+  "kind": "kind-2",
+  "name": "name-3",
+  "path": "path-4",
+  "resources": [
+    {
+      "key": "key-7",
+      "typeName": "typeName-8",
+      "previewKind": "previewKind-9",
+      "definition": {
+        "path": "path-11",
+        "line": 12,
+        "column": 13,
+        "start": 14,
+        "length": 15
+      }
+    }
+  ]
+}

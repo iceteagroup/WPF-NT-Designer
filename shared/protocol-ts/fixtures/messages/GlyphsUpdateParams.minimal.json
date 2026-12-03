@@ -1,0 +1,18 @@
+{
+  "documentId": 1,
+  "glyphs": [
+    {
+      "id": "id-4",
+      "kind": "lock",
+      "rect": {
+        "x": 7.5,
+        "y": 8.5,
+        "width": 9.5,
+        "height": 10.5
+      },
+      "cursor": "cursor-11",
+      "componentId": "componentId-12",
+      "isPrimary": true
+    }
+  ]
+}

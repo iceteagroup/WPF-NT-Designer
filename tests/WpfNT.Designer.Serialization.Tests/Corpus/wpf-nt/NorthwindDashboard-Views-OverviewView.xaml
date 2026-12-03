@@ -1,0 +1,111 @@
+<!--
+  Overview (the Wisej OverviewView): KPI tiles, the revenue trend, revenue by category, top products, recent
+  orders, the order heatmap and open orders by warehouse step. 12-column card grid, rows 196 / 360 / 500 / 262.
+-->
+<v:DashboardView x:Class="NorthwindDashboard.Views.OverviewView"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:c="clr-namespace:NorthwindDashboard.Controls"
+                 xmlns:v="clr-namespace:NorthwindDashboard.Views">
+  <ScrollViewer x:Name="scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+    <Grid x:Name="layout" Margin="16">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+        <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="196" />
+        <RowDefinition Height="360" />
+        <RowDefinition Height="500" />
+        <RowDefinition Height="262" />
+      </Grid.RowDefinitions>
+
+      <KpiPanel x:Name="revenueKpi" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Margin="8" Clickable="True" Title="REVENUE" Visual="Sparkline"
+                  TrendFormat="0.0'%';0.0'%';0'%'" Icon="{Binding RevenueKpi.Icon}" Value="{Binding RevenueKpi.Value}" Trend="{Binding RevenueKpi.Trend}"
+                  Caption="{Binding RevenueKpi.Caption}" SparklineValues="{Binding RevenueKpi.SparklineValues}" Click="Kpi_Click" IconClick="Kpi_Click" Tag="{Binding RevenueKpi}" />
+      <KpiPanel x:Name="ordersKpi" Grid.Row="0" Grid.Column="3" Grid.ColumnSpan="3" Margin="8" Clickable="True" Title="ORDERS" Visual="Sparkline"
+                  TrendFormat="0.0'%';0.0'%';0'%'" Icon="{Binding OrdersKpi.Icon}" Value="{Binding OrdersKpi.Value}" Trend="{Binding OrdersKpi.Trend}"
+                  Caption="{Binding OrdersKpi.Caption}" SparklineValues="{Binding OrdersKpi.SparklineValues}" Click="Kpi_Click" IconClick="Kpi_Click" Tag="{Binding OrdersKpi}" />
+      <KpiPanel x:Name="averageKpi" Grid.Row="0" Grid.Column="6" Grid.ColumnSpan="3" Margin="8" Clickable="True" Title="AVERAGE ORDER" Visual="Sparkline"
+                  TrendFormat="0.0'%';0.0'%';0'%'" Icon="{Binding AverageKpi.Icon}" Value="{Binding AverageKpi.Value}" Trend="{Binding AverageKpi.Trend}"
+                  Caption="{Binding AverageKpi.Caption}" SparklineValues="{Binding AverageKpi.SparklineValues}" Click="Kpi_Click" IconClick="Kpi_Click" Tag="{Binding AverageKpi}" />
+      <KpiPanel x:Name="onTimeKpi" Grid.Row="0" Grid.Column="9" Grid.ColumnSpan="3" Margin="8" Clickable="True" Title="SHIPPED ON TIME" Visual="Gauge"
+                  TrendFormat="0.0' pts';0.0' pts';0' pts'" Icon="{Binding OnTimeKpi.Icon}" Value="{Binding OnTimeKpi.Value}" Trend="{Binding OnTimeKpi.Trend}"
+                  Caption="{Binding OnTimeKpi.Caption}" ProgressValue="{Binding OnTimeKpi.ProgressValue}" Tone="{Binding OnTimeKpi.Tone}"
+                  Click="Kpi_Click" IconClick="Kpi_Click" Tag="{Binding OnTimeKpi}" />
+
+      <c:CardPanel x:Name="revenueCard" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="8" Header="Revenue" ToolClick="revenueCard_ToolClick">
+        <c:CardPanel.Tools>
+          <c:CardTool Key="export" Icon="download" ToolTip="Download the chart as an image" />
+        </c:CardPanel.Tools>
+        <DockPanel>
+          <TextBlock x:Name="revenueNote" Style="{StaticResource Nw.Note}" Text="{Binding RevenueNote}" />
+          <ChartView x:Name="revenueChart" EmptyState="No orders in this period">
+            <ChartView.Series>
+              <ChartSeries Name="This period" ChartType="Area" Smooth="True" Color="#4F46E5" FillOpacity="0.12" CategoryMember="Label" ValueMember="Revenue" LabelFormat="{}{0:C0}" />
+              <ChartSeries Name="Comparison period" ChartType="Line" Smooth="True" Color="#A3ADBF" LineStyle="Dashed" Markers="None" CategoryMember="Label" ValueMember="PreviousRevenue" LabelFormat="{}{0:C0}" />
+            </ChartView.Series>
+          </ChartView>
+        </DockPanel>
+      </c:CardPanel>
+
+      <c:CardPanel x:Name="categoryCard" Grid.Row="1" Grid.Column="8" Grid.ColumnSpan="4" Header="Revenue by category">
+        <DockPanel>
+          <TextBlock x:Name="categoryNote" Style="{StaticResource Nw.Note}" Text="Select a bar to see the category's products" />
+          <ChartView x:Name="categoryChart" Legend="Hidden" EmptyState="No orders in this period" PointClick="categoryChart_PointClick">
+            <ChartView.Series>
+              <ChartSeries Name="Revenue" ChartType="Bar" Color="#4F46E5" CategoryMember="Name" ValueMember="Revenue" LabelFormat="{}{0:C0}" />
+            </ChartView.Series>
+          </ChartView>
+        </DockPanel>
+      </c:CardPanel>
+
+      <c:CardPanel x:Name="productsCard" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="8" Header="Top products" Padding="4,0,4,4">
+        <c:CardPanel.Tools>
+          <c:CardTool Key="products" Icon="arrow-right" ToolTip="Open the product catalog" Command="{Binding ShowProductsCommand}" />
+        </c:CardPanel.Tools>
+        <DataGrid x:Name="productsGrid" ItemsSource="{Binding Products}" RowHeight="48" ColumnHeaderHeight="36" MouseDoubleClick="productsGrid_MouseDoubleClick">
+          <DataGrid.Columns>
+            <DataGridViewSubtitleColumn x:Name="colProduct" Header="PRODUCT" DataPropertyName="Name" SubtitleMember="CategoryName" Width="*" MinWidth="130" />
+            <DataGridViewSparklineColumn x:Name="colUnitsTrend" Header="UNITS SOLD" DataPropertyName="UnitsTrend" ChartType="Bar" Width="130" />
+            <DataGridTextColumn x:Name="colUnits" Header="UNITS" Width="72" Binding="{Binding Units, StringFormat=N0}"
+                                HeaderStyle="{StaticResource Nw.GridHeaderRight}" CellStyle="{StaticResource Nw.GridCellRight}" />
+            <DataGridTextColumn x:Name="colRevenue" Header="REVENUE" Width="96" Binding="{Binding RevenueText}"
+                                HeaderStyle="{StaticResource Nw.GridHeaderRight}" CellStyle="{StaticResource Nw.GridCellRight}" />
+            <DataGridViewMeterColumn x:Name="colShare" Header="SHARE" DataPropertyName="Share" TextMember="ShareText" Width="132" />
+            <DataGridViewChipColumn x:Name="colChange" Header="VS. PRIOR" DataPropertyName="ChangeText" ToneMember="ChangeTone" Width="100" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </c:CardPanel>
+
+      <c:CardPanel x:Name="activityCard" Grid.Row="2" Grid.Column="8" Grid.ColumnSpan="4" Header="Recent orders" Padding="0,0,0,8">
+        <ActivityTimeline x:Name="activityTimeline" Grouping="ByDay" LoadMoreText="Older orders" MaxItems="200" TimePosition="Hidden"
+                    ItemClick="activityTimeline_ItemClick" LoadMore="activityTimeline_LoadMore" />
+      </c:CardPanel>
+
+      <c:CardPanel x:Name="heatmapCard" Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="9" Header="Order activity">
+        <DockPanel>
+          <TextBlock x:Name="heatmapNote" Style="{StaticResource Nw.Note}" Text="Orders per day over the last 12 months · select a day to list its orders" />
+          <HeatmapCalendar x:Name="ordersHeatmap" CellSize="11" Tone="Primary" ToolTipFormat="{}{0:ddd, MMM d, yyyy}: {1:N0} orders"
+                             DateMember="Date" ValueMember="Value" CellClick="ordersHeatmap_CellClick" />
+        </DockPanel>
+      </c:CardPanel>
+
+      <c:CardPanel x:Name="openOrdersCard" Grid.Row="3" Grid.Column="9" Grid.ColumnSpan="3" Header="Open orders">
+        <StackPanel>
+          <TextBlock x:Name="openOrdersValue" Style="{StaticResource Nw.Metric}" Text="{Binding OpenOrdersValue}" />
+          <TextBlock x:Name="openOrdersCaption" Style="{StaticResource Nw.Subtitle}" Text="{Binding OpenOrdersCaption}" Margin="0,2,0,8" />
+          <MeterBar x:Name="stagesMeter" Height="42" Margin="0,0,0,6" BarHeight="8" Label="Steps" />
+          <MeterBar x:Name="dueMeter" Height="42" Margin="0,0,0,8" BarHeight="8" Label="Due within 7 days" Format="{}{0:N0} of {1:N0}">
+            <MeterBar.Thresholds>
+              <MeterThreshold From="0" Tone="Success" />
+              <MeterThreshold From="1" Tone="Warning" />
+            </MeterBar.Thresholds>
+          </MeterBar>
+          <Button x:Name="fulfillmentButton" Style="{StaticResource Nw.Button}" c:Nw.Icon="fulfillment" Content="Open fulfillment board"
+                  HorizontalContentAlignment="Left" Command="{Binding ShowFulfillmentCommand}" />
+        </StackPanel>
+      </c:CardPanel>
+    </Grid>
+  </ScrollViewer>
+</v:DashboardView>

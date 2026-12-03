@@ -1,0 +1,96 @@
+<!--
+  Sales (the Wisej SalesView): category revenue over time with its table, the revenue bridge, top countries, the
+  product mix and revenue per bucket. 12-column card grid, rows 440 / 360 / 440 / 470.
+-->
+<v:DashboardView x:Class="NorthwindDashboard.Views.SalesView"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:c="clr-namespace:NorthwindDashboard.Controls"
+                 xmlns:v="clr-namespace:NorthwindDashboard.Views">
+  <ScrollViewer x:Name="scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+    <Grid x:Name="layout" Margin="16">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+        <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="440" />
+        <RowDefinition Height="360" />
+        <RowDefinition Height="440" />
+        <RowDefinition Height="470" />
+      </Grid.RowDefinitions>
+
+      <c:CardPanel x:Name="categoryTrendCard" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="8" Header="Revenue by category" ToolClick="categoryTrendCard_ToolClick">
+        <c:CardPanel.Tools>
+          <c:CardTool Key="export" Icon="download" ToolTip="Download the chart as PNG" />
+        </c:CardPanel.Tools>
+        <DockPanel>
+          <TextBlock x:Name="categoryTrendNote" Style="{StaticResource Nw.Note}" Text="{Binding TrendNote}" />
+          <ChartView x:Name="categoryTrendChart" EmptyState="No orders in this period" LegendItemClick="categoryTrendChart_LegendItemClick" />
+        </DockPanel>
+      </c:CardPanel>
+
+      <c:CardPanel x:Name="categoryTableCard" Grid.Row="0" Grid.Column="8" Grid.ColumnSpan="4" Header="Category performance" Padding="4,0,4,4">
+        <DataGrid x:Name="categoryGrid" ItemsSource="{Binding CategoryRows}" RowHeight="41" ColumnHeaderHeight="36" MouseDoubleClick="categoryGrid_MouseDoubleClick">
+          <DataGrid.Columns>
+            <DataGridViewSubtitleColumn x:Name="colCategory" Header="CATEGORY" DataPropertyName="Name" SubtitleMember="ShareText" Width="*" />
+            <DataGridTextColumn x:Name="colCategoryRevenue" Header="REVENUE" Width="96" Binding="{Binding RevenueText}"
+                                HeaderStyle="{StaticResource Nw.GridHeaderRight}" CellStyle="{StaticResource Nw.GridCellRight}" />
+            <DataGridViewChipColumn x:Name="colCategoryChange" Header="VS. PRIOR" DataPropertyName="ChangeText" ToneMember="ChangeTone" Width="96" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </c:CardPanel>
+
+      <c:CardPanel x:Name="bridgeCard" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="12" Header="Revenue bridge">
+        <DockPanel>
+          <TextBlock x:Name="bridgeNote" Style="{StaticResource Nw.Note}" Text="{Binding BridgeNote}" />
+          <ChartView x:Name="bridgeChart" Legend="Hidden" EmptyState="Choose 30D, 90D or YTD to compare with an earlier period">
+            <ChartView.Series>
+              <ChartSeries Name="Revenue" ChartType="Waterfall" LabelFormat="{}{0:C0}" />
+            </ChartView.Series>
+          </ChartView>
+        </DockPanel>
+      </c:CardPanel>
+
+      <c:CardPanel x:Name="countriesCard" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="4" Header="Top countries">
+        <DockPanel>
+          <TextBlock x:Name="countriesNote" Style="{StaticResource Nw.Note}" Text="Ten largest markets · select a bar to see its customers" />
+          <ChartView x:Name="countriesChart" Legend="Hidden" EmptyState="No orders in this period" PointClick="countriesChart_PointClick">
+            <ChartView.Series>
+              <ChartSeries Name="Revenue" ChartType="Bar" Color="#4F46E5" CategoryMember="Country" ValueMember="Revenue" LabelFormat="{}{0:C0}" />
+            </ChartView.Series>
+          </ChartView>
+        </DockPanel>
+      </c:CardPanel>
+
+      <c:CardPanel x:Name="mixCard" Grid.Row="2" Grid.Column="4" Grid.ColumnSpan="8" Header="Product mix">
+        <DockPanel>
+          <TextBlock x:Name="mixNote" Style="{StaticResource Nw.Note}" Text="{Binding MixNote}" />
+          <ChartView x:Name="mixChart" Legend="Hidden" EmptyState="No orders in this period" PointClick="mixChart_PointClick">
+            <ChartView.Series>
+              <ChartSeries Name="Revenue" ChartType="Treemap" Color="#4F46E5" CategoryMember="Name" ValueMember="Revenue" ColorMember="Change"
+                             UpTone="Primary" DownTone="Neutral" LabelFormat="{}{0:C0}" />
+            </ChartView.Series>
+          </ChartView>
+        </DockPanel>
+      </c:CardPanel>
+
+      <c:CardPanel x:Name="periodCard" Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="12" Header="Revenue by period" Padding="4,0,4,4">
+        <DataGrid x:Name="periodGrid" ItemsSource="{Binding PeriodRows}" RowHeight="48" ColumnHeaderHeight="36">
+          <DataGrid.Columns>
+            <DataGridViewSubtitleColumn x:Name="colPeriod" Header="PERIOD" DataPropertyName="Label" SubtitleMember="PeriodText" Width="*" MinWidth="130" />
+            <DataGridTextColumn x:Name="colPeriodOrders" Header="ORDERS" Width="110" Binding="{Binding Orders, StringFormat=N0}"
+                                HeaderStyle="{StaticResource Nw.GridHeaderRight}" CellStyle="{StaticResource Nw.GridCellRight}" />
+            <DataGridTextColumn x:Name="colPeriodRevenue" Header="REVENUE" Width="150" Binding="{Binding RevenueText}"
+                                HeaderStyle="{StaticResource Nw.GridHeaderRight}" CellStyle="{StaticResource Nw.GridCellRight}" />
+            <DataGridTextColumn x:Name="colPeriodAverage" Header="AVERAGE ORDER" Width="150" Binding="{Binding AverageText}"
+                                HeaderStyle="{StaticResource Nw.GridHeaderRight}" CellStyle="{StaticResource Nw.GridCellRight}" />
+            <DataGridTextColumn x:Name="colPeriodPrevious" Header="COMPARISON" Width="150" Binding="{Binding PreviousText}"
+                                HeaderStyle="{StaticResource Nw.GridHeaderRight}" CellStyle="{StaticResource Nw.GridCellRight}" />
+            <DataGridViewChipColumn x:Name="colPeriodChange" Header="CHANGE" DataPropertyName="ChangeText" ToneMember="ChangeTone" Width="120" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </c:CardPanel>
+    </Grid>
+  </ScrollViewer>
+</v:DashboardView>

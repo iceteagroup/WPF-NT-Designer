@@ -1,0 +1,9 @@
+<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            Width="320" Height="300" Background="White">
+  <TextBlock Margin="12" FontSize="20" Text="Hello from WPF NT" />
+  <Button Margin="12,0" Content="A Button" HorizontalAlignment="Left" Padding="12,4" />
+  <CheckBox Margin="12" Content="A CheckBox" IsChecked="True" />
+  <Slider Margin="12,0" Value="40" Maximum="100" />
+  <ProgressBar Margin="12" Height="16" Value="65" />
+  <TextBox Margin="12,0" Text="A TextBox" />
+</StackPanel>

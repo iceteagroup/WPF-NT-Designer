@@ -1,0 +1,12 @@
+bin/
+obj/
+artifacts/
+*.user
+.vs/
+.idea/
+.vscode/
+node_modules/
+TestResults/
+*.nupkg
+# The VS Code test workspace's settings (wpfNT.designer.mcp) are part of the test.
+!hosts/vscode/test/fixture/.vscode/

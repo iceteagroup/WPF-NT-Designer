@@ -1,0 +1,15 @@
+{
+  "id": "id-1",
+  "kind": "smartTag",
+  "rect": {
+    "x": 4.5,
+    "y": 5.5,
+    "width": 6.5,
+    "height": 7.5
+  },
+  "cursor": "cursor-8",
+  "componentId": "componentId-9",
+  "isPrimary": false,
+  "handle": "handle-11",
+  "active": false
+}

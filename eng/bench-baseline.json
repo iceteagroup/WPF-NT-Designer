@@ -1,0 +1,11 @@
+{
+  "machine": "vm",
+  "benchmarks": {
+    "commitToFrame200": {
+      "medianMs": 72.6
+    },
+    "dropToFrame200": {
+      "medianMs": 68
+    }
+  }
+}

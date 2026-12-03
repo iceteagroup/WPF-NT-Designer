@@ -1,0 +1,24 @@
+{
+  "id": "id-1",
+  "kind": "kind-2",
+  "name": "name-3",
+  "path": "path-4",
+  "componentId": "componentId-5",
+  "resources": [
+    {
+      "key": "key-8",
+      "typeName": "typeName-9",
+      "isImplicit": false,
+      "previewKind": "previewKind-11",
+      "preview": "preview-12",
+      "componentId": "componentId-13",
+      "definition": {
+        "path": "path-15",
+        "line": 16,
+        "column": 17,
+        "start": 18,
+        "length": 19
+      }
+    }
+  ]
+}

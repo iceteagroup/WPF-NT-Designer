@@ -1,0 +1,14 @@
+{
+  "property": "property-1",
+  "text": "text-2",
+  "bounds": {
+    "x": 4.5,
+    "y": 5.5,
+    "width": 6.5,
+    "height": 7.5
+  },
+  "fontFamily": "fontFamily-8",
+  "fontSize": 9.5,
+  "fontWeight": 10,
+  "italic": true
+}

@@ -1,0 +1,21 @@
+{
+  "path": "path-1",
+  "edits": [
+    {
+      "start": 4,
+      "length": 5,
+      "newText": "newText-6"
+    }
+  ],
+  "baseHash": "baseHash-7",
+  "documentId": 8,
+  "documentEdits": [
+    {
+      "start": 11,
+      "length": 12,
+      "newText": "newText-13"
+    }
+  ],
+  "documentBaseHash": "documentBaseHash-14",
+  "label": "label-15"
+}

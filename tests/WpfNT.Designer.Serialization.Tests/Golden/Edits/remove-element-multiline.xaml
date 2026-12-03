@@ -1,0 +1,14 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Width="420" Height="260" Background="White">
+  <Grid.ColumnDefinitions>
+    <ColumnDefinition Width="120"/>
+    <ColumnDefinition/>
+  </Grid.ColumnDefinitions>
+  <Button Grid.Column="1" Margin="8" Height="32" VerticalAlignment="Top">
+    <Button.Content>
+      <StackPanel Orientation="Horizontal">
+        <Ellipse Width="12" Height="12" Fill="Green" Margin="0,0,6,0"/>
+        <TextBlock Text="Online"/>
+      </StackPanel>
+    </Button.Content>
+  </Button>
+</Grid>

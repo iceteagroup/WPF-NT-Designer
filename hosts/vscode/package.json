@@ -1,0 +1,263 @@
+{
+  "name": "wpfnt-designer",
+  "displayName": "WPF NT Designer",
+  "description": "Visual XAML designer for WPF NT.",
+  "version": "0.1.0",
+  "publisher": "icetea",
+  "icon": "media/icon.png",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "vscode": "^1.101.0"
+  },
+  "categories": [
+    "Visualization"
+  ],
+  "main": "./dist/extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "workspaceContains:**/*.xaml"
+  ],
+  "contributes": {
+    "colors": [
+      {
+        "id": "wpfNT.viewBadge",
+        "description": "The color of the badge on the XAML views the WPF NT Designer opens, in the Explorer.",
+        "defaults": {
+          "dark": "#FFA552",
+          "light": "#B35400",
+          "highContrast": "#FFA552",
+          "highContrastLight": "#B35400"
+        }
+      }
+    ],
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "wpfNT.designer",
+        "label": "WPF NT Designer"
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "wpfnt.designer",
+        "displayName": "WPF NT Designer",
+        "selector": [
+          {
+            "filenamePattern": "*.xaml"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "wpfnt.designer.open",
+        "title": "Open in WPF NT Designer",
+        "category": "WPF NT",
+        "icon": {
+          "light": "media/open-designer-light.svg",
+          "dark": "media/open-designer-dark.svg"
+        }
+      },
+      {
+        "command": "wpfnt.designer.showSource",
+        "title": "Show XAML Source",
+        "category": "WPF NT"
+      },
+      {
+        "command": "wpfnt.designer.chooseToolboxItems",
+        "title": "Choose Items...",
+        "category": "WPF NT"
+      },
+      {
+        "command": "wpfnt.designer.reload",
+        "title": "Reload Designer",
+        "category": "WPF NT",
+        "icon": "$(refresh)"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "wpfnt.designer.open",
+          "when": "resourceExtname == .xaml",
+          "group": "navigation"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "wpfnt.designer.open",
+          "when": "resourceExtname == .xaml && activeCustomEditorId != wpfnt.designer",
+          "group": "navigation"
+        },
+        {
+          "command": "wpfnt.designer.showSource",
+          "when": "activeCustomEditorId == wpfnt.designer",
+          "group": "navigation"
+        },
+        {
+          "command": "wpfnt.designer.reload",
+          "when": "activeCustomEditorId == wpfnt.designer",
+          "group": "navigation"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "wpfnt.designer.chooseToolboxItems",
+          "when": "view == wpfntDesigner.toolbox"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "wpfnt.designer.chooseToolboxItems",
+          "when": "false"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "wpfntDesigner",
+          "title": "WPF NT Designer",
+          "icon": "media/activitybar.svg"
+        }
+      ]
+    },
+    "views": {
+      "wpfntDesigner": [
+        {
+          "type": "webview",
+          "id": "wpfntDesigner.properties",
+          "name": "WPF NT Properties",
+          "icon": "media/view-properties.svg",
+          "when": "wpfntDesigner.visible"
+        },
+        {
+          "type": "webview",
+          "id": "wpfntDesigner.outline",
+          "name": "WPF NT Outline",
+          "icon": "media/view-outline.svg",
+          "when": "wpfntDesigner.visible"
+        },
+        {
+          "type": "webview",
+          "id": "wpfntDesigner.toolbox",
+          "name": "WPF NT Toolbox",
+          "icon": "media/view-toolbox.svg",
+          "when": "wpfntDesigner.visible"
+        },
+        {
+          "type": "webview",
+          "id": "wpfntDesigner.data",
+          "name": "WPF NT Data",
+          "icon": "media/view-data.svg",
+          "when": "wpfntDesigner.visible"
+        },
+        {
+          "type": "webview",
+          "id": "wpfntDesigner.resources",
+          "name": "WPF NT Resources",
+          "icon": "media/view-resources.svg",
+          "when": "wpfntDesigner.visible"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "WPF NT Designer",
+      "properties": {
+        "wpfNT.designer.serverPath": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Path to the designer server (`WpfNT.Designer.Server.dll`, run with `dotnet`, or its executable). Empty: the server bundled with the extension.",
+          "scope": "machine-overridable"
+        },
+        "wpfNT.designer.dotnetPath": {
+          "type": "string",
+          "default": "dotnet",
+          "description": "The dotnet command used to run the designer server.",
+          "scope": "machine-overridable"
+        },
+        "wpfNT.designer.mcp": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Serve the designer's MCP endpoint, so Copilot and other MCP clients can read and edit the XAML documents open in the designer (through the designer's own edit operations; nothing is saved without `wpf_save`). Applies to designers opened after the change.",
+          "scope": "window"
+        },
+        "wpfNT.designer.snapToGrid": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Moves and resizes on the designer's artboard snap to the grid (the toolbar's **Snap to gridlines**; off by default, as in Visual Studio). The toolbar button and this setting follow each other.",
+          "scope": "application"
+        },
+        "wpfNT.designer.snapToSnapLines": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Moves and resizes snap to the edges, margins and text baselines of nearby controls (the toolbar's **Snap to snaplines**).",
+          "scope": "application"
+        },
+        "wpfNT.designer.showGrid": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Draws the snapping grid on the artboard (the toolbar's **Show snapping grid**).",
+          "scope": "application"
+        },
+        "wpfNT.designer.gridSize": {
+          "type": "number",
+          "default": 8,
+          "minimum": 2,
+          "maximum": 100,
+          "description": "The snapping grid's spacing in design units.",
+          "scope": "application"
+        },
+        "wpfNT.designer.logLevel": {
+          "type": "string",
+          "enum": [
+            "Warning",
+            "Information",
+            "Debug"
+          ],
+          "default": "Information",
+          "description": "Log level of the designer server (shown in the WPF NT Designer output channel)."
+        },
+        "wpfNT.designer.viewBadge": {
+          "type": "boolean",
+          "default": true,
+          "description": "Mark the XAML views the designer opens (a Window, Page or UserControl root) with a badge in the Explorer and on their tabs."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "explorer.fileNesting.enabled": true,
+      "explorer.fileNesting.patterns": {
+        "*.xaml": "${capture}.xaml.cs"
+      }
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "pretest": "node build.mjs && tsc -p tsconfig.json",
+    "test": "node out/test/runTest.js",
+    "package": "node build.mjs --with-server && vsce package --no-dependencies --out wpfnt-designer.vsix"
+  },
+  "dependencies": {
+    "ws": "8.23.0"
+  },
+  "devDependencies": {
+    "@types/mocha": "10.0.10",
+    "@types/node": "22.20.5",
+    "@types/vscode": "1.101.0",
+    "@types/ws": "8.18.2",
+    "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
+    "mocha": "11.8.0",
+    "typescript": "5.9.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lucapivato/wpf-nt-designer"
+  }
+}

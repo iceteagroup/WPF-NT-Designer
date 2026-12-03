@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>WpfNT.Designer.Protocol.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/WpfNT.Designer.Protocol/WpfNT.Designer.Protocol.csproj" />
+    <ProjectReference Include="../../tools/WpfNT.Designer.ProtocolTsGen/WpfNT.Designer.ProtocolTsGen.csproj" />
+  </ItemGroup>
+</Project>

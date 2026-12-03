@@ -1,0 +1,8 @@
+<wpf:Canvas xmlns:wpf="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            Width="400" Height="300">
+    <wpf:Canvas.Resources>
+        <wpf:Style x:Key="ButtonStyle1" TargetType="{x:Type wpf:Button}"/>
+    </wpf:Canvas.Resources>
+    <wpf:Button x:Name="ok" wpf:Canvas.Left="20" wpf:Canvas.Top="20" Width="80" Height="24" Background="Red" Content="OK" Style="{wpf:DynamicResource ButtonStyle1}"/>
+</wpf:Canvas>

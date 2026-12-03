@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "id": "id-3",
+      "displayName": "displayName-4",
+      "category": "category-5",
+      "iconId": "iconId-6",
+      "iconUri": "iconUri-7",
+      "description": "description-8",
+      "typeName": "typeName-9",
+      "assemblyName": "assemblyName-10",
+      "assemblyVersion": "assemblyVersion-11",
+      "source": "source-12"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+<Canvas xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:Vendor;assembly=Vendor.Gauge"
+        Width="400" Height="300" Background="White">
+    <v:Gauge x:Name="gauge" Canvas.Left="20" Canvas.Top="20" Width="200" Height="16" Value="30"/>
+    <v:BrokenPanel x:Name="broken" Canvas.Left="20" Canvas.Top="100" Width="200" Height="120" Background="AliceBlue">
+        <Button x:Name="inside" Canvas.Left="10" Canvas.Top="10" Width="80" Height="24" Content="Inside"/>
+    </v:BrokenPanel>
+</Canvas>

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <UsesWpfNt>true</UsesWpfNt>
+    <RootNamespace>WpfNT.Designer.Core.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/WpfNT.Designer.Core/WpfNT.Designer.Core.csproj" />
+  </ItemGroup>
+</Project>

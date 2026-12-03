@@ -1,0 +1,11 @@
+{
+  "documentId": 1,
+  "kind": "create",
+  "componentIds": [
+    "componentIds-4"
+  ],
+  "pointer": {
+    "x": 6.5,
+    "y": 7.5
+  }
+}

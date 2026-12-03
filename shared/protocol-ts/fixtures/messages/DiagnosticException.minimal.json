@@ -1,0 +1,10 @@
+{
+  "type": "type-1",
+  "message": "message-2",
+  "frames": [
+    {
+      "method": "method-5",
+      "user": false
+    }
+  ]
+}

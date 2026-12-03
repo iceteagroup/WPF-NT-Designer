@@ -1,0 +1,3 @@
+<Project>
+  <!-- The backend plugin pins its own package versions; the repository's central versions do not apply. -->
+</Project>

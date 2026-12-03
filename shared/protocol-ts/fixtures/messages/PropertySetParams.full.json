@@ -1,0 +1,18 @@
+{
+  "documentId": 1,
+  "componentIds": [
+    "componentIds-3"
+  ],
+  "name": "name-4",
+  "value": {
+    "sample": [
+      5,
+      "text",
+      true,
+      null
+    ]
+  },
+  "text": "text-6",
+  "markup": "markup-7",
+  "designTime": false
+}

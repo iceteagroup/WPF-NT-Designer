@@ -1,0 +1,63 @@
+<!--
+  Orders (the Wisej OrdersView): status filters with counts, search, the advanced rule builder and the order grid.
+  Rows: toolbar (60; 92 on Tablet, 124 on Phone), advanced filter (0 or 300), grid (fill).
+-->
+<v:DashboardView x:Class="NorthwindDashboard.Views.OrdersView"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:c="clr-namespace:NorthwindDashboard.Controls"
+                 xmlns:v="clr-namespace:NorthwindDashboard.Views">
+  <Border x:Name="layout" Padding="16">
+    <Grid x:Name="rows">
+      <Grid.RowDefinitions>
+        <RowDefinition x:Name="toolbarRow" Height="60" />
+        <RowDefinition x:Name="queryRow" Height="0" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+
+      <DockPanel x:Name="toolbar" Grid.Row="0" Margin="8" LastChildFill="True">
+        <ChipGroup x:Name="statusFilter" DockPanel.Dock="Left" ShowCounts="True" VerticalAlignment="Center" SelectionChanged="statusFilter_SelectionChanged" />
+        <Button x:Name="advancedButton" DockPanel.Dock="Right" Style="{StaticResource Nw.Button}" c:Nw.Icon="filter" Width="170" Height="36"
+                Content="{Binding AdvancedText}" Command="{Binding ToggleQueryCommand}" ToolTip="Advanced filter" />
+        <TextBox x:Name="searchBox" Style="{StaticResource Nw.TextBox}" c:Nw.Icon="search" c:Nw.Placeholder="Order, customer, rep, product…"
+                 Width="272" Height="36" HorizontalAlignment="Right" Margin="0,0,12,0"
+                 Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" />
+      </DockPanel>
+
+      <c:CardPanel x:Name="queryCard" Grid.Row="1" Header="Advanced filter" ToolClick="queryCard_ToolClick" Visibility="{Binding ShowQuery, Converter={StaticResource BoolVisible}}">
+        <c:CardPanel.Tools>
+          <c:CardTool Key="reset" Icon="refresh" ToolTip="Remove all rules" />
+          <c:CardTool Key="close" Icon="close" ToolTip="Hide the filter (rules stay applied)" Command="{Binding HideQueryCommand}" />
+        </c:CardPanel.Tools>
+        <QueryBuilder x:Name="queryBuilder" MaxDepth="2" QueryChanged="queryBuilder_QueryChanged" />
+      </c:CardPanel>
+
+      <c:CardPanel x:Name="gridCard" Grid.Row="2" Header="{Binding GridTitle}" Padding="4,0,4,0">
+        <c:CardPanel.Tools>
+          <c:CardTool Key="clear" Icon="close" ToolTip="Show all orders again" Command="{Binding ClearTargetCommand}" IsVisible="{Binding HasTarget}" />
+        </c:CardPanel.Tools>
+        <DockPanel>
+          <TextBlock x:Name="summaryLabel" DockPanel.Dock="Bottom" Style="{StaticResource Nw.Caption}" Text="{Binding Summary}" Margin="12,8,12,12" TextWrapping="Wrap" />
+          <Grid>
+            <DataGrid x:Name="ordersGrid" ItemsSource="{Binding Rows}" RowHeight="54" ColumnHeaderHeight="40" MouseDoubleClick="ordersGrid_MouseDoubleClick">
+              <DataGrid.Columns>
+                <DataGridViewSubtitleColumn x:Name="colOrder" Header="ORDER" DataPropertyName="Number" SubtitleMember="DateText" Width="120" />
+                <DataGridViewAvatarColumn x:Name="colCustomer" Header="CUSTOMER" DataPropertyName="Customer" SubTextMember="CustomerPlace" Width="*" MinWidth="150" AvatarClick="colCustomer_AvatarClick" />
+                <DataGridViewAvatarColumn x:Name="colSalesRep" Header="SALES REP" DataPropertyName="SalesRep" SubTextMember="SalesRepTitle" Width="200" AvatarClick="colSalesRep_AvatarClick" />
+                <DataGridViewChipColumn x:Name="colStatus" Header="STATUS" DataPropertyName="StatusText" ToneMember="StatusTone" ShowDot="True" Width="130" />
+                <DataGridViewSubtitleColumn x:Name="colDelivery" Header="DELIVERY" DataPropertyName="DeliveryText" SubtitleMember="Shipper" Width="180" />
+                <DataGridTextColumn x:Name="colItems" Header="LINES" Width="70" Binding="{Binding Items}"
+                                    HeaderStyle="{StaticResource Nw.GridHeaderRight}" CellStyle="{StaticResource Nw.GridCellRight}" />
+                <DataGridTextColumn x:Name="colAmount" Header="AMOUNT" Width="120" Binding="{Binding AmountText}"
+                                    HeaderStyle="{StaticResource Nw.GridHeaderRight}" CellStyle="{StaticResource Nw.GridCellRight}" />
+                <DataGridViewActionsColumn x:Name="colActions" Header="" IconOnly="True" Width="96" ActionClick="colActions_ActionClick" />
+              </DataGrid.Columns>
+            </DataGrid>
+            <EmptyState x:Name="emptyState" Kind="NoResults" Title="No matching orders" Description="Try another status, search text or filter rule."
+                          ActionText="Clear filters" Margin="0,40,0,0" ActionClick="emptyState_ActionClick" />
+          </Grid>
+        </DockPanel>
+      </c:CardPanel>
+    </Grid>
+  </Border>
+</v:DashboardView>

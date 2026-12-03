@@ -1,0 +1,9 @@
+{
+  "documentId": 1,
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "message": "message-5"
+    }
+  ]
+}

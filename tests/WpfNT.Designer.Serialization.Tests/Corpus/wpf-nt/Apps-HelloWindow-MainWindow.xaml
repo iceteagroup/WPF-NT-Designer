@@ -1,0 +1,34 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Hello from WPF NT" Width="520" Height="420" Left="200" Top="120">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="16,12">
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+          <GradientStop Color="#FF1E5AA8" Offset="0" />
+          <GradientStop Color="#FF3FA9F5" Offset="1" />
+        </LinearGradientBrush>
+      </Border.Background>
+      <TextBlock Text="WPF NT on Linux" FontSize="22" Foreground="White" />
+    </Border>
+    <StackPanel Margin="16">
+      <TextBlock x:Name="Info" Text="A real System.Windows.Window, laid out and rendered by WPF NT." TextWrapping="Wrap" Margin="0,0,0,12" />
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+        <Button x:Name="CountButton" Content="Click me" Padding="16,4" />
+        <TextBlock x:Name="CountText" Text="Clicked 0 times" VerticalAlignment="Center" Margin="12,0,0,0" />
+      </StackPanel>
+      <CheckBox x:Name="Check" Content="Check me" Margin="0,0,0,12" />
+      <TextBox x:Name="Input" Text="Type here" Margin="0,0,0,12" />
+      <Slider x:Name="Slider" Minimum="0" Maximum="100" Value="40" Margin="0,0,0,12" />
+      <ProgressBar Height="16" Minimum="0" Maximum="100" Value="{Binding Value, ElementName=Slider}" Margin="0,0,0,12" />
+      <StackPanel Orientation="Horizontal">
+        <RadioButton Content="One" IsChecked="True" Margin="0,0,16,0" />
+        <RadioButton Content="Two" Margin="0,0,16,0" />
+        <ComboBox Width="120" SelectedIndex="0">
+          <ComboBoxItem Content="Alpha" />
+          <ComboBoxItem Content="Beta" />
+        </ComboBox>
+      </StackPanel>
+    </StackPanel>
+  </DockPanel>
+</Window>

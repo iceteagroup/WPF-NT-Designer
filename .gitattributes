@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.png binary
+*.nupkg binary
+# Golden files and XAML fixtures are compared byte for byte.
+tests/**/Golden/** -text
+samples/**/*.xaml -text
+shared/protocol-ts/fixtures/** -text
+tests/**/Corpus/** -text

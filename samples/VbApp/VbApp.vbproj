@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    A Visual Basic WPF NT project: the designer builds it like a C# project, renders its VB control
+    (StatusBadge) and edits the VB code-behind of its views (handlers wired by the XAML or by Handles, View Code).
+    Like samples/CustomControls, the XAML is not markup-compiled here: the views' code-behind is read and written by the
+    designer, not compiled (markup compilation generates the InitializeComponent and the WithEvents fields it uses).
+    Tests copy this folder and edit the copy.
+  -->
+  <PropertyGroup>
+    <RootNamespace>VbApp</RootNamespace>
+    <UsesWpfNt>true</UsesWpfNt>
+    <OptionStrict>On</OptionStrict>
+    <OptionExplicit>On</OptionExplicit>
+    <OptionInfer>On</OptionInfer>
+  </PropertyGroup>
+  <ItemGroup>
+    <ApplicationDefinition Include="Application.xaml" />
+    <Compile Remove="**/*.xaml.vb" />
+    <None Include="**/*.xaml.vb" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The namespaces Visual Studio's WPF template for Visual Basic imports in every file. -->
+    <Import Include="System.Windows" />
+    <Import Include="System.Windows.Controls" />
+    <Import Include="System.Windows.Media" />
+  </ItemGroup>
+</Project>

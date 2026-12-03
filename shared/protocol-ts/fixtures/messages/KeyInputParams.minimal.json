@@ -1,0 +1,12 @@
+{
+  "documentId": 1,
+  "kind": "down",
+  "key": "key-3",
+  "code": "code-4",
+  "modifiers": {
+    "shift": false,
+    "ctrl": true,
+    "alt": false,
+    "meta": true
+  }
+}

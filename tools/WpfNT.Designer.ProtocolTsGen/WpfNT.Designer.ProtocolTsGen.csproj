@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Generates shared/protocol-ts/src/protocol.ts from the Protocol project.
+    Usage (see Program.cs): dotnet run, project tools/WpfNT.Designer.ProtocolTsGen, arguments:
+    shared/protocol-ts/src/protocol.ts [check]
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>WpfNT.Designer.ProtocolTsGen</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/WpfNT.Designer.Protocol/WpfNT.Designer.Protocol.csproj" />
+  </ItemGroup>
+</Project>

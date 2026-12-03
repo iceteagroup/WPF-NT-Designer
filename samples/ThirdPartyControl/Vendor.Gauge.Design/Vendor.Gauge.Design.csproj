@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The gauge's design assembly. It references the runtime control and the designer's public API only, as a vendor's
+    would; the designer loads it from <package>/design/ next to <package>/lib/ (see ../README.md).
+  -->
+  <PropertyGroup>
+    <RootNamespace>Vendor.Design</RootNamespace>
+    <UsesWpfNt>true</UsesWpfNt>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Vendor.Gauge/Vendor.Gauge.csproj" Private="false" />
+    <ProjectReference Include="../../../src/WpfNT.Designer.Extensibility/WpfNT.Designer.Extensibility.csproj" Private="false" />
+  </ItemGroup>
+</Project>

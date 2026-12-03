@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>WpfNT.Designer.Server.Tests</RootNamespace>
+    <UsesWpfNt>true</UsesWpfNt>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../src/WpfNT.Designer.Server/WpfNT.Designer.Server.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Editing/*.xaml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The built server, started as a real process by ServerProcessTests. -->
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>ServerDll</_Parameter1>
+      <_Parameter2>$(RepoRoot)src/WpfNT.Designer.Server/bin/$(Configuration)/$(TargetFramework)/WpfNT.Designer.Server.dll</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Built for ThirdPartyTests, which lays its outputs out as a package; not referenced. -->
+    <ProjectReference Include="../../samples/ThirdPartyControl/Vendor.Gauge.Design/Vendor.Gauge.Design.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The IDE hosts' launcher and text sync have no SDK dependencies: tested here against the real server. -->
+    <Compile Include="../../hosts/common/*.cs" Link="Hosts/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

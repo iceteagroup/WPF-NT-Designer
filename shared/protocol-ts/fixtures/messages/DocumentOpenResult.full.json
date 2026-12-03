@@ -1,0 +1,33 @@
+{
+  "documentId": 1,
+  "rootBounds": {
+    "x": 3.5,
+    "y": 4.5,
+    "width": 5.5,
+    "height": 6.5
+  },
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "message-10",
+      "code": "code-11",
+      "path": "path-12",
+      "line": 13,
+      "column": 14,
+      "componentId": "componentId-15",
+      "exception": {
+        "type": "type-17",
+        "message": "message-18",
+        "frames": [
+          {
+            "method": "method-21",
+            "user": false,
+            "path": "path-23",
+            "line": 24,
+            "column": 25
+          }
+        ]
+      }
+    }
+  ]
+}

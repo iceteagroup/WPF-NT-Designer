@@ -1,0 +1,24 @@
+<UserControl x:Class="Sample.Views.OrderView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="400" Height="300">
+    <Grid x:Name="layout">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="160"/>
+            <ColumnDefinition/>
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="title" Text="Order" Grid.ColumnSpan="2" Grid.Row="1" Grid.Column="1"/>
+        <Canvas x:Name="board" Grid.Row="1">
+            <Border x:Name="badge" Canvas.Left="30" Canvas.Top="5" Width="40" Height="20" Background="Gold"/>
+        </Canvas>
+        <DockPanel x:Name="dock" Grid.Row="1" Grid.Column="1">
+            <Button x:Name="ok" Content="OK" DockPanel.Dock="Left"/>
+            <StackPanel x:Name="stack" DockPanel.Dock="Bottom">
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</UserControl>

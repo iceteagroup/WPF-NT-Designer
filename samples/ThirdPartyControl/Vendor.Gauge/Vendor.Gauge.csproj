@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A third-party control library: runtime only, no designer code (see ../README.md). -->
+  <PropertyGroup>
+    <RootNamespace>Vendor</RootNamespace>
+    <UsesWpfNt>true</UsesWpfNt>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,80 @@
+<Project>
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <!--
+    The Visual Studio extension (Phase 12). The C# compiles anywhere against the VS SDK reference assemblies; the VSIX
+    (pkgdef, .vsct, packaging) is built only on Windows, where Microsoft.VSSDK.BuildTools runs (CI: windows-2025).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <RootNamespace>WpfNT.Designer.VisualStudio</RootNamespace>
+    <AssemblyName>WpfNT.Designer.VisualStudio</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <GeneratePkgDefFile>true</GeneratePkgDefFile>
+    <!--
+      The pkgdef names the package assembly by its path ($PackageFolder$): the assembly is not strong-named and its
+      folder is not on Visual Studio's probing path, so without a code base Visual Studio cannot load it, and neither the
+      package nor its menus appear (found in Phase 15d).
+    -->
+    <UseCodebase>true</UseCodebase>
+    <!-- `dotnet build` (the type-check, also on Windows) cannot deploy to the experimental instance; MSBuild can. -->
+    <DeployExtension Condition="'$(MSBuildRuntimeType)' == 'Core'">false</DeployExtension>
+    <IncludeAssemblyInVSIXContainer>true</IncludeAssemblyInVSIXContainer>
+    <IncludeDebugSymbolsInVSIXContainer>true</IncludeDebugSymbolsInVSIXContainer>
+    <IncludeDebugSymbolsInLocalVSIXDeployment>false</IncludeDebugSymbolsInLocalVSIXDeployment>
+    <CopyBuildOutputToOutputDirectory>true</CopyBuildOutputToOutputDirectory>
+    <CopyOutputSymbolsToOutputDirectory>true</CopyOutputSymbolsToOutputDirectory>
+    <StartAction>Program</StartAction>
+    <StartProgram>$(DevEnvDir)devenv.exe</StartProgram>
+    <StartArguments>/rootsuffix Exp</StartArguments>
+    <NoWarn>$(NoWarn);VSTHRD010</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.VisualStudio.SDK" Version="17.14.40265" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4191.47" />
+    <!-- Solution Explorer's images of WPF NT views (XamlIcons, a project-tree properties provider). -->
+    <PackageReference Include="Microsoft.VisualStudio.ProjectSystem" Version="17.9.380" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="17.14.2142" PrivateAssets="all" Condition="'$(OS)' == 'Windows_NT'" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Design" />
+    <Reference Include="System.ComponentModel.Composition" />
+    <Compile Include="../../common/*.cs" Link="Common/%(Filename)%(Extension)" />
+    <None Include="source.extension.vsixmanifest" SubType="Designer" />
+    <Content Include="LICENSE.txt" IncludeInVSIX="true" />
+    <!-- The marketplace icon and preview, and the images the extension adds to the image service (WpfNTImages); drawn by
+         tools/icons/gen-icons.mjs. -->
+    <Content Include="Resources/Icon90.png;Resources/Preview200.png" IncludeInVSIX="true" />
+    <EmbeddedResource Include="Resources/Badge32.png;Resources/ToolWindow*32.png" LogicalName="WpfNT.Designer.VisualStudio.Resources.%(Filename)%(Extension)" />
+    <VSCTCompile Include="Commands.vsct" ResourceName="Menus.ctmenu" />
+    <EmbeddedResource Update="VSPackage.resx" MergeWithCTO="true" ManifestResourceName="VSPackage" />
+  </ItemGroup>
+
+  <!--
+    The published designer server (eng/publish-server.sh) is bundled as server\ when WPFNT_SERVER_PUBLISH names it. It is
+    added only when the VSIX is assembled, never as project items: it carries WPF NT's own PresentationFramework and
+    friends, which MSBuild would otherwise take as candidates for the extension's references.
+  -->
+  <Target Name="AddDesignerServerToVsix" BeforeTargets="GetVsixSourceItems" Condition="'$(WPFNT_SERVER_PUBLISH)' != ''">
+    <!--
+      Two steps, so each file keeps its folder (wwwroot\, runtimes\, the satellite resource folders): %(RecursiveDir) in
+      the metadata of the item being included is not evaluated per file, and every file landed flat in server\ (Phase 15d).
+    -->
+    <ItemGroup>
+      <_DesignerServerFile Include="$(WPFNT_SERVER_PUBLISH)\**\*" />
+      <VSIXSourceItem Include="@(_DesignerServerFile)">
+        <VSIXSubPath>server\%(_DesignerServerFile.RecursiveDir)</VSIXSubPath>
+      </VSIXSourceItem>
+    </ItemGroup>
+  </Target>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+  <!-- The VSIX targets (pkgdef, .vsct, the container) come with Microsoft.VSSDK.BuildTools on Windows and must be
+       imported after the .NET SDK's targets. -->
+  <Import Project="$(VSToolsPath)\VSSDK\Microsoft.VsSDK.targets" Condition="'$(OS)' == 'Windows_NT' and '$(VSToolsPath)' != '' and Exists('$(VSToolsPath)\VSSDK\Microsoft.VsSDK.targets')" />
+
+</Project>

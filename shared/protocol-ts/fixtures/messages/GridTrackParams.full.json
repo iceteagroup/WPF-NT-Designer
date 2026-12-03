@@ -1,0 +1,10 @@
+{
+  "documentId": 1,
+  "componentId": "componentId-2",
+  "kind": "column",
+  "action": "insertBefore",
+  "position": 5.5,
+  "index": 6,
+  "size": 7.5,
+  "sizeKind": "auto"
+}

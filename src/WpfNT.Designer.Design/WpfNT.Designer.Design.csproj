@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The built-in designers for WPF NT controls. They use only the public API (WpfNT.Designer.Extensibility), exactly
+    as a third-party design assembly would; an architecture test enforces that this project references nothing else
+    of the designer.
+  -->
+  <PropertyGroup>
+    <RootNamespace>WpfNT.Designer.Design</RootNamespace>
+    <UsesWpfNt>true</UsesWpfNt>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../WpfNT.Designer.Extensibility/WpfNT.Designer.Extensibility.csproj" />
+    <InternalsVisibleTo Include="WpfNT.Designer.Model.Tests" />
+  </ItemGroup>
+</Project>

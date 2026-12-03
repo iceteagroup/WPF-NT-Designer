@@ -1,0 +1,65 @@
+// Copyright (c) Ice Tea Group LLC.
+// Licensed under the MIT license.
+
+import { describe, expect, it } from 'vitest';
+import type { PropertyInfo } from '../../protocol-ts/src/protocol';
+import { cssColor, editorKind, fourParts, hexColor, joinParts, stepNumber } from '../src/editors';
+
+function prop(type: string, standardValues?: string[]): PropertyInfo {
+  return { name: 'P', category: 'C', type, isReadOnly: false, valueSource: 'default', hasEditor: false, ...(standardValues ? { standardValues } : {}) };
+}
+
+describe('property editors', () => {
+  it('choose an editor by type', () => {
+    expect(editorKind(prop('Boolean', ['True', 'False']))).toBe('boolean');
+    expect(editorKind(prop('Boolean?', ['True', 'False']))).toBe('boolean');
+    expect(editorKind(prop('Brush'))).toBe('brush');
+    expect(editorKind(prop('Color'))).toBe('color');
+    expect(editorKind(prop('Thickness'))).toBe('thickness');
+    expect(editorKind(prop('CornerRadius'))).toBe('corner');
+    expect(editorKind(prop('FontFamily', ['Arial']))).toBe('combo');
+    expect(editorKind(prop('Cursor', ['Arrow']))).toBe('combo');
+    expect(editorKind(prop('HorizontalAlignment', ['Left', 'Right']))).toBe('select');
+    expect(editorKind(prop('Double'))).toBe('number');
+    expect(editorKind(prop('Int32'))).toBe('number');
+    expect(editorKind(prop('String'))).toBe('text');
+  });
+
+  it('read XAML colours: names, #RGB, #ARGB, #RRGGBB and #AARRGGBB', () => {
+    expect(cssColor('SteelBlue')).toBe('rgba(70, 130, 180, 1)');
+    expect(cssColor('steelblue')).toBe('rgba(70, 130, 180, 1)');
+    expect(cssColor('#F00')).toBe('rgba(255, 0, 0, 1)');
+    expect(cssColor('#8F00')).toBe('rgba(255, 0, 0, 0.533)');
+    expect(cssColor('#80FF0000')).toBe('rgba(255, 0, 0, 0.502)');
+    expect(cssColor('Transparent')).toBe('rgba(255, 255, 255, 0)');
+    expect(cssColor('{StaticResource Accent}')).toBeUndefined();
+    expect(cssColor('')).toBeUndefined();
+  });
+
+  it('write colours with alpha only when not opaque', () => {
+    expect(hexColor('#4682b4', 255)).toBe('#4682B4');
+    expect(hexColor('#4682b4', 128)).toBe('#804682B4');
+    expect(hexColor('#000000', 0)).toBe('#00000000');
+  });
+
+  it('split and join Thickness and CornerRadius in the shortest form', () => {
+    expect(fourParts('5')).toEqual(['5', '5', '5', '5']);
+    expect(fourParts('5,10')).toEqual(['5', '10', '5', '10']);
+    expect(fourParts('1 2 3 4')).toEqual(['1', '2', '3', '4']);
+    expect(fourParts('')).toEqual(['0', '0', '0', '0']);
+    expect(fourParts('1,2,3')).toBeUndefined();
+    expect(fourParts('{Binding M}')).toBeUndefined();
+    expect(joinParts(['5', '5', '5', '5'])).toBe('5');
+    expect(joinParts(['5', '10', '5', '10'])).toBe('5,10');
+    expect(joinParts(['1', '2', '3', '4'])).toBe('1,2,3,4');
+    expect(joinParts(['', '2', '', '2'])).toBe('0,2');
+  });
+
+  it('step numbers with the arrow keys and leave other text alone', () => {
+    expect(stepNumber('80', 1, false)).toBe('81');
+    expect(stepNumber('0.5', -10, false)).toBe('-9.5');
+    expect(stepNumber('2', 10, true)).toBe('12');
+    expect(stepNumber('Auto', 1, false)).toBe('Auto');
+    expect(stepNumber('', 1, false)).toBe('');
+  });
+});

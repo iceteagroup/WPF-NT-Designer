@@ -1,0 +1,15 @@
+{
+  "key": "key-1",
+  "typeName": "typeName-2",
+  "isImplicit": true,
+  "previewKind": "previewKind-4",
+  "preview": "preview-5",
+  "componentId": "componentId-6",
+  "definition": {
+    "path": "path-8",
+    "line": 9,
+    "column": 10,
+    "start": 11,
+    "length": 12
+  }
+}

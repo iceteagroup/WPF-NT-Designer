@@ -1,0 +1,20 @@
+{
+  "documentId": 1,
+  "componentIds": [
+    "componentIds-3"
+  ],
+  "name": "name-4",
+  "extended": true,
+  "theme": {
+    "kind": "dark",
+    "background": "background-8",
+    "foreground": "foreground-9",
+    "controlBackground": "controlBackground-10",
+    "border": "border-11",
+    "selectionBackground": "selectionBackground-12",
+    "selectionForeground": "selectionForeground-13",
+    "muted": "muted-14",
+    "hover": "hover-15",
+    "accent": "accent-16"
+  }
+}

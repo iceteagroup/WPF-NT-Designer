@@ -1,0 +1,48 @@
+{
+  "nodes": [
+    {
+      "componentId": "componentId-3",
+      "parentId": "parentId-4",
+      "typeName": "typeName-5",
+      "name": "name-6",
+      "bounds": {
+        "x": 8.5,
+        "y": 9.5,
+        "width": 10.5,
+        "height": 11.5
+      },
+      "acceptsChildren": false,
+      "isTabStop": true,
+      "tabIndex": 14,
+      "columns": [
+        16.5
+      ],
+      "rows": [
+        18.5
+      ],
+      "columnSizes": [
+        "columnSizes-20"
+      ],
+      "rowSizes": [
+        "rowSizes-22"
+      ],
+      "isControl": true,
+      "isScrollViewer": false,
+      "sourceStart": 25,
+      "sourceLength": 26,
+      "templateOf": "templateOf-27",
+      "isHidden": false,
+      "isLocked": true,
+      "gridCell": {
+        "row": 31,
+        "column": 32,
+        "rowSpan": 33,
+        "columnSpan": 34
+      },
+      "additionalTemplates": [
+        "additionalTemplates-36"
+      ],
+      "defaultEvent": "defaultEvent-37"
+    }
+  ]
+}

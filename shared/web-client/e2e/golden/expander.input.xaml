@@ -1,0 +1,7 @@
+<Canvas xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="500" Height="400" Background="White">
+    <Expander x:Name="more" Header="More" Canvas.Left="20" Canvas.Top="20" Width="200">
+        <TextBlock x:Name="inner" Text="Details"/>
+    </Expander>
+</Canvas>

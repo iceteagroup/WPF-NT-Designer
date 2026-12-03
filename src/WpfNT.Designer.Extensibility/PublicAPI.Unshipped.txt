@@ -1,0 +1,276 @@
+#nullable enable
+WpfNT.Designer.Extensibility.ContextItem
+WpfNT.Designer.Extensibility.ContextItem.ContextItem() -> void
+WpfNT.Designer.Extensibility.ContextItemManager
+WpfNT.Designer.Extensibility.ContextItemManager.ContextItemManager() -> void
+WpfNT.Designer.Extensibility.ContextItemManager.GetValue<TItem>() -> TItem!
+WpfNT.Designer.Extensibility.ContextItemManager.SetValue(WpfNT.Designer.Extensibility.ContextItem! value) -> void
+WpfNT.Designer.Extensibility.ContextItemManager.Subscribe<TItem>(System.Action<TItem!>! callback) -> void
+WpfNT.Designer.Extensibility.EditingContext
+WpfNT.Designer.Extensibility.EditingContext.EditingContext() -> void
+WpfNT.Designer.Extensibility.EditingContext.Items.get -> WpfNT.Designer.Extensibility.ContextItemManager!
+WpfNT.Designer.Extensibility.EditingContext.Services.get -> WpfNT.Designer.Extensibility.ServiceManager!
+WpfNT.Designer.Extensibility.Interaction.ActionProvider
+WpfNT.Designer.Extensibility.Interaction.ActionProvider.ActionProvider() -> void
+WpfNT.Designer.Extensibility.Interaction.AdornerAnchor
+WpfNT.Designer.Extensibility.Interaction.AdornerAnchor.After = 3 -> WpfNT.Designer.Extensibility.Interaction.AdornerAnchor
+WpfNT.Designer.Extensibility.Interaction.AdornerAnchor.Before = 2 -> WpfNT.Designer.Extensibility.Interaction.AdornerAnchor
+WpfNT.Designer.Extensibility.Interaction.AdornerAnchor.Center = 4 -> WpfNT.Designer.Extensibility.Interaction.AdornerAnchor
+WpfNT.Designer.Extensibility.Interaction.AdornerAnchor.End = 1 -> WpfNT.Designer.Extensibility.Interaction.AdornerAnchor
+WpfNT.Designer.Extensibility.Interaction.AdornerAnchor.Start = 0 -> WpfNT.Designer.Extensibility.Interaction.AdornerAnchor
+WpfNT.Designer.Extensibility.Interaction.AdornerAnchor.Stretch = 5 -> WpfNT.Designer.Extensibility.Interaction.AdornerAnchor
+WpfNT.Designer.Extensibility.Interaction.AdornerPanel
+WpfNT.Designer.Extensibility.Interaction.AdornerPlacement
+WpfNT.Designer.Extensibility.Interaction.AdornerPlacement.<Clone>$() -> WpfNT.Designer.Extensibility.Interaction.AdornerPlacement!
+WpfNT.Designer.Extensibility.Interaction.AdornerPlacement.AdornerPlacement(WpfNT.Designer.Extensibility.Interaction.AdornerAnchor Horizontal, WpfNT.Designer.Extensibility.Interaction.AdornerAnchor Vertical, System.Windows.Vector Offset, System.Windows.Size? Size = null) -> void
+WpfNT.Designer.Extensibility.Interaction.AdornerPlacement.Deconstruct(out WpfNT.Designer.Extensibility.Interaction.AdornerAnchor Horizontal, out WpfNT.Designer.Extensibility.Interaction.AdornerAnchor Vertical, out System.Windows.Vector Offset, out System.Windows.Size? Size) -> void
+WpfNT.Designer.Extensibility.Interaction.AdornerPlacement.Equals(WpfNT.Designer.Extensibility.Interaction.AdornerPlacement? other) -> bool
+WpfNT.Designer.Extensibility.Interaction.AdornerPlacement.Horizontal.get -> WpfNT.Designer.Extensibility.Interaction.AdornerAnchor
+WpfNT.Designer.Extensibility.Interaction.AdornerPlacement.Horizontal.init -> void
+WpfNT.Designer.Extensibility.Interaction.AdornerPlacement.Offset.get -> System.Windows.Vector
+WpfNT.Designer.Extensibility.Interaction.AdornerPlacement.Offset.init -> void
+WpfNT.Designer.Extensibility.Interaction.AdornerPlacement.Size.get -> System.Windows.Size?
+WpfNT.Designer.Extensibility.Interaction.AdornerPlacement.Size.init -> void
+WpfNT.Designer.Extensibility.Interaction.AdornerPlacement.Vertical.get -> WpfNT.Designer.Extensibility.Interaction.AdornerAnchor
+WpfNT.Designer.Extensibility.Interaction.AdornerPlacement.Vertical.init -> void
+WpfNT.Designer.Extensibility.Interaction.AdornerProvider
+WpfNT.Designer.Extensibility.Interaction.AdornerProvider.Activate(WpfNT.Designer.Extensibility.Model.ModelItem! item) -> void
+WpfNT.Designer.Extensibility.Interaction.AdornerProvider.AdornedElement.get -> WpfNT.Designer.Extensibility.Model.ModelItem?
+WpfNT.Designer.Extensibility.Interaction.AdornerProvider.AdornerProvider() -> void
+WpfNT.Designer.Extensibility.Interaction.AdornerProvider.Adorners.get -> System.Collections.ObjectModel.Collection<System.Windows.UIElement!>!
+WpfNT.Designer.Extensibility.Interaction.AdornerProvider.Deactivate() -> void
+WpfNT.Designer.Extensibility.Interaction.DefaultInitializer
+WpfNT.Designer.Extensibility.Interaction.DefaultInitializer.DefaultInitializer() -> void
+WpfNT.Designer.Extensibility.Interaction.DesignerAction
+WpfNT.Designer.Extensibility.Interaction.DesignerAction.Category.get -> string?
+WpfNT.Designer.Extensibility.Interaction.DesignerAction.Category.init -> void
+WpfNT.Designer.Extensibility.Interaction.DesignerAction.Description.get -> string?
+WpfNT.Designer.Extensibility.Interaction.DesignerAction.Description.init -> void
+WpfNT.Designer.Extensibility.Interaction.DesignerAction.DesignerAction(string! displayName) -> void
+WpfNT.Designer.Extensibility.Interaction.DesignerAction.DisplayName.get -> string!
+WpfNT.Designer.Extensibility.Interaction.DesignerActionHeader
+WpfNT.Designer.Extensibility.Interaction.DesignerActionHeader.DesignerActionHeader(string! displayName) -> void
+WpfNT.Designer.Extensibility.Interaction.DesignerActionMethod
+WpfNT.Designer.Extensibility.Interaction.DesignerActionMethod.DesignerActionMethod(string! displayName, System.Action<WpfNT.Designer.Extensibility.Model.ModelItem!>! invoke) -> void
+WpfNT.Designer.Extensibility.Interaction.DesignerActionMethod.Invoke.get -> System.Action<WpfNT.Designer.Extensibility.Model.ModelItem!>!
+WpfNT.Designer.Extensibility.Interaction.DesignerActionProperty
+WpfNT.Designer.Extensibility.Interaction.DesignerActionProperty.DesignerActionProperty(string! displayName, WpfNT.Designer.Extensibility.Model.PropertyIdentifier property) -> void
+WpfNT.Designer.Extensibility.Interaction.DesignerActionProperty.Property.get -> WpfNT.Designer.Extensibility.Model.PropertyIdentifier
+WpfNT.Designer.Extensibility.Interaction.DesignerActionText
+WpfNT.Designer.Extensibility.Interaction.DesignerActionText.DesignerActionText(string! displayName) -> void
+WpfNT.Designer.Extensibility.Interaction.FeatureProvider
+WpfNT.Designer.Extensibility.Interaction.FeatureProvider.FeatureProvider() -> void
+WpfNT.Designer.Extensibility.Interaction.ParentAdapter
+WpfNT.Designer.Extensibility.Interaction.ParentAdapter.ParentAdapter() -> void
+WpfNT.Designer.Extensibility.Interaction.PlacementAdapter
+WpfNT.Designer.Extensibility.Interaction.PlacementAdapter.PlacementAdapter() -> void
+WpfNT.Designer.Extensibility.Interaction.PlacementRequest
+WpfNT.Designer.Extensibility.Interaction.PlacementRequest.Bounds.get -> System.Windows.Rect
+WpfNT.Designer.Extensibility.Interaction.PlacementRequest.IsResize.get -> bool
+WpfNT.Designer.Extensibility.Interaction.PlacementRequest.Item.get -> WpfNT.Designer.Extensibility.Model.ModelItem!
+WpfNT.Designer.Extensibility.Interaction.PlacementRequest.PlacementRequest(WpfNT.Designer.Extensibility.Model.ModelItem! item, System.Windows.Rect bounds, bool isResize) -> void
+WpfNT.Designer.Extensibility.Metadata.AttributeTable
+WpfNT.Designer.Extensibility.Metadata.AttributeTable.AttributedTypes.get -> System.Collections.Generic.IEnumerable<System.Type!>!
+WpfNT.Designer.Extensibility.Metadata.AttributeTable.GetCustomAttributes(System.Type! type) -> System.Collections.Generic.IEnumerable<System.Attribute!>!
+WpfNT.Designer.Extensibility.Metadata.AttributeTable.GetCustomAttributes(System.Type! type, string? memberName) -> System.Collections.Generic.IEnumerable<System.Attribute!>!
+WpfNT.Designer.Extensibility.Metadata.AttributeTableBuilder
+WpfNT.Designer.Extensibility.Metadata.AttributeTableBuilder.AddCustomAttributes(System.Type! type, params System.Attribute![]! attributes) -> void
+WpfNT.Designer.Extensibility.Metadata.AttributeTableBuilder.AddCustomAttributes(System.Type! type, string! memberName, params System.Attribute![]! attributes) -> void
+WpfNT.Designer.Extensibility.Metadata.AttributeTableBuilder.AddTable(WpfNT.Designer.Extensibility.Metadata.AttributeTable! table) -> void
+WpfNT.Designer.Extensibility.Metadata.AttributeTableBuilder.AttributeTableBuilder() -> void
+WpfNT.Designer.Extensibility.Metadata.AttributeTableBuilder.CreateTable() -> WpfNT.Designer.Extensibility.Metadata.AttributeTable!
+WpfNT.Designer.Extensibility.Metadata.CategoryEditorAttribute
+WpfNT.Designer.Extensibility.Metadata.CategoryEditorAttribute.CategoryEditorAttribute(System.Type! editorType) -> void
+WpfNT.Designer.Extensibility.Metadata.CategoryEditorAttribute.EditorType.get -> System.Type!
+WpfNT.Designer.Extensibility.Metadata.FeatureAttribute
+WpfNT.Designer.Extensibility.Metadata.FeatureAttribute.FeatureAttribute(System.Type! featureProviderType) -> void
+WpfNT.Designer.Extensibility.Metadata.FeatureAttribute.FeatureProviderType.get -> System.Type!
+WpfNT.Designer.Extensibility.Metadata.IProvideAttributeTable
+WpfNT.Designer.Extensibility.Metadata.IProvideAttributeTable.AttributeTable.get -> WpfNT.Designer.Extensibility.Metadata.AttributeTable!
+WpfNT.Designer.Extensibility.Metadata.PropertyValueEditorAttribute
+WpfNT.Designer.Extensibility.Metadata.PropertyValueEditorAttribute.EditorType.get -> System.Type!
+WpfNT.Designer.Extensibility.Metadata.PropertyValueEditorAttribute.PropertyValueEditorAttribute(System.Type! editorType) -> void
+WpfNT.Designer.Extensibility.Metadata.ProvideMetadataAttribute
+WpfNT.Designer.Extensibility.Metadata.ProvideMetadataAttribute.MetadataProviderType.get -> System.Type!
+WpfNT.Designer.Extensibility.Metadata.ProvideMetadataAttribute.ProvideMetadataAttribute(System.Type! metadataProviderType) -> void
+WpfNT.Designer.Extensibility.Model.CreateOptions
+WpfNT.Designer.Extensibility.Model.CreateOptions.InitializeDefaults = 1 -> WpfNT.Designer.Extensibility.Model.CreateOptions
+WpfNT.Designer.Extensibility.Model.CreateOptions.None = 0 -> WpfNT.Designer.Extensibility.Model.CreateOptions
+WpfNT.Designer.Extensibility.Model.ModelEditingScope
+WpfNT.Designer.Extensibility.Model.ModelEditingScope.Complete() -> void
+WpfNT.Designer.Extensibility.Model.ModelEditingScope.Description.get -> string!
+WpfNT.Designer.Extensibility.Model.ModelEditingScope.Description.set -> void
+WpfNT.Designer.Extensibility.Model.ModelEditingScope.Dispose() -> void
+WpfNT.Designer.Extensibility.Model.ModelEditingScope.IsClosed.get -> bool
+WpfNT.Designer.Extensibility.Model.ModelEditingScope.ModelEditingScope() -> void
+WpfNT.Designer.Extensibility.Model.ModelEditingScope.Revert() -> void
+WpfNT.Designer.Extensibility.Model.ModelFactory
+WpfNT.Designer.Extensibility.Model.ModelItem
+WpfNT.Designer.Extensibility.Model.ModelItem.GetCurrentValue() -> object?
+WpfNT.Designer.Extensibility.Model.ModelItem.ModelItem() -> void
+WpfNT.Designer.Extensibility.Model.ModelItemCollection
+WpfNT.Designer.Extensibility.Model.ModelItemCollection.Add(WpfNT.Designer.Extensibility.Model.ModelItem! item) -> void
+WpfNT.Designer.Extensibility.Model.ModelItemCollection.ModelItemCollection() -> void
+WpfNT.Designer.Extensibility.Model.ModelProperty
+WpfNT.Designer.Extensibility.Model.ModelProperty.ModelProperty() -> void
+WpfNT.Designer.Extensibility.Model.ModelProperty.Name.get -> string!
+WpfNT.Designer.Extensibility.Model.ModelPropertyCollection
+WpfNT.Designer.Extensibility.Model.ModelPropertyCollection.ModelPropertyCollection() -> void
+WpfNT.Designer.Extensibility.Model.ModelPropertyCollection.this[System.Type! owner, string! name].get -> WpfNT.Designer.Extensibility.Model.ModelProperty!
+WpfNT.Designer.Extensibility.Model.ModelPropertyCollection.this[string! name].get -> WpfNT.Designer.Extensibility.Model.ModelProperty!
+WpfNT.Designer.Extensibility.Model.ModelService
+WpfNT.Designer.Extensibility.Model.ModelService.ModelService() -> void
+WpfNT.Designer.Extensibility.Model.PropertyIdentifier
+WpfNT.Designer.Extensibility.Model.PropertyIdentifier.DeclaringType.get -> System.Type?
+WpfNT.Designer.Extensibility.Model.PropertyIdentifier.DeclaringType.init -> void
+WpfNT.Designer.Extensibility.Model.PropertyIdentifier.Deconstruct(out System.Type? DeclaringType, out string! Name) -> void
+WpfNT.Designer.Extensibility.Model.PropertyIdentifier.Equals(WpfNT.Designer.Extensibility.Model.PropertyIdentifier other) -> bool
+WpfNT.Designer.Extensibility.Model.PropertyIdentifier.IsAttached.get -> bool
+WpfNT.Designer.Extensibility.Model.PropertyIdentifier.Name.get -> string!
+WpfNT.Designer.Extensibility.Model.PropertyIdentifier.Name.init -> void
+WpfNT.Designer.Extensibility.Model.PropertyIdentifier.PropertyIdentifier() -> void
+WpfNT.Designer.Extensibility.Model.PropertyIdentifier.PropertyIdentifier(System.Type? DeclaringType, string! Name) -> void
+WpfNT.Designer.Extensibility.Model.ViewItem
+WpfNT.Designer.Extensibility.Model.ViewItem.ViewItem() -> void
+WpfNT.Designer.Extensibility.PropertyEditing.CategoryEditor
+WpfNT.Designer.Extensibility.PropertyEditing.CategoryEditor.CategoryEditor() -> void
+WpfNT.Designer.Extensibility.PropertyEditing.DialogPropertyValueEditor
+WpfNT.Designer.Extensibility.PropertyEditing.DialogPropertyValueEditor.DialogPropertyValueEditor() -> void
+WpfNT.Designer.Extensibility.PropertyEditing.ExtendedPropertyValueEditor
+WpfNT.Designer.Extensibility.PropertyEditing.ExtendedPropertyValueEditor.ExtendedPropertyValueEditor() -> void
+WpfNT.Designer.Extensibility.PropertyEditing.PropertyValue
+WpfNT.Designer.Extensibility.PropertyEditing.PropertyValue.Property.get -> WpfNT.Designer.Extensibility.Model.ModelProperty!
+WpfNT.Designer.Extensibility.PropertyEditing.PropertyValue.PropertyValue(WpfNT.Designer.Extensibility.Model.ModelProperty! property) -> void
+WpfNT.Designer.Extensibility.PropertyEditing.PropertyValue.StringValue.get -> string?
+WpfNT.Designer.Extensibility.PropertyEditing.PropertyValue.Value.get -> object?
+WpfNT.Designer.Extensibility.PropertyEditing.PropertyValue.Value.set -> void
+WpfNT.Designer.Extensibility.PropertyEditing.PropertyValueEditor
+WpfNT.Designer.Extensibility.PropertyEditing.PropertyValueEditor.PropertyValueEditor() -> void
+WpfNT.Designer.Extensibility.Selection
+WpfNT.Designer.Extensibility.Selection.PrimarySelection.get -> WpfNT.Designer.Extensibility.Model.ModelItem?
+WpfNT.Designer.Extensibility.Selection.SelectedObjects.get -> System.Collections.Generic.IReadOnlyList<WpfNT.Designer.Extensibility.Model.ModelItem!>!
+WpfNT.Designer.Extensibility.Selection.Selection() -> void
+WpfNT.Designer.Extensibility.Selection.Selection(System.Collections.Generic.IEnumerable<WpfNT.Designer.Extensibility.Model.ModelItem!>! selectedObjects) -> void
+WpfNT.Designer.Extensibility.ServiceManager
+WpfNT.Designer.Extensibility.ServiceManager.Contains(System.Type! serviceType) -> bool
+WpfNT.Designer.Extensibility.ServiceManager.GetRequiredService<TService>() -> TService!
+WpfNT.Designer.Extensibility.ServiceManager.GetService<TService>() -> TService?
+WpfNT.Designer.Extensibility.ServiceManager.Publish<TService>(TService! instance) -> void
+WpfNT.Designer.Extensibility.ServiceManager.ServiceManager() -> void
+WpfNT.Designer.Extensibility.Tool
+WpfNT.Designer.Extensibility.Tool.CreationToolboxItemId.get -> string?
+WpfNT.Designer.Extensibility.Tool.CreationToolboxItemId.init -> void
+WpfNT.Designer.Extensibility.Tool.Tool() -> void
+abstract WpfNT.Designer.Extensibility.ContextItem.ItemType.get -> System.Type!
+abstract WpfNT.Designer.Extensibility.Interaction.ActionProvider.GetActions(WpfNT.Designer.Extensibility.Model.ModelItem! item) -> System.Collections.Generic.IEnumerable<WpfNT.Designer.Extensibility.Interaction.DesignerAction!>!
+abstract WpfNT.Designer.Extensibility.Interaction.DefaultInitializer.InitializeDefaults(WpfNT.Designer.Extensibility.Model.ModelItem! item) -> void
+abstract WpfNT.Designer.Extensibility.Interaction.ParentAdapter.CanParent(WpfNT.Designer.Extensibility.Model.ModelItem! parent, System.Type! childType) -> bool
+abstract WpfNT.Designer.Extensibility.Interaction.PlacementAdapter.IsFreeForm.get -> bool
+abstract WpfNT.Designer.Extensibility.Interaction.PlacementAdapter.SetPosition(WpfNT.Designer.Extensibility.Model.ModelItem! panel, WpfNT.Designer.Extensibility.Interaction.PlacementRequest! request) -> void
+abstract WpfNT.Designer.Extensibility.Model.ModelEditingScope.OnComplete() -> void
+abstract WpfNT.Designer.Extensibility.Model.ModelEditingScope.OnRevert() -> void
+abstract WpfNT.Designer.Extensibility.Model.ModelItem.BeginEdit(string! description) -> WpfNT.Designer.Extensibility.Model.ModelEditingScope!
+abstract WpfNT.Designer.Extensibility.Model.ModelItem.Content.get -> WpfNT.Designer.Extensibility.Model.ModelItemCollection!
+abstract WpfNT.Designer.Extensibility.Model.ModelItem.Context.get -> WpfNT.Designer.Extensibility.EditingContext!
+abstract WpfNT.Designer.Extensibility.Model.ModelItem.IsValid.get -> bool
+abstract WpfNT.Designer.Extensibility.Model.ModelItem.ItemType.get -> System.Type!
+abstract WpfNT.Designer.Extensibility.Model.ModelItem.Name.get -> string?
+abstract WpfNT.Designer.Extensibility.Model.ModelItem.Parent.get -> WpfNT.Designer.Extensibility.Model.ModelItem?
+abstract WpfNT.Designer.Extensibility.Model.ModelItem.Properties.get -> WpfNT.Designer.Extensibility.Model.ModelPropertyCollection!
+abstract WpfNT.Designer.Extensibility.Model.ModelItem.Root.get -> WpfNT.Designer.Extensibility.Model.ModelItem!
+abstract WpfNT.Designer.Extensibility.Model.ModelItem.View.get -> WpfNT.Designer.Extensibility.Model.ViewItem?
+abstract WpfNT.Designer.Extensibility.Model.ModelItemCollection.Count.get -> int
+abstract WpfNT.Designer.Extensibility.Model.ModelItemCollection.GetEnumerator() -> System.Collections.Generic.IEnumerator<WpfNT.Designer.Extensibility.Model.ModelItem!>!
+abstract WpfNT.Designer.Extensibility.Model.ModelItemCollection.IndexOf(WpfNT.Designer.Extensibility.Model.ModelItem! item) -> int
+abstract WpfNT.Designer.Extensibility.Model.ModelItemCollection.Insert(int index, WpfNT.Designer.Extensibility.Model.ModelItem! item) -> void
+abstract WpfNT.Designer.Extensibility.Model.ModelItemCollection.Remove(WpfNT.Designer.Extensibility.Model.ModelItem! item) -> bool
+abstract WpfNT.Designer.Extensibility.Model.ModelItemCollection.this[int index].get -> WpfNT.Designer.Extensibility.Model.ModelItem!
+abstract WpfNT.Designer.Extensibility.Model.ModelProperty.ClearValue() -> void
+abstract WpfNT.Designer.Extensibility.Model.ModelProperty.ComputedValue.get -> object?
+abstract WpfNT.Designer.Extensibility.Model.ModelProperty.Identifier.get -> WpfNT.Designer.Extensibility.Model.PropertyIdentifier
+abstract WpfNT.Designer.Extensibility.Model.ModelProperty.IsSet.get -> bool
+abstract WpfNT.Designer.Extensibility.Model.ModelProperty.Parent.get -> WpfNT.Designer.Extensibility.Model.ModelItem!
+abstract WpfNT.Designer.Extensibility.Model.ModelProperty.SetValue(object? value) -> void
+abstract WpfNT.Designer.Extensibility.Model.ModelProperty.SourceText.get -> string?
+abstract WpfNT.Designer.Extensibility.Model.ModelPropertyCollection.Find(WpfNT.Designer.Extensibility.Model.PropertyIdentifier identifier) -> WpfNT.Designer.Extensibility.Model.ModelProperty!
+abstract WpfNT.Designer.Extensibility.Model.ModelPropertyCollection.GetEnumerator() -> System.Collections.Generic.IEnumerator<WpfNT.Designer.Extensibility.Model.ModelProperty!>!
+abstract WpfNT.Designer.Extensibility.Model.ModelService.CreateItem(System.Type! itemType, WpfNT.Designer.Extensibility.Model.CreateOptions options) -> WpfNT.Designer.Extensibility.Model.ModelItem!
+abstract WpfNT.Designer.Extensibility.Model.ModelService.FromName(string! name) -> WpfNT.Designer.Extensibility.Model.ModelItem?
+abstract WpfNT.Designer.Extensibility.Model.ModelService.Root.get -> WpfNT.Designer.Extensibility.Model.ModelItem!
+abstract WpfNT.Designer.Extensibility.Model.ViewItem.Baseline.get -> double?
+abstract WpfNT.Designer.Extensibility.Model.ViewItem.Bounds.get -> System.Windows.Rect
+abstract WpfNT.Designer.Extensibility.Model.ViewItem.ContentBounds.get -> System.Windows.Rect
+abstract WpfNT.Designer.Extensibility.Model.ViewItem.Margin.get -> System.Windows.Thickness
+abstract WpfNT.Designer.Extensibility.Model.ViewItem.PlatformObject.get -> object!
+abstract WpfNT.Designer.Extensibility.PropertyEditing.CategoryEditor.ConsumesProperty(WpfNT.Designer.Extensibility.Model.PropertyIdentifier property) -> bool
+abstract WpfNT.Designer.Extensibility.PropertyEditing.CategoryEditor.CreateEditor(WpfNT.Designer.Extensibility.Model.ModelItem! item) -> System.Windows.FrameworkElement!
+abstract WpfNT.Designer.Extensibility.PropertyEditing.CategoryEditor.TargetCategory.get -> string!
+abstract WpfNT.Designer.Extensibility.PropertyEditing.DialogPropertyValueEditor.CreateDialogContent(WpfNT.Designer.Extensibility.PropertyEditing.PropertyValue! value) -> System.Windows.FrameworkElement!
+abstract WpfNT.Designer.Extensibility.PropertyEditing.ExtendedPropertyValueEditor.CreateExtendedEditor(WpfNT.Designer.Extensibility.PropertyEditing.PropertyValue! value) -> System.Windows.FrameworkElement!
+abstract WpfNT.Designer.Extensibility.PropertyEditing.PropertyValueEditor.CreateInlineEditor(WpfNT.Designer.Extensibility.PropertyEditing.PropertyValue! value) -> System.Windows.FrameworkElement!
+override WpfNT.Designer.Extensibility.Interaction.AdornerPlacement.Equals(object? obj) -> bool
+override WpfNT.Designer.Extensibility.Interaction.AdornerPlacement.GetHashCode() -> int
+override WpfNT.Designer.Extensibility.Interaction.AdornerPlacement.ToString() -> string!
+override WpfNT.Designer.Extensibility.Model.ModelItem.ToString() -> string!
+override WpfNT.Designer.Extensibility.Model.PropertyIdentifier.GetHashCode() -> int
+override WpfNT.Designer.Extensibility.Model.PropertyIdentifier.ToString() -> string!
+override WpfNT.Designer.Extensibility.PropertyEditing.DialogPropertyValueEditor.CreateInlineEditor(WpfNT.Designer.Extensibility.PropertyEditing.PropertyValue! value) -> System.Windows.FrameworkElement!
+override WpfNT.Designer.Extensibility.Selection.ItemType.get -> System.Type!
+override WpfNT.Designer.Extensibility.Tool.ItemType.get -> System.Type!
+static WpfNT.Designer.Extensibility.Interaction.AdornerPanel.GetPlacement(System.Windows.UIElement! adorner) -> WpfNT.Designer.Extensibility.Interaction.AdornerPlacement!
+static WpfNT.Designer.Extensibility.Interaction.AdornerPanel.SetPlacement(System.Windows.UIElement! adorner, WpfNT.Designer.Extensibility.Interaction.AdornerPlacement! placement) -> void
+static WpfNT.Designer.Extensibility.Interaction.AdornerPlacement.Fill.get -> WpfNT.Designer.Extensibility.Interaction.AdornerPlacement!
+static WpfNT.Designer.Extensibility.Interaction.AdornerPlacement.operator !=(WpfNT.Designer.Extensibility.Interaction.AdornerPlacement? left, WpfNT.Designer.Extensibility.Interaction.AdornerPlacement? right) -> bool
+static WpfNT.Designer.Extensibility.Interaction.AdornerPlacement.operator ==(WpfNT.Designer.Extensibility.Interaction.AdornerPlacement? left, WpfNT.Designer.Extensibility.Interaction.AdornerPlacement? right) -> bool
+static WpfNT.Designer.Extensibility.Model.ModelFactory.CreateItem(WpfNT.Designer.Extensibility.EditingContext! context, System.Type! itemType, WpfNT.Designer.Extensibility.Model.CreateOptions options = WpfNT.Designer.Extensibility.Model.CreateOptions.None) -> WpfNT.Designer.Extensibility.Model.ModelItem!
+static WpfNT.Designer.Extensibility.Model.PropertyIdentifier.Attached(System.Type! owner, string! name) -> WpfNT.Designer.Extensibility.Model.PropertyIdentifier
+static WpfNT.Designer.Extensibility.Model.PropertyIdentifier.Of(string! name) -> WpfNT.Designer.Extensibility.Model.PropertyIdentifier
+static WpfNT.Designer.Extensibility.Model.PropertyIdentifier.operator !=(WpfNT.Designer.Extensibility.Model.PropertyIdentifier left, WpfNT.Designer.Extensibility.Model.PropertyIdentifier right) -> bool
+static WpfNT.Designer.Extensibility.Model.PropertyIdentifier.operator ==(WpfNT.Designer.Extensibility.Model.PropertyIdentifier left, WpfNT.Designer.Extensibility.Model.PropertyIdentifier right) -> bool
+virtual WpfNT.Designer.Extensibility.Interaction.AdornerProvider.OnActivated(WpfNT.Designer.Extensibility.Model.ModelItem! item) -> void
+virtual WpfNT.Designer.Extensibility.Interaction.AdornerProvider.OnDeactivated() -> void
+virtual WpfNT.Designer.Extensibility.Interaction.ParentAdapter.GetInsertionIndex(WpfNT.Designer.Extensibility.Model.ModelItem! parent, WpfNT.Designer.Extensibility.Model.ModelItem? child, System.Windows.Point position) -> int
+virtual WpfNT.Designer.Extensibility.Interaction.ParentAdapter.Parent(WpfNT.Designer.Extensibility.Model.ModelItem! parent, WpfNT.Designer.Extensibility.Model.ModelItem! child, int index) -> void
+virtual WpfNT.Designer.Extensibility.Interaction.ParentAdapter.RemoveParent(WpfNT.Designer.Extensibility.Model.ModelItem! currentParent, WpfNT.Designer.Extensibility.Model.ModelItem! newParent, WpfNT.Designer.Extensibility.Model.ModelItem! child) -> void
+virtual WpfNT.Designer.Extensibility.Interaction.PlacementAdapter.GetAttachedProperties(WpfNT.Designer.Extensibility.Model.ModelItem! panel) -> System.Collections.Generic.IEnumerable<WpfNT.Designer.Extensibility.Model.PropertyIdentifier>!
+virtual WpfNT.Designer.Extensibility.PropertyEditing.DialogPropertyValueEditor.DialogSize.get -> System.Windows.Size
+virtual WpfNT.Designer.Extensibility.PropertyEditing.DialogPropertyValueEditor.Title.get -> string!
+~override WpfNT.Designer.Extensibility.Model.PropertyIdentifier.Equals(object obj) -> bool
+abstract WpfNT.Designer.Extensibility.Model.ModelProperty.Collection.get -> WpfNT.Designer.Extensibility.Model.ModelItemCollection!
+WpfNT.Designer.Extensibility.Interaction.SelectionBehavior
+WpfNT.Designer.Extensibility.Interaction.SelectionBehavior.SelectionBehavior() -> void
+abstract WpfNT.Designer.Extensibility.Interaction.SelectionBehavior.OnSelectionWithin(WpfNT.Designer.Extensibility.Model.ModelItem! item, WpfNT.Designer.Extensibility.Model.ModelItem! selected) -> bool
+WpfNT.Designer.Extensibility.ContextItemManager.CallbackFailed.get -> System.Func<System.Type!, System.Exception!, bool>?
+WpfNT.Designer.Extensibility.ContextItemManager.CallbackFailed.set -> void
+WpfNT.Designer.Extensibility.ContextItemManager.Unsubscribe<TItem>(System.Action<TItem!>! callback) -> void
+WpfNT.Designer.Extensibility.DesignView
+WpfNT.Designer.Extensibility.DesignView.DesignView() -> void
+WpfNT.Designer.Extensibility.DesignView.TemplateProperty.get -> string?
+WpfNT.Designer.Extensibility.DesignView.TemplateProperty.init -> void
+WpfNT.Designer.Extensibility.DesignView.TemplateScope.get -> WpfNT.Designer.Extensibility.Model.ModelItem?
+WpfNT.Designer.Extensibility.DesignView.TemplateScope.init -> void
+WpfNT.Designer.Extensibility.DesignView.VisibleArea.get -> System.Windows.Rect
+WpfNT.Designer.Extensibility.DesignView.VisibleArea.init -> void
+WpfNT.Designer.Extensibility.DesignView.Zoom.get -> double
+WpfNT.Designer.Extensibility.DesignView.Zoom.init -> void
+WpfNT.Designer.Extensibility.Interaction.ContextMenuProvider
+WpfNT.Designer.Extensibility.Interaction.ContextMenuProvider.ContextMenuProvider() -> void
+WpfNT.Designer.Extensibility.Interaction.MenuAction
+WpfNT.Designer.Extensibility.Interaction.MenuAction.Checked.get -> bool?
+WpfNT.Designer.Extensibility.Interaction.MenuAction.Checked.init -> void
+WpfNT.Designer.Extensibility.Interaction.MenuAction.Children.get -> System.Collections.Generic.IList<WpfNT.Designer.Extensibility.Interaction.MenuAction!>!
+WpfNT.Designer.Extensibility.Interaction.MenuAction.DesignerCommand.get -> string?
+WpfNT.Designer.Extensibility.Interaction.MenuAction.DesignerCommand.init -> void
+WpfNT.Designer.Extensibility.Interaction.MenuAction.Enabled.get -> bool
+WpfNT.Designer.Extensibility.Interaction.MenuAction.Enabled.init -> void
+WpfNT.Designer.Extensibility.Interaction.MenuAction.MenuAction(string! title, System.Action<WpfNT.Designer.Extensibility.Model.ModelItem![]!>? execute = null) -> void
+WpfNT.Designer.Extensibility.Interaction.MenuAction.Title.get -> string!
+abstract WpfNT.Designer.Extensibility.Interaction.ContextMenuProvider.GetItems(System.Collections.Generic.IReadOnlyList<WpfNT.Designer.Extensibility.Model.ModelItem!>! selection) -> System.Collections.Generic.IEnumerable<WpfNT.Designer.Extensibility.Interaction.MenuAction!>!
+override WpfNT.Designer.Extensibility.DesignView.ItemType.get -> System.Type!
+virtual WpfNT.Designer.Extensibility.Interaction.MenuAction.Execute(WpfNT.Designer.Extensibility.Model.ModelItem![]! items) -> void
+WpfNT.Designer.Extensibility.PropertyEditing.ItemTypeCatalog
+WpfNT.Designer.Extensibility.PropertyEditing.ItemTypeCatalog.ItemTypeCatalog(System.Collections.Generic.IEnumerable<System.Type!>! projectTypes, System.Collections.Generic.IEnumerable<System.Type!>! toolboxTypes) -> void
+WpfNT.Designer.Extensibility.PropertyEditing.ItemTypeCatalog.ProjectTypes.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
+WpfNT.Designer.Extensibility.PropertyEditing.ItemTypeCatalog.ToolboxTypes.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
+abstract WpfNT.Designer.Extensibility.Model.ModelItem.ChangeType(System.Type! itemType) -> void
+virtual WpfNT.Designer.Extensibility.Model.ModelService.WpfQualifier.get -> string!

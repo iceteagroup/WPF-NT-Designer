@@ -1,0 +1,22 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      Width="400" Height="300" Background="White">
+  <Grid.RowDefinitions>
+    <RowDefinition Height="Auto" />
+    <RowDefinition Height="*" />
+  </Grid.RowDefinitions>
+  <Border Background="SteelBlue" Padding="12">
+    <Rectangle Height="20" Fill="White" RadiusX="4" RadiusY="4" />
+  </Border>
+  <StackPanel Grid.Row="1" Margin="16" Orientation="Horizontal">
+    <Ellipse Width="80" Height="80" Fill="OrangeRed" Stroke="Black" StrokeThickness="3" />
+    <Rectangle Width="120" Height="80" Margin="16,0,0,0" Stroke="SeaGreen" StrokeThickness="4" StrokeDashArray="3 1" />
+    <Border Width="100" Height="80" Margin="16,0,0,0" CornerRadius="12" BorderBrush="Purple" BorderThickness="2">
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+          <GradientStop Color="Gold" Offset="0" />
+          <GradientStop Color="Tomato" Offset="1" />
+        </LinearGradientBrush>
+      </Border.Background>
+    </Border>
+  </StackPanel>
+</Grid>

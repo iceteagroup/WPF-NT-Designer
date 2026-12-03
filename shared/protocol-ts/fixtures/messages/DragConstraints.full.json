@@ -1,0 +1,14 @@
+{
+  "minSize": {
+    "width": 2.5,
+    "height": 3.5
+  },
+  "maxSize": {
+    "width": 5.5,
+    "height": 6.5
+  },
+  "locked": true,
+  "resizeHandles": [
+    "resizeHandles-9"
+  ]
+}

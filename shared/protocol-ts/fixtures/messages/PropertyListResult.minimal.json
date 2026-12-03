@@ -1,0 +1,18 @@
+{
+  "properties": [
+    {
+      "name": "name-3",
+      "category": "category-4",
+      "type": "type-5",
+      "isReadOnly": false,
+      "valueSource": "style",
+      "hasEditor": false
+    }
+  ],
+  "events": [
+    {
+      "name": "name-11",
+      "category": "category-12"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "documentId": 1,
+  "componentId": "componentId-2",
+  "editorId": "editorId-3",
+  "theme": {
+    "kind": "highContrast",
+    "background": "background-6",
+    "foreground": "foreground-7",
+    "controlBackground": "controlBackground-8",
+    "border": "border-9",
+    "selectionBackground": "selectionBackground-10",
+    "selectionForeground": "selectionForeground-11",
+    "muted": "muted-12",
+    "hover": "hover-13",
+    "accent": "accent-14"
+  }
+}

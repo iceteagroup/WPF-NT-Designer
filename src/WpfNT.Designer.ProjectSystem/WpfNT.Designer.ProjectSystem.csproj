@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- MSBuild design-time build of the user's project. -->
+  <PropertyGroup>
+    <RootNamespace>WpfNT.Designer.ProjectSystem</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!--
+      MSBuild comes from the installed .NET SDK at run time (Microsoft.Build.Locator); only compile against the
+      packages and never copy them to the output, or the locator cannot redirect to the SDK's copy.
+    -->
+    <PackageReference Include="Microsoft.Build" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Build.Framework" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Build.Locator" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../WpfNT.Designer.Protocol/WpfNT.Designer.Protocol.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="WpfNT.Designer.ProjectSystem.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,7 @@
+dist/
+out/
+media/client/
+.vscode-test/
+node_modules/
+server/
+*.vsix

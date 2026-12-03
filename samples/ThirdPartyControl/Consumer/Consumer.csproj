@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Uses the gauge from a package-shaped folder (VendorPackage: <package>/lib/net10.0 and <package>/design), the way a
+    NuGet package lands on disk. ThirdPartyTests lays the folder out next to the project (../package).
+  -->
+  <PropertyGroup>
+    <VendorPackage Condition="'$(VendorPackage)' == ''">$(MSBuildThisFileDirectory)../package</VendorPackage>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Vendor.Gauge">
+      <HintPath>$(VendorPackage)/lib/net10.0/Vendor.Gauge.dll</HintPath>
+    </Reference>
+    <None Include="*.xaml" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,260 @@
+# Copyright (c) Ice Tea Group LLC.
+# Licensed under the MIT license.
+#
+# Build and test on Linux, macOS and Windows. WPF NT comes from the prebuilt committed in eng/wpfnt-prebuilt,
+# through WPFNT_PREBUILT; the WpfNt.Prebuilt package on GitHub Packages is no longer used by CI.
+# The web client is built first so the server serves it; Playwright runs on Linux, the VS Code extension tests on all three.
+# Runs on pull requests (and by hand), not on every push: a push to a branch with an open pull request runs it once
+# through the pull request, and merges to main were already checked there.
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50  # the Linux leg runs every suite: tests, Playwright (about 15 min) and the VS Code extension twice
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS on Intel: the committed prebuilt's WPF NT assemblies are built for x64 only, which an arm64 runtime
+        # cannot load.
+        os: [ ubuntu-24.04, macos-15-intel, windows-2025 ]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            shared/package-lock.json
+            hosts/vscode/package-lock.json
+
+      - name: Fonts (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-dejavu-core fonts-noto-core
+
+      - name: shared/ matches shared.sha256
+        if: runner.os == 'Linux'
+        run: eng/shared-manifest.sh --check
+
+      - name: Web client and protocol-ts (install, typecheck, test, build)
+        working-directory: shared
+        shell: bash
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+
+      # WPF NT from the prebuilt committed in eng/wpfnt-prebuilt, not the WpfNt.Prebuilt package: the build
+      # references its assemblies through WPFNT_PREBUILT (Directory.Build.props), so restore needs no GitHub Packages.
+      - name: WPF NT prebuilt (eng/wpfnt-prebuilt)
+        shell: bash
+        run: |
+          # Git Bash's tar reads "D:\..." as a remote host: give it the POSIX form of the folder on Windows.
+          dir="$RUNNER_TEMP/wpfnt"
+          if command -v cygpath > /dev/null; then unpack="$(cygpath -u "$dir")"; else unpack="$dir"; fi
+          mkdir -p "$unpack"
+          tar xzf eng/wpfnt-prebuilt/wpfnt-prebuilt.tgz -C "$unpack"
+          echo "WPFNT_PREBUILT=$dir/prebuilt" >> "$GITHUB_ENV"
+
+      - name: Restore
+        run: dotnet restore WpfNT.Designer.slnx
+
+      - name: Build
+        run: dotnet build WpfNT.Designer.slnx -c Release --no-restore
+
+      - name: Generated TypeScript is up to date
+        run: dotnet run --project tools/WpfNT.Designer.ProtocolTsGen -c Release --no-build -- shared/protocol-ts/src/protocol.ts --check
+
+      - name: Test
+        run: dotnet test WpfNT.Designer.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results
+
+      - name: Playwright (standalone server end to end)
+        if: runner.os == 'Linux'
+        working-directory: shared
+        env:
+          DESIGNER_SERVER: ${{ github.workspace }}/src/WpfNT.Designer.Server/bin/Release/net10.0/WpfNT.Designer.Server.dll
+        run: |
+          npx playwright install --with-deps chromium
+          # A failure prints the page as Playwright saw it (the artifact store is not reachable from every reader).
+          npm run e2e || { find test-results -name error-context.md -exec cat {} \; ; exit 1; }
+
+      - name: Upload the Playwright failures
+        if: failure() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: shared/test-results
+          if-no-files-found: ignore
+
+      - name: Publish the designer server (bundled by the IDE packages)
+        if: runner.os == 'Linux'
+        run: eng/publish-server.sh ${{ runner.temp }}/designer-server
+
+      - name: Upload the published server
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: designer-server
+          path: ${{ runner.temp }}/designer-server
+          if-no-files-found: error
+
+      - name: VS Code extension (typecheck, @vscode/test-electron under xvfb, package with the server and test it)
+        if: runner.os == 'Linux'
+        working-directory: hosts/vscode
+        env:
+          WPFNT_SERVER_PUBLISH: ${{ runner.temp }}/designer-server
+        run: |
+          npm ci
+          npm run typecheck
+          npm run pretest
+          WPFNT_DESIGNER_SERVER=${{ github.workspace }}/src/WpfNT.Designer.Server/bin/Release/net10.0/WpfNT.Designer.Server.dll xvfb-run -a npm test
+          npm run package
+          xvfb-run -a node out/test/runTest.js
+
+      # The extension's own tests on Windows and macOS too: @vscode/test-electron needs no xvfb there.
+      - name: VS Code extension tests (Windows, macOS)
+        if: runner.os != 'Linux'
+        working-directory: hosts/vscode
+        shell: bash
+        env:
+          WPFNT_DESIGNER_SERVER: ${{ github.workspace }}/src/WpfNT.Designer.Server/bin/Release/net10.0/WpfNT.Designer.Server.dll
+        run: |
+          npm ci
+          npm run typecheck
+          npm run pretest
+          npm test
+
+      - name: Upload the VS Code extension
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wpfnt-designer-vscode
+          path: hosts/vscode/wpfnt-designer.vsix
+          if-no-files-found: error
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.os }}
+          path: artifacts/test-results
+          if-no-files-found: ignore
+
+  # Phase 11: the Rider plugin (Kotlin frontend + ReSharper backend). Rider 2026.3 is about 15 GB unpacked and its
+  # platform classes need Java 25, so this runs alone on Linux with extra disk space.
+  rider:
+    name: rider (buildPlugin)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the published server
+        uses: actions/download-artifact@v4
+        with:
+          name: designer-server
+          path: ${{ runner.temp }}/designer-server
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
+          df -h /
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Build and test the plugin (./gradlew test buildPlugin), with the server bundled
+        working-directory: hosts/rider
+        env:
+          WPFNT_SERVER_PUBLISH: ${{ runner.temp }}/designer-server
+        run: |
+          ./gradlew test buildPlugin --no-daemon --console=plain
+          unzip -l build/distributions/*.zip | grep -q 'server/WpfNT.Designer.Server.dll'
+
+      - name: Upload the plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: wpfnt-designer-rider
+          path: hosts/rider/build/distributions/*.zip
+          if-no-files-found: error
+
+  # Phase 12: the Visual Studio extension (VSIX). The C# also compiles on Linux; the VSIX (pkgdef, .vsct) needs
+  # Microsoft.VSSDK.BuildTools on Windows. Interactive testing (F5, experimental instance) is on the Windows VM.
+  visualstudio:
+    name: visualstudio (VSIX)
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the published server
+        uses: actions/download-artifact@v4
+        with:
+          name: designer-server
+          path: ${{ runner.temp }}/designer-server
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Build the VSIX, with the server bundled
+        env:
+          WPFNT_SERVER_PUBLISH: ${{ runner.temp }}\designer-server
+        run: msbuild hosts/visualstudio/WpfNT.Designer.VisualStudio/WpfNT.Designer.VisualStudio.csproj /restore /p:Configuration=Release /p:DeployExtension=false /v:minimal
+
+      - name: Check the VSIX contents
+        shell: pwsh
+        run: |
+          $vsix = Get-ChildItem hosts/visualstudio/WpfNT.Designer.VisualStudio/bin/Release -Filter *.vsix -Recurse | Select-Object -First 1
+          if (-not $vsix) { throw "No .vsix was built." }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead($vsix.FullName)
+          $names = $zip.Entries.FullName
+          # The server keeps its folders (its web client in wwwroot/), and both WebView2 loaders are there (Phase 15d).
+          foreach ($required in 'WpfNT.Designer.VisualStudio.dll', 'WpfNT.Designer.VisualStudio.pkgdef', 'server/WpfNT.Designer.Server.dll',
+                                'server/wwwroot/index.html', 'server/wwwroot/main.js', 'Microsoft.Web.WebView2.Wpf.dll',
+                                'runtimes/win-x64/native/WebView2Loader.dll', 'runtimes/win-arm64/native/WebView2Loader.dll') {
+            if (-not ($names | Where-Object { $_ -eq $required })) { throw "$required is missing from $($vsix.Name)." }
+          }
+          # Visual Studio loads the package from its own folder only with a code base in the pkgdef.
+          $reader = New-Object System.IO.StreamReader(($zip.Entries | Where-Object { $_.FullName -eq 'WpfNT.Designer.VisualStudio.pkgdef' }).Open())
+          $pkgdef = $reader.ReadToEnd(); $reader.Dispose(); $zip.Dispose()
+          if ($pkgdef -notmatch '"CodeBase"="\$PackageFolder\$\\WpfNT.Designer.VisualStudio.dll"') { throw "The pkgdef has no CodeBase: Visual Studio could not load the package." }
+          Copy-Item $vsix.FullName "$env:RUNNER_TEMP/WpfNT.Designer.VisualStudio.vsix"
+
+      - name: Upload the VSIX
+        uses: actions/upload-artifact@v4
+        with:
+          name: wpfnt-designer-visualstudio
+          path: ${{ runner.temp }}/WpfNT.Designer.VisualStudio.vsix
+          if-no-files-found: error

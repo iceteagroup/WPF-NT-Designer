@@ -1,0 +1,9 @@
+{
+  "options": {
+    "snapToGrid": false,
+    "snapToSnapLines": true,
+    "showGrid": false,
+    "gridSize": 5.5,
+    "version": 1006
+  }
+}

@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","method":"frame/ack","params":{"documentId":1,"seq":42}}

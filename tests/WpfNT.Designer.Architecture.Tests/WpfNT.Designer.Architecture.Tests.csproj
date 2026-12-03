@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Repository rules that are checked mechanically (no P/Invoke, no stock WPF/WinForms references, headers). -->
+  <PropertyGroup>
+    <RootNamespace>WpfNT.Designer.Architecture.Tests</RootNamespace>
+  </PropertyGroup>
+</Project>

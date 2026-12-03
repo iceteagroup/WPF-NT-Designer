@@ -1,0 +1,11 @@
+{
+  "contextSource": "contextSource-1",
+  "members": [
+    {
+      "name": "name-4",
+      "typeName": "typeName-5",
+      "kind": "scalar",
+      "isReadOnly": true
+    }
+  ]
+}

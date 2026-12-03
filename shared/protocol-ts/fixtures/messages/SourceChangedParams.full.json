@@ -1,0 +1,12 @@
+{
+  "documentId": 1,
+  "path": "path-2",
+  "edits": [
+    {
+      "start": 5,
+      "length": 6,
+      "newText": "newText-7"
+    }
+  ],
+  "baseHash": "baseHash-8"
+}

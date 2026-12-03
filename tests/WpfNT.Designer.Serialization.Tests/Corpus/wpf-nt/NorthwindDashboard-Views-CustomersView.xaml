@@ -1,0 +1,88 @@
+<!--
+  Customers (the Wisej CustomersView): the customer map, the selected account and the customer list.
+  12-column card grid, rows 540 / 500.
+-->
+<v:DashboardView x:Class="NorthwindDashboard.Views.CustomersView"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:c="clr-namespace:NorthwindDashboard.Controls"
+                 xmlns:v="clr-namespace:NorthwindDashboard.Views">
+  <ScrollViewer x:Name="scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+    <Grid x:Name="layout" Margin="16">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+        <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="540" />
+        <RowDefinition Height="500" />
+      </Grid.RowDefinitions>
+
+      <c:CardPanel x:Name="mapCard" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="8" Header="Customer map" ToolClick="mapCard_ToolClick">
+        <c:CardPanel.Tools>
+          <c:CardTool Key="fit" Icon="pin" ToolTip="Show every customer" />
+        </c:CardPanel.Tools>
+        <DockPanel>
+          <TextBlock x:Name="mapNote" Style="{StaticResource Nw.Note}" Text="Markers show customers · pulsing markers have open orders · select a country to filter the list" />
+          <MapView x:Name="map" Center="38,-35" Zoom="2" LegendText="Revenue quintile"
+                     MarkerClick="map_MarkerClick" RegionClick="map_RegionClick" />
+        </DockPanel>
+      </c:CardPanel>
+
+      <c:CardPanel x:Name="detailCard" Grid.Row="0" Grid.Column="8" Grid.ColumnSpan="4" Header="{Binding DetailTitle}" Padding="0">
+        <c:CardPanel.Tools>
+          <c:CardTool Key="orders" Icon="orders" ToolTip="Show this customer's orders" Command="{Binding ShowOrdersCommand}" />
+        </c:CardPanel.Tools>
+        <Grid>
+          <EmptyState x:Name="detailEmpty" Margin="16" Title="No customer selected" Description="Choose a marker on the map or a row in the customer list."
+                        Visibility="{Binding HasSelection, Converter={StaticResource VisibleWhen}, ConverterParameter=!}" />
+          <DockPanel Visibility="{Binding HasSelection, Converter={StaticResource BoolVisible}}" Margin="16,4,16,12">
+            <Avatar x:Name="customerAvatar" DockPanel.Dock="Top" Height="50" AvatarSize="44" Shape="Rounded" HorizontalAlignment="Left"
+                      Text="{Binding Company}" Label="{Binding Company}" SubLabel="{Binding Contact}" />
+            <TextBlock x:Name="placeLabel" DockPanel.Dock="Top" Style="{StaticResource Nw.Subtitle}" Text="{Binding Place}" Margin="0,4,0,6" TextWrapping="Wrap" />
+            <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="128" /><ColumnDefinition Width="104" /><ColumnDefinition />
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0">
+                <TextBlock x:Name="revenueValue" Style="{StaticResource Nw.Strong}" Text="{Binding RevenueValue}" />
+                <TextBlock x:Name="revenueCaption" Style="{StaticResource Nw.Caption}" Text="Revenue in period" />
+              </StackPanel>
+              <StackPanel Grid.Column="1">
+                <TextBlock x:Name="ordersValue" Style="{StaticResource Nw.Strong}" Text="{Binding OrdersValue}" />
+                <TextBlock x:Name="ordersCaption" Style="{StaticResource Nw.Caption}" Text="Orders in period" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock x:Name="lastOrderValue" Style="{StaticResource Nw.Strong}" Text="{Binding LastOrderValue}" />
+                <TextBlock x:Name="lastOrderCaption" Style="{StaticResource Nw.Caption}" Text="Last order" />
+              </StackPanel>
+            </Grid>
+            <TextBlock x:Name="trendLabel" DockPanel.Dock="Top" Style="{StaticResource Nw.Overline}" Text="{Binding TrendLabel}" Margin="0,4,0,4" />
+            <Sparkline x:Name="trendSparkline" DockPanel.Dock="Top" Height="58" ChartType="Area" MaxPoints="60" ShowLastPoint="True" Values="{Binding Trend}" />
+            <TextBlock x:Name="recentLabel" DockPanel.Dock="Top" Style="{StaticResource Nw.Overline}" Text="{Binding RecentLabel}" Margin="0,12,0,4" />
+            <ActivityTimeline x:Name="recentOrders" HasMoreItems="False" MaxItems="10" TimeFormat="MMM d, yyyy" TimePosition="Inline" ItemClick="recentOrders_ItemClick" />
+          </DockPanel>
+        </Grid>
+      </c:CardPanel>
+
+      <c:CardPanel x:Name="customersCard" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="12" Header="{Binding GridTitle}" Padding="4,0,4,4">
+        <c:CardPanel.Tools>
+          <c:CardTool Key="clear" Icon="close" ToolTip="Show customers in every country" Command="{Binding ClearCountryCommand}" IsVisible="{Binding HasCountry}" />
+        </c:CardPanel.Tools>
+        <DataGrid x:Name="customersGrid" ItemsSource="{Binding Rows}" RowHeight="52" ColumnHeaderHeight="40" SelectionChanged="customersGrid_SelectionChanged">
+          <DataGrid.Columns>
+            <DataGridViewAvatarColumn x:Name="colCompany" Header="CUSTOMER" DataPropertyName="Company" SubTextMember="ContactText" Shape="Rounded" Width="*" MinWidth="160" />
+            <DataGridTextColumn x:Name="colPlace" Header="LOCATION" Width="200" Binding="{Binding Place}" />
+            <DataGridTextColumn x:Name="colOrders" Header="ORDERS" Width="90" Binding="{Binding Orders}"
+                                HeaderStyle="{StaticResource Nw.GridHeaderRight}" CellStyle="{StaticResource Nw.GridCellRight}" />
+            <DataGridTextColumn x:Name="colRevenue" Header="REVENUE" Width="120" Binding="{Binding RevenueText}"
+                                HeaderStyle="{StaticResource Nw.GridHeaderRight}" CellStyle="{StaticResource Nw.GridCellRight}" />
+            <DataGridViewSparklineColumn x:Name="colTrend" Header="TREND" DataPropertyName="Trend" ChartType="Area" Width="150" />
+            <DataGridTextColumn x:Name="colLastOrder" Header="LAST ORDER" Width="130" Binding="{Binding LastOrderText}" />
+            <DataGridViewChipColumn x:Name="colChange" Header="VS. PRIOR" DataPropertyName="ChangeText" ToneMember="ChangeTone" Width="110" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </c:CardPanel>
+    </Grid>
+  </ScrollViewer>
+</v:DashboardView>

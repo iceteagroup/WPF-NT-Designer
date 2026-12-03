@@ -1,0 +1,11 @@
+{
+  "items": [
+    {
+      "kind": "attachedProperty",
+      "label": "label-4",
+      "insertText": "insertText-5"
+    }
+  ],
+  "replaceStart": 6,
+  "replaceLength": 7
+}

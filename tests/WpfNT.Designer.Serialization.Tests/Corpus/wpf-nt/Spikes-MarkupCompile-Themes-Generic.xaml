@@ -1,0 +1,14 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Spike">
+  <Style TargetType="local:Badge">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="local:Badge">
+          <Border Background="Indigo" CornerRadius="8" Padding="8,2">
+            <TextBlock Text="{TemplateBinding Text}" Foreground="White" />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+</ResourceDictionary>

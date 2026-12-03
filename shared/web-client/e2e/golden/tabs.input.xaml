@@ -1,0 +1,12 @@
+<Canvas xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="500" Height="400" Background="White">
+    <TabControl x:Name="tabs" Canvas.Left="20" Canvas.Top="20" Width="300" Height="200">
+        <TabItem x:Name="first" Header="First">
+            <TextBlock x:Name="one" Text="One"/>
+        </TabItem>
+        <TabItem x:Name="second" Header="Second">
+            <TextBlock x:Name="two" Text="Two"/>
+        </TabItem>
+    </TabControl>
+</Canvas>

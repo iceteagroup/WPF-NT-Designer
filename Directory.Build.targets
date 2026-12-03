@@ -1,0 +1,32 @@
+<Project>
+  <!--
+    WPF NT reference for projects that set UsesWpfNt=true: the WpfNt.Prebuilt package from GitHub Packages, or the
+    assemblies of a local prebuilt folder (WpfNtPrebuilt / WPFNT_PREBUILT). See README.md.
+  -->
+  <ItemGroup Condition="'$(UsesWpfNt)' == 'true' And '$(WpfNtPrebuilt)' == ''">
+    <PackageReference Include="WpfNt.Prebuilt" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UsesWpfNt)' == 'true' And '$(WpfNtPrebuilt)' != ''">
+    <!-- A prebuilt made on Windows also has the native SDL3.dll in lib/; the headless designer does not use it. -->
+    <Reference Include="$([MSBuild]::EnsureTrailingSlash('$(WpfNtPrebuilt)'))lib/*.dll"
+               Exclude="$([MSBuild]::EnsureTrailingSlash('$(WpfNtPrebuilt)'))lib/SDL3.dll" Private="true" />
+  </ItemGroup>
+
+  <!-- The designer always renders with WPF NT's headless platform, never a window of its own. -->
+  <ItemGroup Condition="'$(UsesWpfNt)' == 'true'">
+    <RuntimeHostConfigurationOption Include="WpfNt.Platform" Value="Headless" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(IsTestProject)' == 'true'">
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <Using Include="Xunit" />
+    <!-- Tests find repository files (golden files, shared/) through this attribute. -->
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>RepoRoot</_Parameter1>
+      <_Parameter2>$(RepoRoot)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

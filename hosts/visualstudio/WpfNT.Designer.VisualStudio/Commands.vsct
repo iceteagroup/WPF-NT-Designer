@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- View > Other Windows > WPF NT Properties / Outline / Toolbox / Data / Resources (Phase 16s); Tools > Copy WPF NT Designer MCP Configuration. -->
+<CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <Extern href="stdidcmd.h" />
+  <Extern href="vsshlids.h" />
+  <Include href="KnownImageIds.vsct" />
+  <Commands package="guidPackage">
+    <Buttons>
+      <Button guid="guidCommands" id="cmdShowProperties" priority="0x0100" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_WNDO_OTRWNDWS1" />
+        <Icon guid="ImageCatalogGuid" id="Property" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
+        <Strings><ButtonText>WPF NT Properties</ButtonText></Strings>
+      </Button>
+      <Button guid="guidCommands" id="cmdShowOutline" priority="0x0101" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_WNDO_OTRWNDWS1" />
+        <Icon guid="ImageCatalogGuid" id="DocumentOutline" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
+        <Strings><ButtonText>WPF NT Outline</ButtonText></Strings>
+      </Button>
+      <Button guid="guidCommands" id="cmdShowToolbox" priority="0x0102" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_WNDO_OTRWNDWS1" />
+        <Icon guid="ImageCatalogGuid" id="ToolBox" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
+        <Strings><ButtonText>WPF NT Toolbox</ButtonText></Strings>
+      </Button>
+      <Button guid="guidCommands" id="cmdShowData" priority="0x0103" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_WNDO_OTRWNDWS1" />
+        <Icon guid="ImageCatalogGuid" id="Database" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
+        <Strings><ButtonText>WPF NT Data</ButtonText></Strings>
+      </Button>
+      <Button guid="guidCommands" id="cmdShowResources" priority="0x0106" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_WNDO_OTRWNDWS1" />
+        <Icon guid="ImageCatalogGuid" id="ResourceView" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
+        <Strings><ButtonText>WPF NT Resources</ButtonText></Strings>
+      </Button>
+      <Button guid="guidCommands" id="cmdCopyMcpConfiguration" priority="0x0104" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_TOOLS_EXT_TOOLS" />
+        <Icon guid="ImageCatalogGuid" id="Copy" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
+        <Strings><ButtonText>Copy WPF NT Designer MCP Configuration</ButtonText></Strings>
+      </Button>
+      <!-- Phase 15d: like VS Code's command; also Tools.OpenInWpfNtDesigner <path> from the Command Window or automation. -->
+      <Button guid="guidCommands" id="cmdOpenInDesigner" priority="0x0105" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_CTXT_ITEM_OPEN" />
+        <Icon guid="ImageCatalogGuid" id="WPFFile" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>AllowParams</CommandFlag>
+        <Strings>
+          <ButtonText>Open in WPF NT Designer</ButtonText>
+          <CommandName>OpenInWpfNtDesigner</CommandName>
+        </Strings>
+      </Button>
+      <!-- The Tools menu's copy is its own command: the Solution Explorer one hides on a selection that is not one .xaml file. -->
+      <Button guid="guidCommands" id="cmdOpenInDesignerFromTools" priority="0x0105" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_TOOLS_EXT_TOOLS" />
+        <Icon guid="ImageCatalogGuid" id="WPFFile" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
+        <Strings><ButtonText>Open in WPF NT Designer</ButtonText></Strings>
+      </Button>
+    </Buttons>
+  </Commands>
+  <Symbols>
+    <GuidSymbol name="guidPackage" value="{4f6a1f2e-6b0e-4d8b-9a55-2a3a0f1c7e01}" />
+    <GuidSymbol name="guidCommands" value="{4f6a1f2e-6b0e-4d8b-9a55-2a3a0f1c7e03}">
+      <IDSymbol name="cmdShowProperties" value="0x0100" />
+      <IDSymbol name="cmdShowOutline" value="0x0101" />
+      <IDSymbol name="cmdShowToolbox" value="0x0102" />
+      <IDSymbol name="cmdShowData" value="0x0103" />
+      <IDSymbol name="cmdCopyMcpConfiguration" value="0x0104" />
+      <IDSymbol name="cmdOpenInDesigner" value="0x0105" />
+      <IDSymbol name="cmdShowResources" value="0x0106" />
+      <IDSymbol name="cmdOpenInDesignerFromTools" value="0x0107" />
+    </GuidSymbol>
+  </Symbols>
+</CommandTable>

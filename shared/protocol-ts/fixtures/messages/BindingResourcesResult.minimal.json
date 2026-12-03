@@ -1,0 +1,9 @@
+{
+  "resources": [
+    {
+      "key": "key-3",
+      "typeName": "typeName-4",
+      "isConverter": true
+    }
+  ]
+}

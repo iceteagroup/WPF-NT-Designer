@@ -1,0 +1,29 @@
+{
+  "name": "name-1",
+  "category": "category-2",
+  "type": "type-3",
+  "value": {
+    "sample": [
+      4,
+      "text",
+      true,
+      null
+    ]
+  },
+  "displayValue": "displayValue-5",
+  "isReadOnly": false,
+  "valueSource": "style",
+  "hasEditor": false,
+  "standardValues": [
+    "standardValues-10"
+  ],
+  "isBindable": true,
+  "markup": "markup-12",
+  "objectId": "objectId-13",
+  "objectType": "objectType-14",
+  "canCreate": true,
+  "isSet": false,
+  "designTimeValue": "designTimeValue-17",
+  "extendedEditor": false,
+  "categoryEditor": "categoryEditor-19"
+}

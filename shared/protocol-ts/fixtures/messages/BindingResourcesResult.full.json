@@ -1,0 +1,12 @@
+{
+  "resources": [
+    {
+      "key": "key-3",
+      "typeName": "typeName-4",
+      "isConverter": true,
+      "source": "source-6",
+      "isSystem": true,
+      "markup": "markup-8"
+    }
+  ]
+}

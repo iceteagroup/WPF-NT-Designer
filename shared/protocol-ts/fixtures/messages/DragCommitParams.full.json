@@ -1,0 +1,16 @@
+{
+  "sessionId": "sessionId-1",
+  "bounds": [
+    {
+      "componentId": "componentId-4",
+      "bounds": {
+        "x": 6.5,
+        "y": 7.5,
+        "width": 8.5,
+        "height": 9.5
+      }
+    }
+  ],
+  "targetParentId": "targetParentId-10",
+  "copy": true
+}

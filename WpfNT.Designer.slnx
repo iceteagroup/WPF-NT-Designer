@@ -1,0 +1,29 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WpfNT.Designer.Protocol/WpfNT.Designer.Protocol.csproj" />
+    <Project Path="src/WpfNT.Designer.Core/WpfNT.Designer.Core.csproj" />
+    <Project Path="src/WpfNT.Designer.Extensibility/WpfNT.Designer.Extensibility.csproj" />
+    <Project Path="src/WpfNT.Designer.Model/WpfNT.Designer.Model.csproj" />
+    <Project Path="src/WpfNT.Designer.Design/WpfNT.Designer.Design.csproj" />
+    <Project Path="src/WpfNT.Designer.Serialization/WpfNT.Designer.Serialization.csproj" />
+    <Project Path="src/WpfNT.Designer.ProjectSystem/WpfNT.Designer.ProjectSystem.csproj" />
+    <Project Path="src/WpfNT.Designer.Server/WpfNT.Designer.Server.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/CustomControls/CustomControls.csproj" />
+    <Project Path="samples/ThirdPartyControl/Vendor.Gauge/Vendor.Gauge.csproj" />
+    <Project Path="samples/ThirdPartyControl/Vendor.Gauge.Design/Vendor.Gauge.Design.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/WpfNT.Designer.ProtocolTsGen/WpfNT.Designer.ProtocolTsGen.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WpfNT.Designer.Protocol.Tests/WpfNT.Designer.Protocol.Tests.csproj" />
+    <Project Path="tests/WpfNT.Designer.Server.Tests/WpfNT.Designer.Server.Tests.csproj" />
+    <Project Path="tests/WpfNT.Designer.ProjectSystem.Tests/WpfNT.Designer.ProjectSystem.Tests.csproj" />
+    <Project Path="tests/WpfNT.Designer.Serialization.Tests/WpfNT.Designer.Serialization.Tests.csproj" />
+    <Project Path="tests/WpfNT.Designer.Core.Tests/WpfNT.Designer.Core.Tests.csproj" />
+    <Project Path="tests/WpfNT.Designer.Model.Tests/WpfNT.Designer.Model.Tests.csproj" />
+    <Project Path="tests/WpfNT.Designer.Architecture.Tests/WpfNT.Designer.Architecture.Tests.csproj" />
+  </Folder>
+</Solution>

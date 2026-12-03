@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    A user project with a custom control, for the project system (Phase 3): the designer loads it from the
+    project's build output, renders it and reloads it after a rebuild. Tests copy this folder and edit the copy.
+  -->
+  <PropertyGroup>
+    <RootNamespace>CustomControls</RootNamespace>
+    <UsesWpfNt>true</UsesWpfNt>
+    <!--
+      ToolboxBitmapAttribute.cs stands in for System.Drawing's attribute. Newer WPF NT builds reference
+      System.Drawing.Common, which has the real one; the local copy wins (CS0436) and the designer reads either by name.
+    -->
+    <NoWarn>$(NoWarn);CS0436</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The application definition: the designer makes its resources available to every document. -->
+    <ApplicationDefinition Include="App.xaml" />
+    <!-- Toolbox icons (Phase 9e): Badge names its own with [ToolboxBitmap], Ribbon follows the Type.Icon.png convention. -->
+    <EmbeddedResource Include="Badge.png;Ribbon.Icon.png" />
+  </ItemGroup>
+  <!--
+    The design assembly (Phase 16d, Design/): built after this project into the same output folder, where the designer
+    finds CustomControls.Design.dll next to CustomControls.dll. It references this project's assembly, so it cannot be a
+    project reference; it is one only while restoring, so `dotnet build` restores it too. A copy of this project without
+    Design/ (some tests copy only the top-level files) builds without it.
+  -->
+  <ItemGroup>
+    <Compile Remove="Design/**" />
+    <None Remove="Design/**" />
+    <EmbeddedResource Remove="Design/**" />
+    <ProjectReference Include="Design/CustomControls.Design.csproj" Condition="'$(MSBuildIsRestoring)' == 'true' And Exists('Design/CustomControls.Design.csproj')" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Target Name="BuildDesignAssembly" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true' And Exists('Design/CustomControls.Design.csproj')">
+    <MSBuild Projects="Design/CustomControls.Design.csproj" Properties="Configuration=$(Configuration);ControlAssembly=$(TargetPath);OutDir=$(TargetDir)" />
+  </Target>
+</Project>

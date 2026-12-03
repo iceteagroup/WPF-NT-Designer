@@ -1,0 +1,73 @@
+<!--
+  Products (the Wisej ProductsView): inventory health with stock status filters, the attention KPI, the catalog with
+  stock coverage and the reorder suggestions. 12-column card grid, rows 156 / fill.
+-->
+<v:DashboardView x:Class="NorthwindDashboard.Views.ProductsView"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:c="clr-namespace:NorthwindDashboard.Controls"
+                 xmlns:v="clr-namespace:NorthwindDashboard.Views">
+  <ScrollViewer x:Name="scroller" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+    <Grid x:Name="layout" Margin="16">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+        <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="156" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+
+      <c:CardPanel x:Name="inventoryCard" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="8" Header="Inventory health">
+        <DockPanel>
+          <MeterBar x:Name="inventoryMeter" DockPanel.Dock="Top" Height="40" BarHeight="12" Label="Products by stock position" />
+          <!-- Selectable stock status filters. -->
+          <WrapPanel x:Name="chipsPanel" Margin="0,8,0,0">
+            <ChipLabel x:Name="inStockChip" Width="138" Margin="0,0,8,6" ShowDot="True" Selectable="True" Tone="Success" ChipSize="Medium"
+                           Text="{Binding StatusChips[0].Label}" Selected="{Binding StatusChips[0].IsSelected, Mode=TwoWay}" />
+            <ChipLabel x:Name="incomingChip" Width="138" Margin="0,0,8,6" ShowDot="True" Selectable="True" Tone="Primary" ChipSize="Medium"
+                           Text="{Binding StatusChips[1].Label}" Selected="{Binding StatusChips[1].IsSelected, Mode=TwoWay}" />
+            <ChipLabel x:Name="reorderChip" Width="138" Margin="0,0,8,6" ShowDot="True" Selectable="True" Tone="Warning" ChipSize="Medium"
+                           Text="{Binding StatusChips[2].Label}" Selected="{Binding StatusChips[2].IsSelected, Mode=TwoWay}" />
+            <ChipLabel x:Name="outOfStockChip" Width="138" Margin="0,0,8,6" ShowDot="True" Selectable="True" Tone="Danger" ChipSize="Medium"
+                           Text="{Binding StatusChips[3].Label}" Selected="{Binding StatusChips[3].IsSelected, Mode=TwoWay}" />
+            <ChipLabel x:Name="discontinuedChip" Width="138" Margin="0,0,8,6" ShowDot="True" Selectable="True" Tone="Neutral" ChipSize="Medium"
+                           Text="{Binding StatusChips[4].Label}" Selected="{Binding StatusChips[4].IsSelected, Mode=TwoWay}" />
+          </WrapPanel>
+        </DockPanel>
+      </c:CardPanel>
+
+      <KpiPanel x:Name="attentionKpi" Grid.Row="0" Grid.Column="8" Grid.ColumnSpan="4" Margin="8" Title="NEEDS ATTENTION" AccentPosition="Left"
+                  Icon="{Binding AttentionIcon}" Value="{Binding AttentionValue}" Caption="{Binding AttentionCaption}" Tone="{Binding AttentionTone}" />
+
+      <c:CardPanel x:Name="catalogCard" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="8" Header="{Binding CatalogTitle}" Padding="4,0,4,4">
+        <DockPanel>
+          <ChipGroup x:Name="categoryFilter" DockPanel.Dock="Top" Margin="8,0,8,8" SelectionMode="Multiple" AllowDeselect="True" ShowCounts="True"
+                       SegmentSize="Small" SelectionChanged="categoryFilter_SelectionChanged" />
+          <DataGrid x:Name="productsGrid" ItemsSource="{Binding Rows}" RowHeight="52" ColumnHeaderHeight="40">
+            <DataGrid.Columns>
+              <DataGridViewSubtitleColumn x:Name="colProduct" Header="PRODUCT" DataPropertyName="Name" SubtitleMember="DetailText" Width="*" MinWidth="150" />
+              <DataGridTextColumn x:Name="colPrice" Header="PRICE" Width="76" Binding="{Binding PriceText}"
+                                  HeaderStyle="{StaticResource Nw.GridHeaderRight}" CellStyle="{StaticResource Nw.GridCellRight}" />
+              <DataGridViewSparklineColumn x:Name="colUnitsTrend" Header="UNITS SOLD" DataPropertyName="UnitsTrend" Width="96" />
+              <DataGridViewMeterColumn x:Name="colStock" Header="STOCK" DataPropertyName="StockCoverage" TextMember="StockText" Maximum="4" Width="130">
+                <DataGridViewMeterColumn.Thresholds>
+                  <MeterThreshold From="0" Tone="Danger" />
+                  <MeterThreshold From="0.01" Tone="Warning" />
+                  <MeterThreshold From="1.01" Tone="Success" />
+                </DataGridViewMeterColumn.Thresholds>
+              </DataGridViewMeterColumn>
+              <DataGridViewChipColumn x:Name="colStatus" Header="STATUS" DataPropertyName="StatusText" ToneMember="StatusTone" ShowDot="True" Width="124" />
+              <DataGridViewActionsColumn x:Name="colActions" Header="" IconOnly="True" Width="80" ActionClick="colActions_ActionClick" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </c:CardPanel>
+
+      <c:CardPanel x:Name="reorderCard" Grid.Row="1" Grid.Column="8" Grid.ColumnSpan="4" Header="{Binding ReorderTitle}" Padding="12,0,8,8">
+        <ActionCardList x:Name="reorderList" ItemHeight="132" ItemSpacing="10" WindowSize="12" DataSource="{Binding Suggestions}"
+                          CardCreated="reorderList_CardCreated" />
+      </c:CardPanel>
+    </Grid>
+  </ScrollViewer>
+</v:DashboardView>

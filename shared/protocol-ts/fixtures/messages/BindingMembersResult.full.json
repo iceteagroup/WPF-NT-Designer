@@ -1,0 +1,15 @@
+{
+  "contextTypeName": "contextTypeName-1",
+  "contextSource": "contextSource-2",
+  "declaredOnId": "declaredOnId-3",
+  "pathTypeName": "pathTypeName-4",
+  "members": [
+    {
+      "name": "name-7",
+      "typeName": "typeName-8",
+      "kind": "scalar",
+      "itemTypeName": "itemTypeName-10",
+      "isReadOnly": true
+    }
+  ]
+}

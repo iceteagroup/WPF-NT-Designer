@@ -1,0 +1,23 @@
+{
+  "name": "nt-designer-shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TypeScript of wpf-nt-designer: protocol types (protocol-ts) and the web client (web-client). winforms-nt-designer has its own.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node web-client/build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "e2e": "playwright test -c web-client/playwright.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.5",
+    "@types/pngjs": "6.0.5",
+    "esbuild": "0.28.2",
+    "pngjs": "7.0.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.0"
+  }
+}

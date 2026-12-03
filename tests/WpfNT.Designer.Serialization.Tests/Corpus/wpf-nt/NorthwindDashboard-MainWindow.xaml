@@ -1,0 +1,112 @@
+<!--
+  The shell (the Wisej MainPage): the sidebar navigation, the top bar with the page title, the period selector, the
+  search entry (Ctrl+K) and the user, and the content area hosting the views. Element names are those of the Wisej
+  designer, so the responsive properties of Data/responsive-profiles.json ("MainPage") apply to them.
+-->
+<Window x:Class="NorthwindDashboard.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:NorthwindDashboard.Controls"
+        xmlns:d="clr-namespace:NorthwindDashboard.Data"
+        Title="{Binding Title, StringFormat=Northwind · {0}}" Width="1600" Height="1000"
+        Background="{StaticResource Nw.Page}" FontFamily="{StaticResource Nw.Font}" FontSize="13"
+        Foreground="{StaticResource Nw.Text}">
+  <Window.InputBindings>
+  </Window.InputBindings>
+
+  <Grid x:Name="root">
+    <DockPanel x:Name="shell" LastChildFill="True">
+      <!-- ============================================ Sidebar (nw-sidebar) -->
+      <Border x:Name="sidebar" DockPanel.Dock="Left" Width="232" Background="{StaticResource Nw.Surface}"
+              BorderBrush="{StaticResource Nw.Border}" BorderThickness="0,0,1,0">
+        <Grid>
+          <c:Icon x:Name="logo" Glyph="logo" Size="34" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="20,18,0,0" />
+          <TextBlock x:Name="brandLabel" Text="Northwind" Style="{StaticResource Nw.Brand}" Margin="62,15,0,0" VerticalAlignment="Top" />
+          <TextBlock x:Name="brandCaption" Text="Traders · Sales dashboard" Style="{StaticResource Nw.Caption}" Margin="62,38,0,0" VerticalAlignment="Top" />
+          <TextBlock x:Name="navigationLabel" Text="DASHBOARD" Style="{StaticResource Nw.Overline}" Foreground="{StaticResource Nw.Muted}" Margin="24,85,0,0" VerticalAlignment="Top" />
+          <StackPanel x:Name="navigation" Margin="12,112,12,0" VerticalAlignment="Top">
+            <Button x:Name="overviewButton" Style="{StaticResource Nw.NavButton}" Content="Overview" c:Nw.Icon="overview"
+                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static d:DashboardArea.Overview}"
+                    c:Nw.IsActive="{Binding CurrentArea, Converter={StaticResource Equals}, ConverterParameter=Overview}" />
+            <Button x:Name="salesButton" Style="{StaticResource Nw.NavButton}" Content="Sales" c:Nw.Icon="sales"
+                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static d:DashboardArea.Sales}"
+                    c:Nw.IsActive="{Binding CurrentArea, Converter={StaticResource Equals}, ConverterParameter=Sales}" />
+            <Button x:Name="ordersButton" Style="{StaticResource Nw.NavButton}" Content="Orders" c:Nw.Icon="orders"
+                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static d:DashboardArea.Orders}"
+                    c:Nw.IsActive="{Binding CurrentArea, Converter={StaticResource Equals}, ConverterParameter=Orders}" />
+            <Button x:Name="fulfillmentButton" Style="{StaticResource Nw.NavButton}" Content="Fulfillment" c:Nw.Icon="fulfillment"
+                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static d:DashboardArea.Fulfillment}"
+                    c:Nw.IsActive="{Binding CurrentArea, Converter={StaticResource Equals}, ConverterParameter=Fulfillment}" />
+            <Button x:Name="productsButton" Style="{StaticResource Nw.NavButton}" Content="Products" c:Nw.Icon="products"
+                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static d:DashboardArea.Products}"
+                    c:Nw.IsActive="{Binding CurrentArea, Converter={StaticResource Equals}, ConverterParameter=Products}" />
+            <Button x:Name="customersButton" Style="{StaticResource Nw.NavButton}" Content="Customers" c:Nw.Icon="customers"
+                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static d:DashboardArea.Customers}"
+                    c:Nw.IsActive="{Binding CurrentArea, Converter={StaticResource Equals}, ConverterParameter=Customers}" />
+            <Button x:Name="teamButton" Style="{StaticResource Nw.NavButton}" Content="Team" c:Nw.Icon="team"
+                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static d:DashboardArea.Team}"
+                    c:Nw.IsActive="{Binding CurrentArea, Converter={StaticResource Equals}, ConverterParameter=Team}" />
+          </StackPanel>
+          <StackPanel VerticalAlignment="Bottom" Margin="24,0,0,24">
+            <TextBlock x:Name="sourceLabel" Text="NORTHWIND DATA" Style="{StaticResource Nw.Overline}" Foreground="{StaticResource Nw.Muted}" Margin="0,0,0,6" />
+            <TextBlock x:Name="sourceCaption" Text="{Binding SourceCaption}" Style="{StaticResource Nw.Caption}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- ============================================ Top bar (nw-topbar) -->
+      <Border x:Name="topBar" DockPanel.Dock="Top" Height="72" Padding="28,12,24,12" Background="{StaticResource Nw.Surface}">
+        <DockPanel>
+          <Border x:Name="menuPanel" DockPanel.Dock="Left" Width="48" Visibility="Collapsed">
+            <Button x:Name="menuButton" AutomationProperties.Name="Menu" Style="{StaticResource Nw.IconButton}" c:Nw.Icon="menu" Background="{StaticResource Nw.PrimarySoft}"
+                    HorizontalAlignment="Left" VerticalAlignment="Top" Click="menuButton_Click" ToolTip="Menu" />
+          </Border>
+          <DockPanel x:Name="toolsPanel" DockPanel.Dock="Right" LastChildFill="False" Height="48">
+            <Avatar x:Name="userAvatar" DockPanel.Dock="Right" Margin="16,0,0,0" AvatarSize="36" Presence="Online" Cursor="Hand" VerticalAlignment="Center"
+                      Text="{Binding UserName}" Label="{Binding UserName}" SubLabel="{Binding UserTitle}" Click="userAvatar_Click" />
+            <Button x:Name="searchButton" AutomationProperties.Name="Search" DockPanel.Dock="Right" Style="{StaticResource Nw.SearchButton}" c:Nw.Icon="search" Width="212"
+                    Margin="16,0,0,0" Content="Search…  Ctrl+K" Command="{Binding SearchCommand}" ToolTip="Search (Ctrl+K)" />
+            <SegmentedButton x:Name="periodSelector" DockPanel.Dock="Right" SegmentSize="Small" VerticalAlignment="Center"
+                               SelectedIndex="{Binding PeriodIndex, Mode=TwoWay}" Visibility="{Binding UsesPeriod, Converter={StaticResource BoolVisible}}">
+              <SegmentedButton.Items>
+                <Segment Text="30D" />
+                <Segment Text="90D" />
+                <Segment Text="YTD" />
+                <Segment Text="12M" />
+                <Segment Text="All" />
+              </SegmentedButton.Items>
+            </SegmentedButton>
+          </DockPanel>
+          <StackPanel x:Name="titlePanel" VerticalAlignment="Top">
+            <TextBlock x:Name="titleLabel" Text="{Binding Title}" Style="{StaticResource Nw.PageTitle}" />
+            <TextBlock x:Name="subtitleLabel" Text="{Binding Subtitle, NotifyOnTargetUpdated=True}" Style="{StaticResource Nw.Subtitle}" Margin="0,6,0,0"
+                       AutomationProperties.LiveSetting="Polite" TargetUpdated="subtitleLabel_TargetUpdated" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <!-- ============================================ Views (nw-content) -->
+      <Grid x:Name="contentPanel" Background="{StaticResource Nw.Page}" />
+    </DockPanel>
+
+    <!-- The Phone drawer: the sidebar over the page, closed by a press outside it. -->
+    <Border x:Name="drawerScrim" Background="#5914213A" Visibility="Collapsed" MouseLeftButtonDown="drawerScrim_MouseLeftButtonDown" />
+    <Border x:Name="drawerHost" HorizontalAlignment="Left" Width="232" Visibility="Collapsed" />
+
+
+    <!-- Alerts (the Wisej AlertBox): bottom right, auto-hidden. -->
+    <ItemsControl x:Name="alerts" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,24" Focusable="False">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Border Background="{StaticResource Nw.Text}" CornerRadius="10" Padding="16,12" Margin="0,8,0,0" MaxWidth="420">
+            <DockPanel>
+              <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Margin="0,0,10,0" VerticalAlignment="Center"
+                       Fill="{Binding Tone, Converter={StaticResource ToneBrush}, ConverterParameter=Soft}" />
+              <TextBlock Text="{Binding Message}" Foreground="White" FontSize="13" TextWrapping="Wrap" />
+            </DockPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </Grid>
+</Window>

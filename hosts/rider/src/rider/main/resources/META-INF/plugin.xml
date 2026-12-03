@@ -1,0 +1,46 @@
+<idea-plugin require-restart="true">
+  <id>com.icetea.wpfnt.designer</id>
+  <name>WPF NT Designer</name>
+  <vendor>Ice Tea Group</vendor>
+  <depends>com.intellij.modules.rider</depends>
+  <depends>com.intellij.modules.jcef</depends>
+
+  <description>
+<![CDATA[
+<p>Visual XAML designer for WPF NT: a Designer tab beside the text editor of XAML files, with Properties, Document
+Outline and Toolbox tool windows.</p>
+]]>
+  </description>
+
+  <extensions defaultExtensionNs="com.intellij">
+    <fileEditorProvider implementation="com.icetea.wpfnt.designer.DesignerFileEditorProvider"/>
+    <toolWindow id="WPF NT Properties" icon="/icons/toolWindowProperties.svg" anchor="right" secondary="false" canCloseContents="false"
+                factoryClass="com.icetea.wpfnt.designer.PropertiesToolWindowFactory"/>
+    <toolWindow id="WPF NT Outline" icon="/icons/toolWindowOutline.svg" anchor="left" secondary="true" canCloseContents="false"
+                factoryClass="com.icetea.wpfnt.designer.OutlineToolWindowFactory"/>
+    <toolWindow id="WPF NT Toolbox" icon="/icons/toolWindowToolbox.svg" anchor="left" secondary="false" canCloseContents="false"
+                factoryClass="com.icetea.wpfnt.designer.ToolboxToolWindowFactory"/>
+    <toolWindow id="WPF NT Data" icon="/icons/toolWindowData.svg" anchor="left" secondary="true" canCloseContents="false"
+                factoryClass="com.icetea.wpfnt.designer.DataToolWindowFactory"/>
+    <toolWindow id="WPF NT Resources" icon="/icons/toolWindowResources.svg" anchor="left" secondary="true" canCloseContents="false"
+                factoryClass="com.icetea.wpfnt.designer.ResourcesToolWindowFactory"/>
+    <!-- The tool windows' 13 px icons (tools/icons/gen-icons.mjs) carry the WPF NT diamond badge; the new UI takes the
+         20 px ones through this mapping. -->
+    <iconMapper mappingFile="WpfNTIconMappings.json"/>
+    <!-- The WPF NT mark on XAML views and their code-behind (a .xaml with its .xaml.cs). -->
+    <fileIconProvider implementation="com.icetea.wpfnt.designer.WpfNTFileIcons"/>
+    <notificationGroup id="WPF NT Designer" displayType="BALLOON"/>
+    <applicationConfigurable parentId="tools" instance="com.icetea.wpfnt.designer.DesignerConfigurable"
+                             id="com.icetea.wpfnt.designer.settings" displayName="WPF NT Designer"/>
+  </extensions>
+
+  <actions>
+    <group id="WpfNT.Designer.Tools" text="WPF NT Designer" popup="true">
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+      <action id="WpfNT.Designer.ToggleMcp" class="com.icetea.wpfnt.designer.ToggleMcpAction"
+              text="Enable MCP Endpoint" description="Lets MCP clients (Copilot, AI Assistant) read and edit open designers"/>
+      <action id="WpfNT.Designer.CopyMcpConfiguration" class="com.icetea.wpfnt.designer.CopyMcpConfigurationAction"
+              text="Copy WPF NT Designer MCP Configuration" description="Copies the MCP client configuration of the running designer server"/>
+    </group>
+  </actions>
+</idea-plugin>

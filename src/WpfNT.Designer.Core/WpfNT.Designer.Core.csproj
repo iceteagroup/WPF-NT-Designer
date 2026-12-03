@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Designer host, designers, selection, undo, drag sessions, snapline data. -->
+  <PropertyGroup>
+    <RootNamespace>WpfNT.Designer.Core</RootNamespace>
+    <UsesWpfNt>true</UsesWpfNt>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../WpfNT.Designer.Protocol/WpfNT.Designer.Protocol.csproj" />
+  </ItemGroup>
+</Project>

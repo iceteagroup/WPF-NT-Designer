@@ -1,0 +1,3766 @@
+/* Copyright (c) Ice Tea Group LLC. Licensed under the MIT license. */
+
+/*
+ * Theme tokens. The chrome (status line, toolbar, rulers, panels, glyphs) uses only these; ThemeManager sets
+ * data-theme on the root element (light, dark or high-contrast). The designed surface is never re-themed.
+ * Light and dark follow Visual Studio's Light and Dark themes.
+ */
+:root, :root[data-theme="light"] {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #1e1e1e;
+  --muted: #5f6368;
+  --error: #b3261e;
+  --warning: #8a5a00;
+  --info: #0b62c4;
+  --link: #0b62c4;
+  --error-soft: #fdeceb;
+  --warning-soft: #fff4d6;
+  --info-soft: #e8f1fc;
+  --chrome-background: #f5f5f5;
+  --chrome-border: #cccedb;
+  --control-background: #ffffff;
+  --hover: #e5f1fb;
+  --pressed: #cce4f7;
+  --selected-background: #cce4f7;
+  --selected-foreground: #1e1e1e;
+  --workspace: #ffffff;
+  --glyph: #0b74de;
+  /* The product colour: the one accent part of the toolbox, outline and panel icons. */
+  --nt-accent: #b35400;
+  --glyph-handle-fill: #ffffff;
+  --glyph-drop-fill: rgba(11, 116, 222, 0.08);
+  --snap-margin: #d02090;
+  --snap-baseline: #2e8b57;
+  --snap-grid: rgba(128, 128, 128, 0.4);
+  --ruler-background: #f5f5f5;
+  --ruler-tick: #8a8a8a;
+  --ruler-text: #5f6368;
+  --ruler-highlight: #cce4f7;
+}
+
+/* Before the script runs (no data-theme yet), follow the browser. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --background: #1f1f1f;
+    --foreground: #f1f1f1;
+    --chrome-background: #2b2b2b;
+    --chrome-border: #3f3f46;
+    --workspace: #1f1f1f;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #1f1f1f;
+  --foreground: #f1f1f1;
+  --muted: #a8a8a8;
+  --error: #f2b8b5;
+  --warning: #f0c674;
+  --info: #75b6ff;
+  --link: #4daafc;
+  --error-soft: #3c2424;
+  --warning-soft: #3a3220;
+  --info-soft: #1e2c3d;
+  --chrome-background: #2b2b2b;
+  --chrome-border: #3f3f46;
+  --control-background: #333337;
+  --hover: #3e3e40;
+  --pressed: #094771;
+  --selected-background: #094771;
+  --selected-foreground: #ffffff;
+  --workspace: #1f1f1f;
+  --glyph: #3794ff;
+  --nt-accent: #ffa552;
+  --glyph-handle-fill: #1f1f1f;
+  --glyph-drop-fill: rgba(55, 148, 255, 0.12);
+  --snap-margin: #f06ccf;
+  --snap-baseline: #4ec98a;
+  --snap-grid: rgba(128, 128, 128, 0.4);
+  --ruler-background: #2b2b2b;
+  --ruler-tick: #858585;
+  --ruler-text: #c8c8c8;
+  --ruler-highlight: #094771;
+}
+
+:root[data-theme="high-contrast"] {
+  color-scheme: dark;
+  --background: Canvas;
+  --foreground: CanvasText;
+  --muted: GrayText;
+  --error: CanvasText;
+  --warning: CanvasText;
+  --info: CanvasText;
+  --link: LinkText;
+  --error-soft: Canvas;
+  --warning-soft: Canvas;
+  --info-soft: Canvas;
+  --chrome-background: Canvas;
+  --chrome-border: CanvasText;
+  --control-background: Canvas;
+  --hover: Highlight;
+  --pressed: Highlight;
+  --selected-background: Highlight;
+  --selected-foreground: HighlightText;
+  --workspace: Canvas;
+  --glyph: Highlight;
+  --nt-accent: currentColor;
+  --glyph-handle-fill: Canvas;
+  --glyph-drop-fill: transparent;
+  --snap-margin: LinkText;
+  --snap-baseline: LinkText;
+  --snap-grid: GrayText;
+  --ruler-background: Canvas;
+  --ruler-tick: CanvasText;
+  --ruler-text: CanvasText;
+  --ruler-highlight: Highlight;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--background);
+  color: var(--foreground);
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* A fixed-height status line, so the surface below it has a predictable size. */
+header {
+  flex: none;
+  height: 24px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  background: var(--chrome-background);
+  border-bottom: 1px solid var(--chrome-border);
+}
+
+#status {
+  margin: 0;
+  line-height: 23px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#status[data-state="connecting"], #status[data-state="disconnected"] {
+  color: var(--muted);
+}
+
+#status[data-state="error"] {
+  color: var(--error);
+}
+
+/* In an IDE the connection line is noise while all is well (Phase 15d); errors and disconnects still show. */
+body:is([data-host="vs"], [data-host="vscode"], [data-host="rider"]) header:has(#status:is([data-state="initialized"], [data-state="connecting"])) {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- toolbar */
+
+#toolbar {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  background: var(--chrome-background);
+  border-top: 1px solid var(--chrome-border);
+}
+
+#toolbar[hidden] {
+  display: none;
+}
+
+#toolbar-commands {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tb-item {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+
+button.tb-item, #toolbar-more {
+  cursor: pointer;
+}
+
+button.tb-item:hover, #toolbar-more:hover {
+  background: var(--hover);
+}
+
+button.tb-item[aria-pressed="true"] {
+  background: var(--pressed);
+  border-color: var(--chrome-border);
+}
+
+.tb-item select {
+  height: 22px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 2px;
+  background: var(--control-background);
+  color: inherit;
+  font: inherit;
+}
+
+#selection-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+#toolbar-more {
+  flex: none;
+  width: 28px;
+  height: 24px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+#toolbar-more[hidden] {
+  display: none;
+}
+
+#toolbar-menu {
+  position: absolute;
+  bottom: 30px;
+  right: 6px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: 4px;
+  background: var(--chrome-background);
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+#toolbar-menu[hidden] {
+  display: none;
+}
+
+#toolbar-menu .tb-item {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+/* ---------------------------------------------------------------- panels */
+
+main {
+  flex: 1 1 auto;
+  display: flex;
+  min-height: 0;
+}
+
+/* A fixed-width toolbox, so the surface beside it has a predictable size. */
+#toolbox {
+  flex: none;
+  width: 160px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 4px;
+  background: var(--chrome-background);
+  border-right: 1px solid var(--chrome-border);
+}
+
+#toolbox[hidden], #outline[hidden], #properties[hidden], #data[hidden], #side[hidden], #resources[hidden], #side-tabs[hidden] {
+  display: none;
+}
+
+#toolbox h2, #outline h2 {
+  margin: 8px 4px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Toolbox categories as Visual Studio writes them, in title case: "Common", "Layout", not "COMMON". */
+#toolbox h2.toolbox-category {
+  text-transform: none;
+  font-size: 12px;
+  color: inherit;
+}
+
+.toolbox-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.toolbox-item:hover {
+  background: var(--hover);
+}
+
+#outline {
+  flex: none;
+  width: 200px;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 4px 0;
+  background: var(--chrome-background);
+  border-left: 1px solid var(--chrome-border);
+}
+
+.outline-row {
+  padding: 1px 8px;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+
+.outline-row:hover {
+  background: var(--hover);
+}
+
+.outline-row[aria-selected="true"] {
+  background: var(--selected-background);
+  color: var(--selected-foreground);
+}
+
+.outline-name {
+  color: var(--muted);
+}
+
+.outline-row[aria-selected="true"] .outline-name {
+  color: inherit;
+}
+
+#properties {
+  flex: none;
+  width: 260px;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 4px 6px;
+  background: var(--chrome-background);
+  border-left: 1px solid var(--chrome-border);
+}
+
+#prop-target {
+  margin: 4px 2px;
+  font-weight: 600;
+}
+
+.prop-tabs {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+
+.prop-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.prop-tab[aria-selected="true"] {
+  background: var(--pressed);
+}
+
+#prop-filter {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 4px;
+  padding: 2px 4px;
+  border: 1px solid var(--chrome-border);
+  background: var(--control-background);
+  color: inherit;
+  font: inherit;
+}
+
+#prop-list h3 {
+  margin: 8px 2px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.prop-row {
+  display: grid;
+  grid-template-columns: 10px minmax(80px, 42%) 1fr auto auto;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+}
+
+.prop-row label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.prop-row input, .prop-row select {
+  min-width: 0;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 2px;
+  background: var(--control-background);
+  color: inherit;
+  font: inherit;
+}
+
+.prop-source {
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--muted);
+  border-radius: 1px;
+}
+
+.prop-row[data-source="local"] .prop-source, .prop-row[data-source="expression"] .prop-source {
+  background: var(--glyph);
+  border-color: var(--glyph);
+}
+
+/* A style's value: an outlined marker with a dot (Visual Studio's style setter marker). An inherited value looks
+   different: a dashed outline half filled from the lower right, the value coming down from a parent. */
+.prop-row[data-source="style"] .prop-source {
+  border-color: var(--glyph);
+  background: radial-gradient(circle, var(--glyph) 0 1.5px, transparent 1.6px);
+}
+
+.prop-row[data-source="inherited"] .prop-source {
+  border: 1px dashed var(--glyph);
+  background: linear-gradient(135deg, transparent 50%, var(--glyph) 50%);
+}
+
+.prop-reset, .prop-editor {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.prop-reset:hover, .prop-editor:hover {
+  background: var(--hover);
+}
+
+#tab-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+#rail-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.grid-rail {
+  position: absolute;
+  box-sizing: border-box;
+  background: var(--ruler-background);
+  border: 1px solid var(--glyph);
+  pointer-events: auto;
+  cursor: copy;
+}
+
+.rail-marker {
+  position: absolute;
+  background: var(--glyph);
+  cursor: col-resize;
+}
+
+.rail-columns .rail-marker {
+  top: -1px;
+  width: 6px;
+  height: 12px;
+}
+
+.rail-rows .rail-marker {
+  left: -1px;
+  width: 12px;
+  height: 6px;
+  cursor: row-resize;
+}
+
+.rail-remove {
+  position: absolute;
+  width: 12px;
+  height: 10px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: 10px/10px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.rail-rows .rail-remove {
+  left: 0;
+}
+
+.rail-remove:hover {
+  color: var(--error);
+}
+
+/* A track's size drop-down (Pixel, Star, Auto); star tracks show it in the accent colour. */
+.rail-size {
+  position: absolute;
+  width: 12px;
+  height: 10px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: 9px/10px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.rail-rows .rail-size {
+  left: 0;
+}
+
+.rail-size[data-kind="star"] {
+  color: var(--glyph);
+}
+
+.rail-size:hover {
+  color: var(--foreground);
+}
+
+#rail-layer[hidden], #tab-layer[hidden], #smart-tag[hidden] {
+  display: none;
+}
+
+/* A small box centred on the control's top-left corner, as WinForms' tab order view: the control's text stays visible. */
+.tab-badge {
+  position: absolute;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border: 1px solid var(--glyph);
+  border-radius: 2px;
+  background: var(--glyph);
+  color: #ffffff;
+  font: 600 10px/14px system-ui, -apple-system, "Segoe UI", sans-serif;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* Template editing scope (Phase 15g): Visual Studio's breadcrumb with its Return scope button. */
+#scope-bar {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px 2px 2px;
+  font-size: 12px;
+  background: var(--chrome-background);
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+#scope-bar[hidden] {
+  display: none;
+}
+
+#scope-bar button {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 4px;
+  color: inherit;
+  font: inherit;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+#scope-bar button:hover, #scope-bar button:focus-visible {
+  border-color: var(--chrome-border);
+}
+
+.scope-separator {
+  opacity: 0.6;
+}
+
+#smart-tag {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 180px;
+  padding: 6px;
+  background: var(--chrome-background);
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+#smart-tag h4 {
+  margin: 4px 0 2px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+#smart-tag p {
+  margin: 2px 0;
+  color: var(--muted);
+}
+
+.action-method {
+  padding: 2px 6px;
+  border: none;
+  background: none;
+  color: var(--glyph);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.action-method:hover {
+  text-decoration: underline;
+}
+
+.action-property {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  align-items: center;
+}
+
+.action-property input {
+  min-width: 0;
+  border: 1px solid var(--chrome-border);
+  background: var(--control-background);
+  color: inherit;
+  font: inherit;
+}
+
+/* ---------------------------------------------------------------- surface and rulers */
+
+#workspace {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  background: var(--workspace);
+}
+
+.ruler {
+  display: none;
+}
+
+body[data-editing="true"] .ruler {
+  display: block;
+}
+
+#ruler-corner {
+  width: 20px;
+  height: 20px;
+  background: var(--ruler-background);
+  box-sizing: border-box;
+  border-right: 1px solid var(--chrome-border);
+  border-bottom: 1px solid var(--chrome-border);
+}
+
+#ruler-top {
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+  height: 20px;
+}
+
+#ruler-left {
+  grid-column: 1;
+  grid-row: 2;
+  width: 20px;
+  height: 100%;
+}
+
+#surface {
+  grid-column: 2;
+  grid-row: 2;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The surface takes the focus when clicked (Phase 16l: Tab, Space and F2 act on it); the selection shows where it is. */
+#surface:focus {
+  outline: none;
+}
+
+/* F2's in-place text box (Phase 16l), over the element's text in its font. */
+#surface .text-edit {
+  position: absolute;
+  z-index: 5;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 1px 3px;
+  border: 1px solid var(--glyph, #0b74de);
+  border-radius: 2px;
+  background: var(--control-background);
+  color: var(--foreground);
+  outline: none;
+}
+
+#frame, #adorners {
+  transform-origin: 0 0;
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  image-rendering: pixelated;
+}
+
+#adorners {
+  pointer-events: none;
+}
+
+/* Scroll bars over the surface's right and bottom edges (Phase 15a); hidden while everything fits. */
+.scrollbar {
+  position: absolute;
+  z-index: 3;
+  background: var(--chrome-background);
+  opacity: 0.85;
+}
+
+.scrollbar[hidden] {
+  display: none;
+}
+
+.scrollbar-horizontal {
+  left: 0;
+  right: 12px;
+  bottom: 0;
+  height: 12px;
+}
+
+.scrollbar-vertical {
+  top: 0;
+  bottom: 12px;
+  right: 0;
+  width: 12px;
+}
+
+.scrollbar-thumb {
+  position: absolute;
+  border-radius: 4px;
+  background: var(--ruler-tick);
+  opacity: 0.6;
+}
+
+.scrollbar-thumb:hover {
+  opacity: 0.9;
+}
+
+.scrollbar-horizontal .scrollbar-thumb {
+  top: 3px;
+  height: 6px;
+}
+
+.scrollbar-vertical .scrollbar-thumb {
+  left: 3px;
+  width: 6px;
+}
+
+@media (forced-colors: active) {
+  .scrollbar-thumb {
+    background: CanvasText;
+  }
+}
+
+#overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* ---------------------------------------------------------------- editor dialog */
+
+#editor-dialog {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 20;
+  transform: translate(-50%, -50%);
+  background: var(--chrome-background);
+  border: 1px solid var(--chrome-border);
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  outline: none;
+  /* A wide editor (the Items editor is 520 wide since Phase 16e) in a narrow IDE tool window scrolls inside the page. */
+  max-width: calc(100vw - 8px);
+  max-height: calc(100vh - 8px);
+  overflow: auto;
+}
+
+#editor-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 28px;
+  padding: 0 4px 0 8px;
+  border-bottom: 1px solid var(--chrome-border);
+}
+
+#editor-dialog header button {
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  background: var(--control-background);
+  color: inherit;
+  font: inherit;
+}
+
+#editor-frame {
+  display: block;
+  image-rendering: pixelated;
+}
+
+/* A panel page (Phase 9a): one panel fills the window of an IDE tool window. */
+body[data-panel] #toolbar,
+body[data-panel] #workspace {
+  display: none;
+}
+
+body[data-panel] #toolbox,
+body[data-panel] #outline,
+body[data-panel] #properties,
+body[data-panel] #side,
+body[data-panel] #data,
+body[data-panel] #resources {
+  flex: 1 1 auto;
+  width: auto;
+  border: none;
+}
+
+body[data-panel] #outline h2 {
+  display: none;
+}
+
+/* In the panel's place while its document's XAML has not parsed yet: wrapped, as narrow as the tool window. */
+#panel-note {
+  flex: 1 1 auto;
+  margin: 8px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* The outline's left edge widens it; its rows are as wide as their names, scrolled when wider. */
+#outline.outline-edge {
+  cursor: col-resize;
+}
+
+#outline-tree {
+  min-width: max-content;
+}
+
+body[data-panel] .toolbox-item {
+  cursor: pointer;
+}
+
+/* Toolbox (Phase 9c): filter box, folding categories, icons. */
+#toolbox-filter, .panel-filter {
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 8px);
+  margin: 4px;
+  padding: 3px 6px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  background: var(--control-background);
+  color: var(--foreground);
+  font: inherit;
+}
+
+#toolbox h2.toolbox-category {
+  cursor: pointer;
+  user-select: none;
+}
+
+#toolbox h2.toolbox-category::before {
+  content: "\25BE";
+  display: inline-block;
+  width: 12px;
+}
+
+#toolbox h2.toolbox-category[aria-expanded="false"]::before {
+  content: "\25B8";
+}
+
+/* An icon's one accent part (class "a", icons.ts) is in the product colour; in forced colors it is the text colour. */
+svg.icon .a {
+  color: var(--nt-accent);
+}
+
+@media (forced-colors: active) {
+  svg.icon .a {
+    color: inherit;
+  }
+}
+
+.toolbox-item .icon, .outline-row .icon {
+  flex: none;
+  color: var(--foreground);
+}
+
+.toolbox-empty {
+  margin: 8px;
+  color: var(--muted);
+}
+
+.toolbox-error {
+  margin: 4px 8px;
+  color: var(--error);
+}
+
+body[data-panel] .toolbox-item[draggable="true"] {
+  cursor: grab;
+}
+
+/* Document outline (Phase 9c): toolbar, folding, icons, drop marks. */
+.outline-toolbar {
+  display: flex;
+  gap: 2px;
+  padding: 2px 4px 4px;
+  border-bottom: 1px solid var(--chrome-border);
+}
+
+.outline-tool {
+  min-width: 24px;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.outline-tool:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.outline-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.outline-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.outline-twisty {
+  flex: none;
+  width: 10px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.outline-row[data-drop="before"] {
+  box-shadow: inset 0 2px 0 var(--glyph);
+}
+
+.outline-row[data-drop="after"] {
+  box-shadow: inset 0 -2px 0 var(--glyph);
+}
+
+.outline-row[data-drop="into"] {
+  outline: 1px solid var(--glyph);
+  outline-offset: -1px;
+}
+
+/* Property grid (Phase 9c): toolbar and editors. */
+.prop-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 2px 0 4px;
+}
+
+.prop-order {
+  min-width: 26px;
+  height: 22px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.prop-order[aria-pressed="true"] {
+  background: var(--pressed);
+}
+
+.prop-toolbar .prop-tabs {
+  margin: 0 0 0 auto;
+}
+
+.prop-order, .outline-tool, .toolbox-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.prop-tab:hover, .prop-order:hover, .toolbox-tool:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.prop-tab[aria-selected="true"], .prop-order[aria-pressed="true"], .toolbox-tool[aria-pressed="true"] {
+  background: var(--pressed);
+  border-color: var(--chrome-border);
+}
+
+/* Toolbox toolbar (filter, names or icons only, refresh) and the icons-only view. */
+.toolbox-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0 0 4px;
+}
+
+.toolbox-toolbar #toolbox-filter {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  margin: 0;
+}
+
+.toolbox-tool {
+  flex: none;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 3px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.toolbox-tool:disabled {
+  opacity: 0.4;
+  cursor: progress;
+}
+
+.toolbox-tool[hidden] {
+  display: none;
+}
+
+#toolbox-items[data-view="icons"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 2px;
+}
+
+#toolbox-items[data-view="icons"] h2.toolbox-category, #toolbox-items[data-view="icons"] .toolbox-empty {
+  flex: 0 0 100%;
+}
+
+#toolbox-items[data-view="icons"] .toolbox-item {
+  width: 30px;
+  height: 28px;
+  justify-content: center;
+  padding: 0;
+}
+
+#toolbox-items[data-view="icons"] .toolbox-item span {
+  display: none;
+}
+
+.prop-note {
+  margin: 8px 4px;
+  color: var(--muted);
+}
+
+.prop-check {
+  justify-self: start;
+}
+
+.prop-color, .prop-four, .prop-combo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  position: relative;
+}
+
+.prop-color > input[type="text"], .prop-four > input[type="text"], .prop-combo > input {
+  flex: 1 1 60px;
+  min-width: 0;
+}
+
+.prop-swatch {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--chrome-border);
+  border-radius: 2px;
+  background:
+    linear-gradient(var(--swatch), var(--swatch)),
+    repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0 0 / 8px 8px;
+  cursor: pointer;
+}
+
+.color-picker {
+  position: absolute;
+  z-index: 10;
+  top: 22px;
+  left: 0;
+  width: 220px;
+  padding: 6px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 4px;
+  background: var(--chrome-background);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.color-filter, .color-hex {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 4px;
+}
+
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 2px;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.color-cell {
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid var(--chrome-border);
+  background:
+    linear-gradient(var(--swatch), var(--swatch)),
+    repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0 0 / 6px 6px;
+  cursor: pointer;
+}
+
+.color-custom {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 4px;
+  margin-top: 6px;
+  align-items: center;
+}
+
+.color-custom .color-hex, .color-custom .color-apply {
+  grid-column: 1 / -1;
+}
+
+.prop-expand {
+  flex: none;
+  width: 16px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.prop-parts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  flex: 1 1 100%;
+}
+
+.prop-parts[hidden] {
+  display: none;
+}
+
+.prop-part {
+  min-width: 0;
+  text-align: center;
+}
+
+/* The toolbar sits below the design surface (above a component tray, where a designer has one), Phase 9c. */
+#center {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+#center > #workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+body[data-panel] #center {
+  display: none;
+}
+
+.tb-icon {
+  justify-content: center;
+  width: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.tb-icon svg {
+  display: block;
+}
+
+#toolbar-menu .tb-icon {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 0 8px;
+}
+
+#toolbar-menu .tb-icon::after {
+  content: attr(aria-label);
+}
+
+.tb-zoom {
+  gap: 2px;
+  padding: 0;
+}
+
+.tb-zoom .tb-icon {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tb-zoom .tb-icon:hover, .tb-icon:hover {
+  background: var(--hover);
+}
+
+#zoom-slider {
+  width: 80px;
+  accent-color: var(--glyph);
+}
+
+#theme-menu {
+  position: absolute;
+  bottom: 30px;
+  left: 6px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  padding: 4px;
+  background: var(--chrome-background);
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+#theme-menu[hidden] {
+  display: none;
+}
+
+#theme-menu button {
+  padding: 4px 8px 4px 22px;
+  border: none;
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+}
+
+#theme-menu button:hover {
+  background: var(--hover);
+}
+
+#theme-menu button[aria-checked="true"]::before {
+  content: "\2713";
+  position: absolute;
+  left: 6px;
+}
+
+/* The surface's context menu (Phase 15a): menus and submenus positioned in page coordinates. */
+.context-menu-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.context-menu-layer[hidden] {
+  display: none;
+}
+
+.context-menu {
+  position: fixed;
+  min-width: 200px;
+  padding: 3px 0;
+  background: var(--chrome-background);
+  color: var(--foreground);
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  pointer-events: auto;
+  outline: none;
+  user-select: none;
+}
+
+.context-menu-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 3px 12px 3px 24px;
+  cursor: default;
+  white-space: nowrap;
+  outline: none;
+}
+
+.context-menu-item:focus,
+.context-menu-item[aria-expanded="true"] {
+  background: var(--hover);
+}
+
+.context-menu-item[aria-disabled="true"] {
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+.context-menu-item[aria-disabled="true"]:focus {
+  background: none;
+}
+
+.context-menu-shortcut {
+  color: var(--muted);
+}
+
+.context-menu-item {
+  position: relative;
+}
+
+.context-menu-item[aria-checked="true"]::before {
+  content: "\2713";
+  position: absolute;
+  left: 8px;
+}
+
+.context-menu-separator {
+  height: 1px;
+  margin: 3px 1px;
+  background: var(--chrome-border);
+}
+
+@media (forced-colors: active) {
+  .context-menu {
+    border-color: CanvasText;
+  }
+
+  .context-menu-item:focus,
+  .context-menu-item[aria-expanded="true"] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
+
+/* Split view (Phase 15c): the XAML pane below the designer. Phase 16f: Visual Studio's layouts, set by the buttons on
+   the splitter's bar: horizontal or vertical, either pane first, or one pane only; --split-design and --split-xaml
+   share the room. */
+body[data-split="true"] #center {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, var(--split-design, 3fr)) auto auto minmax(0, var(--split-xaml, 2fr));
+  grid-template-areas: "design" "toolbar" "bar" "xaml";
+}
+
+/* Anything else in the center spans its width. */
+body[data-split="true"] #center > :not(#workspace, #toolbar, #xaml-split-bar, #xaml-pane) {
+  grid-column: 1 / -1;
+}
+
+body[data-split="true"] #center > #workspace {
+  grid-area: design;
+  /* The rulers' canvases must not hold the surface's row at its old size when the pane takes room. */
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+
+body[data-split="true"] #center > #toolbar { grid-area: toolbar; }
+body[data-split="true"] #center > #xaml-split-bar { grid-area: bar; }
+body[data-split="true"] #center > #xaml-pane { grid-area: xaml; }
+
+body[data-split="true"][data-split-swapped="true"] #center {
+  grid-template-rows: minmax(0, var(--split-xaml, 2fr)) auto minmax(0, var(--split-design, 3fr)) auto;
+  grid-template-areas: "xaml" "bar" "design" "toolbar";
+}
+
+body[data-split="true"][data-split-orientation="vertical"] #center {
+  grid-template-columns: minmax(0, var(--split-design, 3fr)) auto minmax(0, var(--split-xaml, 2fr));
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "design bar xaml" "toolbar bar xaml";
+}
+
+body[data-split="true"][data-split-orientation="vertical"][data-split-swapped="true"] #center {
+  grid-template-columns: minmax(0, var(--split-xaml, 2fr)) auto minmax(0, var(--split-design, 3fr));
+  grid-template-areas: "xaml bar design" "xaml bar toolbar";
+}
+
+/* One pane only (Visual Studio's "Design" or "XAML"): the bar stays, to switch or restore (double-click). These rules
+   name the orientation and swap attributes too, so they win over every layout rule above. */
+body[data-split="true"][data-split-collapsed="design"] #center > #xaml-pane,
+body[data-split="true"][data-split-collapsed="xaml"] #center > #workspace {
+  display: none;
+}
+
+body[data-split="true"][data-split-orientation][data-split-swapped][data-split-collapsed="design"] #center {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-areas: "design" "toolbar" "bar";
+}
+
+body[data-split="true"][data-split-orientation][data-split-swapped][data-split-collapsed="xaml"] #center {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas: "toolbar" "bar" "xaml";
+}
+
+#xaml-split-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 7px;
+  background: var(--chrome-background);
+  border-top: 1px solid var(--chrome-border);
+  cursor: row-resize;
+  user-select: none;
+  touch-action: none;
+}
+
+#xaml-split-bar[hidden],
+#xaml-pane[hidden] {
+  display: none;
+}
+
+#xaml-splitter {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-height: 6px;
+}
+
+#xaml-splitter:focus-visible {
+  outline: 1px solid var(--glyph);
+  outline-offset: -1px;
+}
+
+body[data-split-collapsed="design"] #xaml-split-bar,
+body[data-split-collapsed="xaml"] #xaml-split-bar {
+  cursor: default;
+}
+
+body[data-split-orientation="vertical"] #xaml-split-bar {
+  flex-direction: column;
+  min-width: 7px;
+  border-top: none;
+  border-left: 1px solid var(--chrome-border);
+  border-right: 1px solid var(--chrome-border);
+  cursor: col-resize;
+}
+
+body[data-split-orientation="vertical"] #xaml-splitter {
+  min-height: 0;
+  min-width: 6px;
+}
+
+/* Collapsed, the bar is a row under the one pane, whatever the orientation. */
+body[data-split-orientation="vertical"]:is([data-split-collapsed="design"], [data-split-collapsed="xaml"]) #xaml-split-bar {
+  flex-direction: row;
+  min-width: 0;
+  border-left: none;
+  border-right: none;
+  border-top: 1px solid var(--chrome-border);
+}
+
+body[data-split-orientation="vertical"]:is([data-split-collapsed="design"], [data-split-collapsed="xaml"]) .split-buttons {
+  flex-direction: row;
+  order: 0;
+  padding: 1px 4px;
+}
+
+body[data-split-orientation="vertical"]:is([data-split-collapsed="design"], [data-split-collapsed="xaml"]) :is(#split-design, #split-xaml) {
+  writing-mode: horizontal-tb;
+  height: 20px;
+  padding: 0 3px;
+}
+
+.split-buttons {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 1px 4px;
+  cursor: default;
+}
+
+body[data-split-orientation="vertical"] .split-buttons {
+  flex-direction: column;
+  order: -1;
+  padding: 4px 1px;
+}
+
+.split-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 3px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 11px;
+}
+
+.split-button:hover {
+  background: var(--hover);
+}
+
+.split-button[aria-pressed="true"] {
+  background: var(--pressed);
+  border-color: var(--glyph);
+}
+
+/* The Design and XAML tabs switch between the panes while one is collapsed. */
+body:not([data-split-collapsed="design"]):not([data-split-collapsed="xaml"]) :is(#split-design, #split-xaml) {
+  display: none;
+}
+
+body[data-split-orientation="vertical"] :is(#split-design, #split-xaml) {
+  writing-mode: vertical-rl;
+  height: auto;
+  min-height: 20px;
+  padding: 3px 0;
+}
+
+#xaml-pane {
+  flex: none;
+  height: 40%;
+  min-height: 60px;
+  position: relative;
+  display: flex;
+  background: var(--background);
+  color: var(--foreground);
+  font: 12px/18px Consolas, "Cascadia Mono", Menlo, monospace;
+  --x-tag: #800000;
+  --x-attr: #e50000;
+  --x-value: #0000ff;
+  --x-ext: #2b5f9c;
+  --x-comment: #008000;
+  --x-punct: #0000ff;
+  --x-selected: rgba(11, 116, 222, 0.12);
+  --x-match: rgba(246, 185, 77, 0.45);
+  --x-match-current: rgba(246, 120, 30, 0.6);
+}
+
+body[data-split="true"] #xaml-pane {
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+.xaml-gutter {
+  flex: none;
+  width: 54px;
+  padding: 4px 8px 4px 0;
+  overflow: hidden;
+  text-align: right;
+  color: var(--muted);
+  background: var(--chrome-background);
+  user-select: none;
+}
+
+.xaml-scroller {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.xaml-highlight,
+.xaml-text {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  font: inherit;
+  white-space: pre;
+  tab-size: 4;
+  overflow: hidden;
+}
+
+.xaml-highlight {
+  pointer-events: none;
+  inset: 0 auto auto 0;
+  min-width: 100%;
+}
+
+.xaml-text {
+  overflow: auto;
+  resize: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--foreground);
+  outline: none;
+}
+
+/* A visible focus ring when the keyboard brought the focus here. */
+.xaml-text:focus-visible {
+  outline: 1px solid var(--glyph);
+  outline-offset: -1px;
+}
+
+#surface:focus-visible {
+  outline: 1px solid var(--glyph);
+  outline-offset: -1px;
+}
+
+.xaml-text::selection {
+  background: var(--selected-background);
+  color: transparent;
+}
+
+.xaml-selected {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--x-selected);
+  pointer-events: none;
+}
+
+.xaml-selected[hidden] {
+  display: none;
+}
+
+/* Phase 16f: fold toggles in the gutter, find matches under the text, the find bar and the completion list. */
+.xaml-gutter > div {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+}
+
+.xaml-fold {
+  flex: none;
+  order: 2;
+  width: 11px;
+  height: 11px;
+  line-height: 9px;
+  border: 1px solid var(--muted);
+  border-radius: 1px;
+  text-align: center;
+  font-size: 10px;
+  cursor: pointer;
+  color: var(--foreground);
+}
+
+.xaml-gutter > div::after {
+  content: "";
+  order: 3;
+  width: 0;
+}
+
+.xaml-gutter > div:not(:has(.xaml-fold))::after {
+  width: 13px;
+}
+
+.xaml-fold:hover {
+  background: var(--hover);
+}
+
+.xaml-marks {
+  position: absolute;
+  inset: 0 auto auto 0;
+  min-width: 100%;
+  margin: 0;
+  padding: 4px 8px;
+  font: inherit;
+  white-space: pre;
+  tab-size: 4;
+  color: transparent;
+  pointer-events: none;
+}
+
+.xaml-marks mark {
+  color: transparent;
+  background: var(--x-match);
+  border-radius: 1px;
+}
+
+.xaml-marks mark.current {
+  background: var(--x-match-current);
+}
+
+.xaml-measure {
+  position: absolute;
+  visibility: hidden;
+  white-space: pre;
+  font: inherit;
+}
+
+.xaml-find {
+  position: absolute;
+  top: 0;
+  right: 18px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px;
+  background: var(--chrome-background);
+  border: 1px solid var(--chrome-border);
+  border-top: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  font: 12px/1.4 system-ui, sans-serif;
+}
+
+.xaml-find[hidden],
+.xaml-find-row[hidden] {
+  display: none;
+}
+
+.xaml-find-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.xaml-find input {
+  width: 170px;
+  padding: 2px 4px;
+  border: 1px solid var(--chrome-border);
+  background: var(--control-background);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.xaml-find input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.xaml-find button {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+}
+
+.xaml-find button:hover {
+  background: var(--hover);
+}
+
+.xaml-find button[aria-pressed="true"] {
+  background: var(--pressed);
+  border-color: var(--glyph);
+}
+
+.xaml-find-count {
+  min-width: 64px;
+  padding: 0 4px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.xaml-completion {
+  position: absolute;
+  z-index: 4;
+  min-width: 180px;
+  max-height: 180px;
+  margin: 0;
+  padding: 1px 0;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--control-background);
+  border: 1px solid var(--chrome-border);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.xaml-completion[hidden] {
+  display: none;
+}
+
+.xaml-completion li {
+  padding: 0 6px;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.xaml-completion li[aria-selected="true"] {
+  background: var(--selected-background);
+  color: var(--selected-foreground);
+}
+
+.xaml-completion li::before {
+  display: inline-block;
+  width: 14px;
+  color: var(--muted);
+  content: "";
+}
+
+.xaml-completion li[data-kind="element"]::before { content: "<>"; font-size: 9px; }
+.xaml-completion li[data-kind="property"]::before,
+.xaml-completion li[data-kind="attachedProperty"]::before { content: "▪"; }
+.xaml-completion li[data-kind="event"]::before { content: "ϟ"; }
+.xaml-completion li[data-kind="value"]::before,
+.xaml-completion li[data-kind="resource"]::before { content: "▫"; }
+
+.x-tag { color: var(--x-tag); }
+.x-attr { color: var(--x-attr); }
+.x-value { color: var(--x-value); }
+.x-ext { color: var(--x-ext); }
+.x-comment { color: var(--x-comment); }
+.x-punct { color: var(--x-punct); }
+
+/* Visual Studio's dark XAML colours. */
+:root[data-theme="dark"] #xaml-pane {
+  --x-tag: #569cd6;
+  --x-attr: #92caf4;
+  --x-value: #c8c8c8;
+  --x-ext: #c586c0;
+  --x-comment: #57a64a;
+  --x-punct: #808080;
+  --x-selected: rgba(117, 182, 255, 0.15);
+  --x-match: rgba(119, 92, 31, 0.7);
+  --x-match-current: rgba(81, 92, 106, 0.9);
+}
+
+@media (forced-colors: active) {
+  .x-tag, .x-attr, .x-value, .x-ext, .x-comment, .x-punct { color: CanvasText; }
+  .xaml-text { caret-color: CanvasText; }
+  .xaml-marks mark { background: Mark; forced-color-adjust: none; }
+  .xaml-completion li[aria-selected="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+}
+
+/* Create Style / Template / Resource (Phase 15b). */
+.resource-dialog {
+  width: min(380px, 90vw);
+  padding: 16px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 4px;
+  background: var(--chrome-background);
+  color: var(--foreground);
+}
+
+.resource-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.resource-dialog h2 {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.resource-row {
+  display: grid;
+  grid-template-columns: 18px 80px 1fr;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.resource-row[hidden] {
+  display: none;
+}
+
+.resource-row input[type="text"],
+.resource-row select {
+  min-width: 0;
+  padding: 3px 6px;
+  border: 1px solid var(--chrome-border);
+  background: var(--control-background);
+  color: inherit;
+  font: inherit;
+}
+
+.resource-error {
+  min-height: 1em;
+  margin: 0 0 8px;
+  color: var(--error);
+}
+
+.resource-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.resource-buttons button {
+  min-width: 72px;
+  padding: 4px 10px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 2px;
+  background: var(--control-background);
+  color: inherit;
+  font: inherit;
+}
+
+/* The XAML source in standalone mode (IDE hosts open their own editor). */
+#source-dialog {
+  width: min(900px, 90vw);
+  max-height: 85vh;
+  padding: 0;
+  border: 1px solid var(--chrome-border);
+  border-radius: 4px;
+  background: var(--chrome-background);
+  color: var(--foreground);
+}
+
+#source-dialog header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: auto;
+  padding: 6px 8px;
+}
+
+#source-dialog header span {
+  flex: 1;
+  font-weight: 600;
+}
+
+#source-text {
+  margin: 0;
+  padding: 8px 12px;
+  max-height: calc(85vh - 50px);
+  overflow: auto;
+  background: var(--background);
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre;
+}
+
+/* The side panel (Phases 9d and 16s): Data and Resources as tabs, opened by the Data button. */
+#side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 220px;
+  box-sizing: border-box;
+  min-height: 0;
+  background: var(--chrome-background);
+  border-right: 1px solid var(--chrome-border);
+}
+
+#side-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 4px 4px 0;
+  border-bottom: 1px solid var(--chrome-border);
+}
+
+#side-tabs [role="tab"] {
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 3px 3px 0 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#side-tabs [role="tab"]:hover {
+  background: var(--hover);
+}
+
+#side-tabs [role="tab"][aria-selected="true"] {
+  background: var(--pressed);
+  border-color: var(--chrome-border);
+}
+
+/* Data panel (Phase 9d): the design-time data context and its members. */
+#data, #resources {
+  flex: 1 1 auto;
+  min-height: 0;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 4px;
+}
+
+/* Resources panel (Phase 16s): scopes nearest first, a row per resource with its swatch or value. */
+.res-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+
+#res-filter {
+  flex: 1 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 2px 6px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  background: var(--control-background);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.res-message {
+  margin: 0 0 6px;
+  padding: 4px 6px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  background: var(--control-background);
+}
+
+.res-message[hidden] {
+  display: none;
+}
+
+.res-message p {
+  margin: 0 0 4px;
+}
+
+.res-message button {
+  margin-right: 4px;
+  font: inherit;
+}
+
+.res-scope {
+  margin-bottom: 6px;
+}
+
+.res-scope-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--chrome-border);
+}
+
+.res-scope-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.res-add {
+  flex: none;
+  width: 20px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.res-add:hover {
+  background: var(--hover);
+  border-color: var(--chrome-border);
+}
+
+.res-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 4px;
+  border-radius: 2px;
+  white-space: nowrap;
+  user-select: none;
+  touch-action: none;
+}
+
+.res-row:hover, .res-row:focus {
+  background: var(--hover);
+  outline: none;
+}
+
+.res-row[draggable="true"], body:not([data-panel]) .res-row[data-type$="Brush"], body:not([data-panel]) .res-row[data-type="Style"] {
+  cursor: grab;
+}
+
+.res-row .icon {
+  flex: none;
+  color: var(--foreground);
+}
+
+.res-key {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.res-rename {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: inherit;
+}
+
+.res-preview {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.res-preview.res-swatch {
+  flex: none;
+  width: 28px;
+  height: 12px;
+  border: 1px solid var(--chrome-border);
+  background:
+    linear-gradient(var(--swatch), var(--swatch)),
+    repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 8px 8px;
+}
+
+.res-preview.res-swatch[data-kind="gradient"] {
+  background: var(--swatch), repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 8px 8px;
+}
+
+.res-type {
+  flex: none;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.res-preview:not(.res-swatch) + .res-type {
+  display: none;
+}
+
+.res-none {
+  margin: 2px 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.res-editor {
+  position: relative;
+  padding: 2px 4px 2px 24px;
+}
+
+/* A resource is always some brush: the brush editor's No brush tab does not apply. */
+.res-editor .brush-tab[data-kind="none"] {
+  display: none;
+}
+
+.resource-drag {
+  position: fixed;
+  z-index: 100;
+  padding: 1px 6px 1px 22px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  background: var(--control-background);
+  color: var(--foreground);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.resource-drag::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border: 1px solid var(--chrome-border);
+  background: var(--swatch, transparent);
+}
+
+.data-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+
+#data-context {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+#data-context[data-source="none"], #data-context[data-source="unknown"] {
+  font-weight: normal;
+  color: var(--muted);
+}
+
+.data-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 3px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.data-tool:hover {
+  background: var(--hover);
+}
+
+#data-picker {
+  margin: 0 0 6px;
+  padding: 4px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  background: var(--control-background);
+}
+
+#data-picker[hidden] {
+  display: none;
+}
+
+#data-type-filter {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  background: var(--control-background);
+  color: var(--foreground);
+  font: inherit;
+}
+
+#data-types {
+  max-height: 220px;
+  overflow: auto;
+}
+
+.data-type-option {
+  display: block;
+  width: 100%;
+  padding: 2px 6px;
+  border: none;
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.data-type-option:hover, .data-type-option:focus {
+  background: var(--hover);
+}
+
+.data-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 4px;
+  border-radius: 2px;
+  white-space: nowrap;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.data-row:hover {
+  background: var(--hover);
+}
+
+.data-row .icon {
+  flex: none;
+  color: var(--foreground);
+}
+
+.data-twisty {
+  flex: none;
+  width: 10px;
+  cursor: pointer;
+}
+
+.data-name {
+  flex: none;
+}
+
+.data-type {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  padding-left: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.data-note {
+  margin: 8px 4px;
+  color: var(--muted);
+}
+
+/* Property grid: the marker opens the binding editor; a bound value shows a filled marker. */
+button.prop-source {
+  padding: 0;
+  border: 1px solid var(--chrome-border);
+  cursor: pointer;
+}
+
+.prop-row[data-bound="true"] .prop-source {
+  background: #e0a030;
+  border-color: #e0a030;
+}
+
+/* Binding editor (Phase 9d). */
+/* It fits narrow IDE tool windows (VS Code's side panel is about 459 px wide by default): the dialog never runs past
+   the page, the grids shrink and fall to one column when narrow, and it scrolls only vertically, with OK and Cancel
+   kept at its bottom. */
+#binding-dialog {
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  max-height: min(88vh, calc(100vh - 16px));
+  padding: 12px 14px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border: 1px solid var(--chrome-border);
+  border-radius: 4px;
+  background: var(--chrome-background);
+  color: var(--foreground);
+  container: binding-dialog / inline-size;
+}
+
+#binding-dialog h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+#binding-dialog fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-width: 0;
+  gap: 4px 10px;
+  margin: 0 0 8px;
+  padding: 6px 8px 8px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+}
+
+#binding-dialog legend {
+  padding: 0 4px;
+  color: var(--muted);
+}
+
+@container binding-dialog (max-width: 360px) {
+  #binding-dialog fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+#binding-dialog label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+#binding-dialog label[hidden] {
+  display: none;
+}
+
+#binding-dialog label span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+#binding-dialog input, #binding-dialog select {
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 2px;
+  background: var(--control-background);
+  color: inherit;
+  font: inherit;
+}
+
+#binding-where, #binding-members {
+  grid-column: 1 / -1;
+}
+
+#binding-where {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+
+#binding-members {
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--chrome-border);
+  border-radius: 2px;
+  background: var(--control-background);
+}
+
+.binding-member {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 2px 6px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.binding-member:hover {
+  background: var(--hover);
+}
+
+.binding-member[aria-selected="true"] {
+  background: var(--pressed);
+}
+
+.binding-member .icon {
+  flex: none;
+  color: var(--foreground);
+}
+
+.binding-member-type {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.binding-into {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+#binding-preview {
+  display: block;
+  margin: 4px 0 10px;
+  padding: 4px 6px;
+  border-radius: 2px;
+  background: var(--background);
+  font: 12px ui-monospace, SFMono-Regular, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.binding-error {
+  margin: 0 0 8px;
+  color: #d13438;
+}
+
+.binding-buttons {
+  position: sticky;
+  bottom: -12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 0 -14px -12px;
+  padding: 8px 14px 12px;
+  background: var(--chrome-background);
+}
+
+.binding-buttons #binding-remove {
+  margin-right: auto;
+}
+
+.binding-buttons button {
+  min-width: 72px;
+  height: 26px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  background: var(--control-background);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.binding-buttons button.primary {
+  background: var(--glyph);
+  border-color: var(--glyph);
+  color: #fff;
+}
+
+.binding-buttons button[hidden] {
+  display: none;
+}
+
+/* Brush editor: Solid / Linear / Radial (Phase 9e). */
+.brush-tabs {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+
+.brush-tab {
+  flex: 1;
+  height: 22px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.brush-tab[aria-selected="true"] {
+  background: var(--pressed);
+}
+
+.color-picker [hidden], .gradient-pane[hidden] {
+  display: none !important;
+}
+
+.gradient-preview {
+  height: 28px;
+  margin-bottom: 6px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+}
+
+.gradient-angle-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+  color: var(--muted);
+}
+
+.gradient-angle {
+  width: 60px;
+}
+
+.gradient-stops {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gradient-stop {
+  display: grid;
+  grid-template-columns: 32px 1fr 56px 22px;
+  align-items: center;
+  gap: 4px;
+}
+
+.gradient-stop input[type="color"] {
+  width: 32px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--chrome-border);
+}
+
+.stop-offset, .gradient-angle {
+  height: 22px;
+  box-sizing: border-box;
+  border: 1px solid var(--chrome-border);
+  border-radius: 2px;
+  background: var(--control-background);
+  color: inherit;
+  font: inherit;
+}
+
+.stop-remove {
+  height: 22px;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.stop-remove:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.gradient-buttons {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+.gradient-buttons button {
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  background: var(--control-background);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.gradient-apply {
+  background: var(--glyph) !important;
+  border-color: var(--glyph) !important;
+  color: #fff !important;
+}
+
+.prop-swatch[data-gradient] {
+  background:
+    var(--swatch),
+    repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0 0 / 8px 8px;
+}
+
+/* Image source picker (Phase 9e). */
+.prop-image {
+  display: flex;
+  gap: 2px;
+  position: relative;
+  min-width: 0;
+}
+
+.prop-image input {
+  flex: 1;
+  min-width: 0;
+}
+
+.prop-browse {
+  flex: none;
+  width: 22px;
+  height: 20px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 2px;
+  background: var(--control-background);
+  color: inherit;
+  cursor: pointer;
+}
+
+.image-picker {
+  width: 240px;
+}
+
+.image-filter {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 4px;
+}
+
+.image-list {
+  max-height: 260px;
+  overflow: auto;
+}
+
+.image-option {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 6px;
+  align-items: center;
+  width: 100%;
+  padding: 2px 4px;
+  border: none;
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.image-option:hover, .image-option[aria-selected="true"] {
+  background: var(--hover);
+}
+
+.image-thumb {
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--chrome-border);
+  background: repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0 0 / 8px 8px;
+}
+
+.image-thumb img {
+  max-width: 26px;
+  max-height: 26px;
+}
+
+.image-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.image-folder {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.image-none {
+  margin: 6px 4px;
+  color: var(--muted);
+}
+
+/* Design size (Phase 9e): presets beside the zoom, and a small form for a custom size. */
+#size-select {
+  max-width: 96px;
+}
+
+#size-select:disabled {
+  opacity: 0.5;
+}
+
+#size-custom {
+  position: absolute;
+  bottom: 30px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  background: var(--chrome-background);
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+#size-custom input {
+  width: 64px;
+  height: 22px;
+  box-sizing: border-box;
+  border: 1px solid var(--chrome-border);
+  border-radius: 2px;
+  background: var(--control-background);
+  color: inherit;
+  font: inherit;
+}
+
+#size-custom button {
+  height: 22px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  background: var(--control-background);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Problems (Phase 9f): a page in place of the surface, a banner while the surface is stale, a strip of the rest. */
+#workspace {
+  position: relative;
+}
+
+/*
+ * The error page: one column over the whole design area, the same page as WinForms NT's designer. What failed
+ * and what to do first, then the error in a card (where, the XAML around it, what threw, help), the other problems
+ * folded, and Ignore and Continue last, apart, with what it costs.
+ */
+.error-page {
+  position: absolute;
+  inset: 0;
+  /* Over the surface and its smart tag (5), under the toolbar's menus and the dialogs (10 and up). */
+  z-index: 6;
+  overflow: auto;
+  box-sizing: border-box;
+  background: var(--workspace);
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.error-page[hidden] {
+  display: none;
+}
+
+/* The page stands in place of the designer: the panels, the toolbar and the status line go too, as in the
+   WinForms NT designer; the XAML pane of the split view stays, to fix the XAML in. */
+body[data-error-page] :is(#toolbox, #side, #outline, #properties, #toolbar),
+body[data-error-page] > header {
+  display: none !important;
+}
+
+.error-page-column {
+  box-sizing: border-box;
+  display: grid;
+  gap: 16px;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 40px 32px 48px;
+}
+
+.error-page-header {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.error-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.error-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.error-icon.error {
+  color: var(--error);
+  background: var(--error-soft);
+}
+
+.error-icon.warning {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.error-icon.info {
+  color: var(--info);
+  background: var(--info-soft);
+}
+
+.error-page-titles {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.error-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.error-page-lead,
+.error-page-reason {
+  margin: 0;
+}
+
+.error-page-reason {
+  color: var(--muted);
+}
+
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding-left: 60px;
+}
+
+.error-actions button,
+.error-page-continue button {
+  padding: 5px 14px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 4px;
+  background: var(--control-background);
+  color: var(--foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.error-actions button:hover,
+.error-page-continue button:hover {
+  background: var(--hover);
+}
+
+.error-actions button.primary {
+  border-color: var(--glyph);
+  background: var(--glyph);
+  color: #fff;
+}
+
+.error-actions button.primary:hover {
+  background: color-mix(in srgb, var(--glyph) 88%, black);
+}
+
+.error-actions button.link {
+  padding: 5px 4px;
+  border: 0;
+  background: none;
+  color: var(--link);
+}
+
+.error-actions button.link:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+.error-page-why {
+  margin: 0 0 0 60px;
+  max-width: 72ch;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--chrome-background);
+  color: var(--muted);
+}
+
+.error-page-why[hidden] {
+  display: none;
+}
+
+.error-page-count {
+  margin: 12px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.error-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.error-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 8px;
+  background: var(--chrome-background);
+}
+
+.error-item-head {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.error-item-head .severity {
+  flex: none;
+  display: inline-flex;
+  margin-top: 2px;
+  color: var(--error);
+}
+
+.error-message {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.error-item-head .code {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  color: var(--muted);
+  font: 11px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.error-instances,
+.error-card > .error-exception,
+.error-help {
+  margin-left: 26px;
+}
+
+.error-excerpt {
+  margin: 6px 0 0;
+  padding: 8px 0;
+  overflow-x: auto;
+  border: 1px solid var(--chrome-border);
+  border-radius: 6px;
+  background: var(--background);
+  font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre;
+}
+
+.error-excerpt[hidden] {
+  display: none;
+}
+
+.error-excerpt .excerpt-line {
+  display: block;
+  padding-right: 12px;
+}
+
+.error-excerpt .ln {
+  display: inline-block;
+  margin-right: 12px;
+  padding: 0 8px 0 12px;
+  color: var(--muted);
+  opacity: 0.7;
+  user-select: none;
+}
+
+.error-excerpt .here {
+  background: color-mix(in srgb, var(--error) 11%, transparent);
+}
+
+.error-excerpt .here .ln {
+  box-shadow: inset 3px 0 var(--error);
+  color: var(--error);
+  opacity: 1;
+}
+
+.error-excerpt .mark {
+  text-decoration: wavy underline var(--error);
+  text-underline-offset: 3px;
+}
+
+.error-help {
+  margin-top: 0;
+  margin-bottom: 0;
+  max-width: 78ch;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.error-page-others summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.error-others {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.error-exception {
+  padding: 10px 12px;
+  border-left: 3px solid var(--error);
+  border-radius: 4px;
+  background: var(--background);
+}
+
+.error-exception-type {
+  font: 600 12px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.error-frame {
+  margin: 6px 0 0;
+}
+
+.error-stack {
+  margin-top: 8px;
+}
+
+.error-stack summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.error-frames {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  max-height: 260px;
+  overflow: auto;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.error-frames li.framework {
+  color: var(--muted);
+}
+
+.error-frames li.user {
+  font-weight: 600;
+}
+
+.error-page-continue {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  align-items: center;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--warning) 50%, var(--chrome-border));
+  border-radius: 8px;
+  background: var(--warning-soft);
+}
+
+.error-page-continue-icon {
+  flex: none;
+  display: inline-flex;
+  align-self: flex-start;
+  margin-top: 2px;
+  color: var(--warning);
+}
+
+.error-page-continue > div {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.error-page-continue h2 {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.error-page-continue p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.error-page-continue button.risky {
+  border-color: color-mix(in srgb, var(--warning) 60%, var(--chrome-border));
+}
+
+.error-location, .problems-link, .frame-link {
+  color: var(--link);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.error-location {
+  display: inline-block;
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+a.error-location:hover, a.problems-link:hover, a.frame-link:hover {
+  text-decoration: underline;
+}
+
+.error-location.disabled, .problems-link.disabled, .frame-link.disabled {
+  color: var(--muted);
+}
+
+.problems-banner, .problems-strip {
+  flex: none;
+  border-bottom: 1px solid var(--chrome-border);
+  font-size: 12px;
+  color: var(--foreground);
+}
+
+.problems-banner[hidden], .problems-strip[hidden] {
+  display: none;
+}
+
+.problems-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--error-soft);
+}
+
+.problems-banner .problems-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.problems-strip {
+  background: var(--warning-soft);
+}
+
+.problems-strip[data-severity="error"] {
+  background: var(--error-soft);
+}
+
+.problems-strip[data-severity="info"] {
+  background: var(--info-soft);
+}
+
+.problems-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 10px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.problems-header .problems-text {
+  flex: 1;
+}
+
+.problems-icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.problems-icon.error {
+  color: var(--error);
+}
+
+.problems-icon.warning {
+  color: var(--warning);
+}
+
+.problems-icon.info {
+  color: var(--info);
+}
+
+.problems-list {
+  margin: 0;
+  padding: 0 0 4px;
+  max-height: 180px;
+  overflow: auto;
+  list-style: none;
+}
+
+.problem-row {
+  display: flex;
+  gap: 8px;
+  padding: 4px 10px 4px 28px;
+}
+
+.error-others .problem-row {
+  padding-left: 0;
+}
+
+.problem-row.selectable {
+  cursor: pointer;
+}
+
+.problem-row.selectable:hover {
+  background: var(--hover);
+}
+
+.problem-body {
+  min-width: 0;
+}
+
+.problem-message {
+  overflow-wrap: anywhere;
+}
+
+.problem-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+#source-text .source-line {
+  display: block;
+}
+
+#source-text .source-line::before {
+  content: attr(data-line);
+  display: inline-block;
+  width: 3.5em;
+  margin-right: 12px;
+  color: var(--muted);
+  text-align: right;
+}
+
+#source-text .source-line.marked {
+  background: var(--error-soft);
+  box-shadow: inset 3px 0 0 var(--error);
+}
+
+.problem-exception {
+  margin-top: 2px;
+}
+
+.problem-exception > summary {
+  cursor: pointer;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.problem-exception .error-exception {
+  margin-top: 6px;
+}
+
+/* Choose Toolbox Items (Phase 16o). */
+.choose-dialog {
+  width: min(560px, 92vw);
+}
+
+.choose-dialog input[type="search"] {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 8px;
+  padding: 3px 6px;
+  border: 1px solid var(--chrome-border);
+  background: var(--control-background);
+  color: inherit;
+  font: inherit;
+}
+
+.choose-list {
+  max-height: min(360px, 60vh);
+  overflow: auto;
+  margin-bottom: 12px;
+  border: 1px solid var(--chrome-border);
+}
+
+.choose-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.choose-table th {
+  position: sticky;
+  top: 0;
+  background: var(--chrome-background);
+  text-align: left;
+  font-weight: 600;
+}
+
+.choose-table th,
+.choose-table td {
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+
+.choose-table tr[hidden] {
+  display: none;
+}
+
+/* Document outline eye and padlock (Phase 16m): faint until set or hovered; dimmed when set on an ancestor. */
+.outline-flag {
+  flex: none;
+  width: 18px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  opacity: 0.25;
+  cursor: pointer;
+}
+
+.outline-flags {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+}
+
+.outline-row:hover .outline-flag, .outline-flag:focus-visible {
+  opacity: 0.7;
+}
+
+.outline-flag[data-state="own"] {
+  opacity: 1;
+}
+
+.outline-flag[data-state="inherited"] {
+  opacity: 0.5;
+}
+
+.outline-flag-glyph {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  mask-repeat: no-repeat;
+  mask-size: 14px 14px;
+}
+
+.outline-flag-glyph[data-glyph="eye"] {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3'%3E%3Cpath d='M1.5 8s2.5-4.5 6.5-4.5 6.5 4.5 6.5 4.5-2.5 4.5-6.5 4.5S1.5 8 1.5 8z'/%3E%3Ccircle cx='8' cy='8' r='2'/%3E%3C/svg%3E");
+}
+
+.outline-flag-glyph[data-glyph="eyeoff"] {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3'%3E%3Cpath d='M1.5 8s2.5-4.5 6.5-4.5 6.5 4.5 6.5 4.5-2.5 4.5-6.5 4.5S1.5 8 1.5 8z'/%3E%3Cpath d='M2.5 13.5l11-11'/%3E%3C/svg%3E");
+}
+
+.outline-flag-glyph[data-glyph="lock"] {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3'%3E%3Crect x='3' y='7' width='10' height='7' rx='1'/%3E%3Cpath d='M5 7V5a3 3 0 0 1 6 0v2'/%3E%3C/svg%3E");
+}
+
+.outline-flag-glyph[data-glyph="unlock"] {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3'%3E%3Crect x='3' y='7' width='10' height='7' rx='1'/%3E%3Cpath d='M5 7V5a3 3 0 0 1 5.8-1'/%3E%3C/svg%3E");
+}
+
+.outline-row[data-hidden] .outline-type, .outline-row[data-hidden] .outline-name, .outline-row[data-hidden] > .icon {
+  opacity: 0.5;
+}
+
+/* Phase 16n: the Properties window's header, drawer, object values, sub-rows and editors. */
+#prop-header {
+  display: grid;
+  grid-template-columns: 18px auto 1fr;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 2px;
+}
+
+#prop-header #prop-type {
+  grid-column: 2 / -1;
+  color: var(--muted);
+}
+
+#prop-name {
+  min-width: 0;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 2px;
+  background: var(--control-background);
+  color: inherit;
+  font: inherit;
+}
+
+#prop-target {
+  font-weight: normal;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.prop-drawer {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.prop-object {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.prop-object[data-empty="true"] {
+  color: var(--muted);
+}
+
+.prop-new, .prop-subexpand, .prop-transform-edit {
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.prop-row.has-object {
+  grid-template-columns: 10px minmax(80px, 42%) auto 1fr auto auto;
+}
+
+.prop-row {
+  position: relative;
+}
+
+.prop-subrows {
+  margin-left: 12px;
+  padding-left: 4px;
+  border-left: 1px solid var(--chrome-border);
+}
+
+.prop-transform {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+}
+
+.prop-transform > input {
+  flex: 1;
+}
+
+.transform-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0;
+}
+
+.transform-field input {
+  width: 60px;
+}
+
+.new-types, .brush-resources {
+  display: flex;
+  flex-direction: column;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.new-type, .brush-resource {
+  padding: 2px 4px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.new-type:hover, .brush-resource:hover, .brush-resource[aria-selected="true"] {
+  background: var(--hover);
+}
+
+.brush-resources h4 {
+  margin: 4px 0 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.new-filter {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 4px;
+}
+
+.color-eyedropper {
+  grid-column: 1 / -1;
+}
+
+.brush-none, .brush-resource-none {
+  margin: 4px 0;
+  color: var(--muted);
+}
+
+/* Phase 16p: the strip's "Reload" link (Visual Studio's), at its right end. */
+.problems-strip {
+  position: relative;
+}
+
+.problems-strip:has(.problems-reload) .problems-header {
+  padding-right: 76px;
+}
+
+.problems-reload {
+  position: absolute;
+  right: 8px;
+  top: 3px;
+  padding: 1px 6px;
+  border: none;
+  background: transparent;
+  color: var(--accent, inherit);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+/* Phase 16p: the checkerboard artboard background, which shows the document's transparent parts. */
+#surface[data-artboard="checkerboard"] {
+  background-color: #ffffff;
+  background-image: conic-gradient(#cccccc 25%, transparent 0 50%, #cccccc 0 75%, transparent 0);
+  background-size: 16px 16px;
+}
+
+#tb-artboard[data-busy="true"] {
+  opacity: 0.5;
+}
+
+/* Phase 16p: a property's design-time value (d:Name) beside its editor. */
+.prop-design-time {
+  grid-column: 2 / -1;
+  justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 11px;
+  color: var(--foreground);
+  background: var(--info-soft, rgba(0, 120, 212, 0.15));
+  border: 1px dashed currentColor;
+}
+
+.design-time-dialog .resource-note {
+  margin: 4px 0;
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+/* Phase 16d: Show all properties, a category editor above its properties, an extended editor's drop-down below its row. */
+
+.prop-show-all {
+  min-width: 26px;
+  height: 22px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.prop-show-all:hover {
+  background: var(--hover);
+}
+
+.prop-show-all[aria-pressed="true"] {
+  background: var(--pressed);
+  border-color: var(--chrome-border);
+}
+
+.prop-category-editor, .prop-extended-editor {
+  margin: 2px 0 4px 14px;
+}
+
+.prop-extended-editor {
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  padding: 2px;
+  background: var(--control-background);
+}
+
+.prop-extended-header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.prop-extended-header span {
+  flex: 1;
+}
+
+.prop-extended-header button, .prop-editor.prop-extended {
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.prop-extended-header button[aria-pressed="true"], .prop-editor.prop-extended[aria-expanded="true"] {
+  background: var(--pressed);
+}
+
+.prop-surface {
+  display: inline-block;
+  max-width: 100%;
+  overflow: auto;
+  outline: none;
+}
+
+.prop-surface:focus-visible {
+  outline: 1px solid var(--focus, #0078d4);
+}
+
+.prop-surface-frame {
+  display: block;
+}

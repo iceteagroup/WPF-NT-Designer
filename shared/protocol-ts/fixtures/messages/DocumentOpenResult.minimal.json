@@ -1,0 +1,15 @@
+{
+  "documentId": 1,
+  "rootBounds": {
+    "x": 3.5,
+    "y": 4.5,
+    "width": 5.5,
+    "height": 6.5
+  },
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "message-10"
+    }
+  ]
+}

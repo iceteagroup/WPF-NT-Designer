@@ -1,0 +1,28 @@
+{
+  "documentId": 1,
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "message": "message-5",
+      "code": "code-6",
+      "path": "path-7",
+      "line": 8,
+      "column": 9,
+      "componentId": "componentId-10",
+      "exception": {
+        "type": "type-12",
+        "message": "message-13",
+        "frames": [
+          {
+            "method": "method-16",
+            "user": true,
+            "path": "path-18",
+            "line": 19,
+            "column": 20
+          }
+        ]
+      }
+    }
+  ],
+  "stale": true
+}

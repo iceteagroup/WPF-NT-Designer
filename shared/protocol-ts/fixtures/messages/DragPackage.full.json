@@ -1,0 +1,52 @@
+{
+  "sessionId": "sessionId-1",
+  "preview": {
+    "frameSeq": 1003,
+    "bounds": {
+      "x": 5.5,
+      "y": 6.5,
+      "width": 7.5,
+      "height": 8.5
+    }
+  },
+  "snapLines": [
+    {
+      "componentId": "componentId-11",
+      "orientation": "horizontal",
+      "offset": 13.5,
+      "type": "type-14",
+      "filter": "filter-15"
+    }
+  ],
+  "grid": {
+    "size": 17.5,
+    "snapToGrid": false
+  },
+  "dropTargets": [
+    {
+      "componentId": "componentId-21",
+      "bounds": {
+        "x": 23.5,
+        "y": 24.5,
+        "width": 25.5,
+        "height": 26.5
+      },
+      "acceptsChildren": true
+    }
+  ],
+  "constraints": {
+    "minSize": {
+      "width": 30.5,
+      "height": 31.5
+    },
+    "maxSize": {
+      "width": 33.5,
+      "height": 34.5
+    },
+    "locked": true,
+    "resizeHandles": [
+      "resizeHandles-37"
+    ]
+  },
+  "baseline": 38.5
+}

@@ -1,0 +1,10 @@
+{
+  "componentId": "componentId-1",
+  "bounds": {
+    "x": 3.5,
+    "y": 4.5,
+    "width": 5.5,
+    "height": 6.5
+  },
+  "acceptsChildren": true
+}

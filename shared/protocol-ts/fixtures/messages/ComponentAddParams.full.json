@@ -1,0 +1,20 @@
+{
+  "documentId": 1,
+  "toolboxItemId": "toolboxItemId-2",
+  "parentId": "parentId-3",
+  "bounds": {
+    "x": 5.5,
+    "y": 6.5,
+    "width": 7.5,
+    "height": 8.5
+  },
+  "index": 9,
+  "placed": false,
+  "properties": [
+    {
+      "name": "name-13",
+      "text": "text-14"
+    }
+  ],
+  "replaceContent": true
+}

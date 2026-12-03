@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The design assembly of CustomControls (Phase 16d): the vendor path for a project's own controls. It references the
+    control assembly and the designer's public API only; the designer loads CustomControls.Design.dll from next to
+    CustomControls.dll. CustomControls.csproj builds it after itself (it is not a project reference, which would be
+    circular) and passes ControlAssembly and OutDir.
+  -->
+  <PropertyGroup>
+    <RootNamespace>CustomControls.Design</RootNamespace>
+    <UsesWpfNt>true</UsesWpfNt>
+    <IsPackable>false</IsPackable>
+    <ControlAssembly Condition="'$(ControlAssembly)' == ''">$(MSBuildThisFileDirectory)../bin/$(Configuration)/net10.0/CustomControls.dll</ControlAssembly>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="CustomControls">
+      <HintPath>$(ControlAssembly)</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- OutDir and ControlAssembly are this project's (CustomControls.csproj passes them): the public API builds into its own folder. -->
+    <ProjectReference Include="$(RepoRoot)src/WpfNT.Designer.Extensibility/WpfNT.Designer.Extensibility.csproj" Private="false" GlobalPropertiesToRemove="OutDir;ControlAssembly" />
+  </ItemGroup>
+</Project>
