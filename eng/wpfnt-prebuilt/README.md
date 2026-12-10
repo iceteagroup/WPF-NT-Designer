@@ -14,3 +14,14 @@ tar czf eng/wpfnt-prebuilt/wpfnt-prebuilt.tgz -C <dir>/.. "$(basename <dir>)"   
 ```
 
 Locally: `mkdir -p /tmp/pb && tar xzf eng/wpfnt-prebuilt/wpfnt-prebuilt.tgz -C /tmp/pb && export WPFNT_PREBUILT=/tmp/pb/prebuilt`.
+
+`wpfnt-prebuilt-net48.tgz` adds `prebuilt/net48/lib`: WPF NT's .NET Framework 4.8 build (docs/NETFRAMEWORK.md in
+WPF NT), for `samples/NetFrameworkControls`, the net48 project the designer's tests open. It comes from
+`make-prebuilt.sh` on iceteagroup/WPF-NT 0002436 (the net48 branch of WPF NT PR 5), trimmed to what a control
+library compiles against: the themes, Ribbon, WpfNt.Modern, WpfNt.Accessibility, UIAutomationClient,
+System.Windows.Presentation and the PresentationFramework-System* extensions are left out. Unpack it into the same
+folder as `wpfnt-prebuilt.tgz`:
+
+```bash
+tar xzf eng/wpfnt-prebuilt/wpfnt-prebuilt-net48.tgz -C /tmp/pb
+```

@@ -3,15 +3,30 @@
     WPF NT reference for projects that set UsesWpfNt=true: the WpfNt.Prebuilt package from GitHub Packages, or the
     assemblies of a local prebuilt folder (WpfNtPrebuilt / WPFNT_PREBUILT). See README.md.
   -->
-  <ItemGroup Condition="'$(UsesWpfNt)' == 'true' And '$(WpfNtPrebuilt)' == ''">
+  <ItemGroup Condition="'$(UsesWpfNt)' == 'true' And '$(WpfNtPrebuilt)' == '' And '$(TargetFrameworkIdentifier)' != '.NETFramework'">
     <PackageReference Include="WpfNt.Prebuilt" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(UsesWpfNt)' == 'true' And '$(WpfNtPrebuilt)' != ''">
+  <ItemGroup Condition="'$(UsesWpfNt)' == 'true' And '$(WpfNtPrebuilt)' != '' And '$(TargetFrameworkIdentifier)' != '.NETFramework'">
     <!-- A prebuilt made on Windows also has the native SDL3.dll in lib/; the headless designer does not use it. -->
     <Reference Include="$([MSBuild]::EnsureTrailingSlash('$(WpfNtPrebuilt)'))lib/*.dll"
                Exclude="$([MSBuild]::EnsureTrailingSlash('$(WpfNtPrebuilt)'))lib/SDL3.dll" Private="true" />
   </ItemGroup>
+
+  <!--
+    .NET Framework 4.8 projects (samples/NetFrameworkControls): WPF NT's net48 build, net48/lib of the prebuilt folder
+    (make-prebuilt.sh writes it; the WpfNt.Prebuilt package has none).
+  -->
+  <PropertyGroup Condition="'$(UsesWpfNt)' == 'true' And '$(TargetFrameworkIdentifier)' == '.NETFramework' And '$(WpfNtPrebuilt)' != ''">
+    <_WpfNtNetFxLib>$([MSBuild]::EnsureTrailingSlash('$(WpfNtPrebuilt)'))net48/lib/</_WpfNtNetFxLib>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(_WpfNtNetFxLib)' != ''">
+    <Reference Include="$(_WpfNtNetFxLib)*.dll" Private="true" />
+  </ItemGroup>
+  <Target Name="CheckWpfNtNetFramework" BeforeTargets="ResolveAssemblyReferences"
+          Condition="'$(UsesWpfNt)' == 'true' And '$(TargetFrameworkIdentifier)' == '.NETFramework' And !Exists('$(_WpfNtNetFxLib)PresentationFramework.dll')">
+    <Error Text="A .NET Framework project needs WPF NT's net48 build: set WPFNT_PREBUILT to a prebuilt folder with net48/lib (eng/wpfnt-prebuilt)." />
+  </Target>
 
   <!-- The designer always renders with WPF NT's headless platform, never a window of its own. -->
   <ItemGroup Condition="'$(UsesWpfNt)' == 'true'">

@@ -78,6 +78,8 @@ jobs:
           if command -v cygpath > /dev/null; then unpack="$(cygpath -u "$dir")"; else unpack="$dir"; fi
           mkdir -p "$unpack"
           tar xzf eng/wpfnt-prebuilt/wpfnt-prebuilt.tgz -C "$unpack"
+          # WPF NT's .NET Framework 4.8 build (prebuilt/net48) for the net48 sample (samples/NetFrameworkControls).
+          tar xzf eng/wpfnt-prebuilt/wpfnt-prebuilt-net48.tgz -C "$unpack"
           echo "WPFNT_PREBUILT=$dir/prebuilt" >> "$GITHUB_ENV"
 
       - name: Restore

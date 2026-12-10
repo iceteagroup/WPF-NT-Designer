@@ -1,0 +1,6 @@
+<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:local="clr-namespace:NetFrameworkControls;assembly=NetFrameworkControls"
+            Width="200" Height="200" Background="White">
+    <local:Clock Caption="Office"/>
+    <Border Height="40" Background="{StaticResource Accent}"/>
+</StackPanel>

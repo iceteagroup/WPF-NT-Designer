@@ -11,6 +11,7 @@
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/CustomControls/CustomControls.csproj" />
+    <Project Path="samples/NetFrameworkControls/NetFrameworkControls.csproj" />
     <Project Path="samples/ThirdPartyControl/Vendor.Gauge/Vendor.Gauge.csproj" />
     <Project Path="samples/ThirdPartyControl/Vendor.Gauge.Design/Vendor.Gauge.Design.csproj" />
   </Folder>

@@ -10,6 +10,8 @@ surface and gives immediate visual feedback.
   controls too) and a resources panel.
 - **Edits are minimal text edits** on the original XAML spans; user XAML is never reformatted.
 - **Visual Basic and C# code-behind:** event handlers are created and found in either language.
+- **.NET Framework 4.8 projects:** the designer runs on .NET 10 and opens projects built against WPF NT's net48 build
+  (`samples/NetFrameworkControls`): their build is loaded on the designer's .NET, with their packages' .NET builds.
 - **For control vendors:** designers in separate design assemblies on a public API (`docs/EXTENSIBILITY.md`,
   `samples/ThirdPartyControl`).
 - **Copilot (MCP):** each designer server can serve MCP tools that read and edit the open designers.
@@ -21,6 +23,7 @@ local prebuilt folder. The prebuilt committed in `eng/wpfnt-prebuilt/wpfnt-prebu
 
 ```bash
 mkdir -p /tmp/pb && tar xzf eng/wpfnt-prebuilt/wpfnt-prebuilt.tgz -C /tmp/pb && export WPFNT_PREBUILT=/tmp/pb/prebuilt
+tar xzf eng/wpfnt-prebuilt/wpfnt-prebuilt-net48.tgz -C /tmp/pb   # WPF NT's net48 build, for the net48 sample
 dotnet build WpfNT.Designer.slnx -c Release
 dotnet test  WpfNT.Designer.slnx -c Release
 ```

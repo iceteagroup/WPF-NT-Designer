@@ -18,6 +18,15 @@ public sealed record ProjectInfo
     /// <summary>Gets the target framework.</summary>
     public required string TargetFramework { get; init; }
 
+    /// <summary>
+    /// Gets the target framework's identifier: <c>.NETCoreApp</c> for .NET, <c>.NETFramework</c> for .NET Framework
+    /// (net48, built against WPF NT's .NET Framework build); empty when the evaluation has none.
+    /// </summary>
+    public string TargetFrameworkIdentifier { get; init; } = string.Empty;
+
+    /// <summary>Gets whether the project is built for .NET Framework (net48 and the like).</summary>
+    public bool IsNetFramework => string.Equals(TargetFrameworkIdentifier, ".NETFramework", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Gets the runtime files the project copies to its output (references, packages, project references).</summary>
     public required IReadOnlyList<string> CopyLocalPaths { get; init; }
 

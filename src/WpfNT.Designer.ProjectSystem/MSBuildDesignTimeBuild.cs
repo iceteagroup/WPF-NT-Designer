@@ -34,7 +34,18 @@ internal static class MSBuildDesignTimeBuild
         ProjectInstance instance;
         try
         {
-            instance = collection.LoadProject(projectPath).CreateProjectInstance();
+            Project evaluated = collection.LoadProject(projectPath);
+
+            // Several target frameworks: the design-time build is the one of the framework the designer loads.
+            string targets = evaluated.GetPropertyValue("TargetFrameworks");
+            if (string.IsNullOrEmpty(evaluated.GetPropertyValue("TargetFramework")) && !string.IsNullOrWhiteSpace(targets))
+            {
+                string chosen = TargetFrameworks.Choose(targets.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+                var inner = new Dictionary<string, string>(globalProperties) { ["TargetFramework"] = chosen };
+                evaluated = collection.LoadProject(projectPath, inner, toolsVersion: null);
+            }
+
+            instance = evaluated.CreateProjectInstance();
         }
         catch (Microsoft.Build.Exceptions.InvalidProjectFileException e)
         {
@@ -55,15 +66,21 @@ internal static class MSBuildDesignTimeBuild
             return new DesignTimeBuildResult(null, ["The project has no TargetPath; only SDK-style .NET projects are supported."]);
         }
 
+        string identifier = instance.GetPropertyValue("TargetFrameworkIdentifier");
+        string[] copyLocal = SelectForThisPlatform(instance.GetItems("ReferenceCopyLocalPaths")
+            .Select(i => (Path: i.GetMetadataValue("FullPath"), SubDirectory: i.GetMetadataValue("DestinationSubDirectory")))
+            .Where(i => i.Path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)));
         var project = new ProjectInfo
         {
             ProjectPath = projectPath,
             TargetPath = targetPath,
             AssemblyName = instance.GetPropertyValue("AssemblyName"),
             TargetFramework = instance.GetPropertyValue("TargetFramework"),
-            CopyLocalPaths = SelectForThisPlatform(instance.GetItems("ReferenceCopyLocalPaths")
-                .Select(i => (Path: i.GetMetadataValue("FullPath"), SubDirectory: i.GetMetadataValue("DestinationSubDirectory")))
-                .Where(i => i.Path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))),
+            TargetFrameworkIdentifier = identifier,
+            // A .NET Framework build is loaded on the designer's .NET: its packages' .NET builds, not their .NET Framework ones.
+            CopyLocalPaths = string.Equals(identifier, ".NETFramework", StringComparison.OrdinalIgnoreCase)
+                ? NetFrameworkAssets.PreferDotNetBuilds(copyLocal)
+                : copyLocal,
             ApplicationDefinition = instance.GetItems("ApplicationDefinition").Select(i => i.GetMetadataValue("FullPath")).FirstOrDefault(),
         };
         return new DesignTimeBuildResult(project, []);

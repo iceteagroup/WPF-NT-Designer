@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    A .NET Framework 4.8 project with a custom control, built against WPF NT's net48 build (net48/lib of the prebuilt
+    folder, Directory.Build.targets). The designer (.NET 10) loads its build on its own .NET. Clock uses TimeProvider
+    from Microsoft.Bcl.TimeProvider, whose .NET Framework build defines the type .NET has: the designer loads the
+    package's .NET build instead. Tests copy this folder and edit the copy.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>NetFrameworkControls</RootNamespace>
+    <UsesWpfNt>true</UsesWpfNt>
+    <!-- net48 has no System.Net.Http reference for the implicit usings. -->
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ApplicationDefinition Include="App.xaml" />
+    <PackageReference Include="Microsoft.Bcl.TimeProvider" />
+  </ItemGroup>
+</Project>

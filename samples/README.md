@@ -10,3 +10,5 @@ The Phase 4 round-trip corpus (at least 20 XAML files) and `samples/ThirdPartyCo
 `samples/CustomControls/IdeShowcaseView.xaml` is a data-bound copy of the IDE showcase page with `d:DataContext` set to `CustomControls.Showcase.IdeShowcaseViewModel` (`IdeShowcaseViewModel.cs`), used for the zoom, snapping and data binding screenshots (`screenshots/ide-showcase-1080p/`).
 
 `samples/VbApp` is a Visual Basic WPF NT project (`VbApp.vbproj`): a VB control (`StatusBadge`), a window whose `.xaml.vb` wires one handler by the XAML and others by `Handles`. Its XAML is not markup-compiled, as in `CustomControls`.
+
+`samples/NetFrameworkControls` is a .NET Framework 4.8 project (`net48`) built against WPF NT's net48 build (`net48/lib` of the prebuilt folder, `eng/wpfnt-prebuilt/wpfnt-prebuilt-net48.tgz`): a `Clock` control that uses `TimeProvider` from Microsoft.Bcl.TimeProvider (whose .NET Framework build defines that type again) and `ClockView.xaml`. The designer loads its build on .NET 10, with the package's .NET build.

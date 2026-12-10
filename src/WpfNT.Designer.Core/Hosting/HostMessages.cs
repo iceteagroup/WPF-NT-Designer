@@ -822,6 +822,12 @@ public sealed record HostProjectManifest
 
     /// <summary>Gets the project's folder: its XAML files map a clr-namespace without an assembly to the project (Phase 16g).</summary>
     public string? ProjectDirectory { get; init; }
+
+    /// <summary>
+    /// Gets whether the project is built for .NET Framework (net48): its references to assemblies the host has (WPF NT,
+    /// the BCL) bind to the host's copies whatever their version, as binding redirects make them on .NET Framework.
+    /// </summary>
+    public bool IsNetFramework { get; init; }
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, UseStringEnumConverter = true)]

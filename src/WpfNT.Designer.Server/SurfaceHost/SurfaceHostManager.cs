@@ -650,7 +650,7 @@ internal sealed partial class SurfaceHostManager : IAsyncDisposable
             }
             else if (result.Project is { } project && File.Exists(project.TargetPath))
             {
-                manifest = new HostProjectManifest { TargetPath = project.TargetPath, CopyLocalPaths = [.. project.CopyLocalPaths], ApplicationDefinition = project.ApplicationDefinition, ProjectDirectory = Path.GetDirectoryName(project.ProjectPath) };
+                manifest = new HostProjectManifest { TargetPath = project.TargetPath, CopyLocalPaths = [.. project.CopyLocalPaths], ApplicationDefinition = project.ApplicationDefinition, ProjectDirectory = Path.GetDirectoryName(project.ProjectPath), IsNetFramework = project.IsNetFramework };
             }
             else
             {

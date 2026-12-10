@@ -83,7 +83,10 @@ internal sealed class ProjectAssemblies : IDisposable
         }
 
         AssemblyLoadContext.Default.Resolving += (context, name) =>
-            name.Name is { } n && map.TryGetValue(n, out string? path) ? context.LoadFromAssemblyPath(path) : null;
+            name.Name is not { } n ? null
+            : map.TryGetValue(n, out string? path) ? context.LoadFromAssemblyPath(path)
+            : manifest.IsNetFramework ? HostCopy(context, name, hostAssemblies)
+            : null;
 
         Assembly main = AssemblyLoadContext.Default.LoadFromAssemblyPath(map[Path.GetFileNameWithoutExtension(manifest.TargetPath)]);
 
@@ -110,6 +113,27 @@ internal sealed class ProjectAssemblies : IDisposable
         }
 
         return loaded;
+    }
+
+    /// <summary>
+    /// A .NET Framework build (net48) references versions the host may not have (a package's .NET Framework assembly
+    /// version, mscorlib-era versions): an assembly the host has by name is the one, as a binding redirect would make it.
+    /// </summary>
+    private static Assembly? HostCopy(AssemblyLoadContext context, AssemblyName name, HashSet<string> hostAssemblies)
+    {
+        if (name.Version is null || name.Name is null || !hostAssemblies.Contains(name.Name))
+        {
+            return null;
+        }
+
+        try
+        {
+            return context.LoadFromAssemblyName(new AssemblyName(name.Name) { CultureName = name.CultureName });
+        }
+        catch (Exception e) when (e is FileNotFoundException or FileLoadException)
+        {
+            return null;
+        }
     }
 
     /// <summary>
