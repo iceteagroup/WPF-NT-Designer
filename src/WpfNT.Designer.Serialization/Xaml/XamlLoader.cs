@@ -336,7 +336,6 @@ public static partial class XamlLoader
                     // its line, or at the Source that names the missing file.
                     diagnostics.Add(new LoadDiagnostic(inFile.Message, document.Root, inFile.Line, inFile.Column, LoadException.From(e), "document-load", inFile.Path));
                     FrameworkElement failedRoot = Placeholder(document.Root.Name, Describe(e));
-                    ReleaseLeakedFiles();
                     return new LoadResult(failedRoot, failedRoot, new Dictionary<object, XamlElement>(ReferenceEqualityComparer.Instance) { [failedRoot] = document.Root }, diagnostics);
                 }
 
@@ -393,19 +392,6 @@ public static partial class XamlLoader
         }
 
         throw new InvalidOperationException("Too many elements failed to load.");
-    }
-
-    // WPF NT's ResourceDictionary.Source leaves the dictionary's file open when the dictionary fails to load. On Windows
-    // that file then cannot be saved or deleted until the stream is finalized, so the failed load finalizes it now. Twice:
-    // the first pass finalizes the objects that still held the file's handle, the second collects and closes the handle
-    // itself (one pass left the file locked now and then on Windows CI).
-    private static void ReleaseLeakedFiles()
-    {
-        for (int pass = 0; pass < 2; pass++)
-        {
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-        }
     }
 
     /// <summary>

@@ -1,4 +1,4 @@
-// Copyright (c) Ice Tea Group LLC.
+﻿// Copyright (c) Ice Tea Group LLC.
 // Licensed under the MIT license.
 
 using System.Net.WebSockets;
@@ -172,24 +172,20 @@ public sealed class ToolboxRenderTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// WPF NT gap (reported, left out of the toolbox): WebBrowser's static constructor calls urlmon.dll
-    /// (CoInternetSetFeatureEnabled), which does not exist outside Windows, so the type cannot even be initialized.
+    /// WPF NT gap (reported, left out of the toolbox): WPF's Internet Explorer WebBrowser is an ActiveX control, which WPF
+    /// NT does not host; creating one throws PlatformNotSupportedException.
     /// </summary>
     [Fact]
     public async Task WebBrowserIsAWpfNtGap()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return; // urlmon.dll exists there; the gap is the one of the other platforms.
-        }
+        // WPF NT hosts no ActiveX controls on any platform: WPF's Internet Explorer WebBrowser throws when created.
+        Assert.Throws<PlatformNotSupportedException>(() => new System.Windows.Controls.WebBrowser());
 
-        TypeInitializationException e = Assert.Throws<TypeInitializationException>(() =>
-            System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(System.Windows.Controls.WebBrowser).TypeHandle));
-        Assert.IsType<DllNotFoundException>(e.InnerException);
-
-        // The surface host survives it: the document does not open, and says why.
-        InvalidOperationException open = await Assert.ThrowsAsync<InvalidOperationException>(() => RenderAsync("WebBrowser", """<WebBrowser Width="120" Height="80"/>"""));
-        Assert.Contains("TypeInitializationException", open.Message, StringComparison.Ordinal);
+        // The document still opens: the element is reported as not loaded, and says why.
+        (JsonElement document, _) = await RenderAsync("WebBrowser", """<WebBrowser Width="120" Height="80"/>""");
+        JsonElement diagnostic = Assert.Single(document.GetProperty("diagnostics").EnumerateArray());
+        Assert.Equal("element-load", diagnostic.GetProperty("code").GetString());
+        Assert.Equal("System.PlatformNotSupportedException", diagnostic.GetProperty("exception").GetProperty("type").GetString());
         (JsonElement opened, _) = await RenderAsync("AfterWebBrowser", "<Button Content=\"OK\"/>");
         Assert.Equal(0, opened.GetProperty("diagnostics").GetArrayLength());
 
