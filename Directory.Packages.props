@@ -2,9 +2,9 @@
   <ItemGroup>
     <!--
       Prebuilt WPF NT from lucapivato/wpf-nt (eng/WpfNt/pack-prebuilt.sh, workflow wpfnt-packages.yml).
-      Pin an exact version; updating it is a deliberate change.
+      Floats to the newest version, prereleases included.
     -->
-    <PackageVersion Include="WpfNt.Prebuilt" Version="0.1.0-ci.20261115.181913.8127a19" />
+    <PackageVersion Include="WpfNt.Prebuilt" Version="*-*" />
   </ItemGroup>
   <ItemGroup>
     <PackageVersion Include="K4os.Compression.LZ4" Version="1.3.8" />

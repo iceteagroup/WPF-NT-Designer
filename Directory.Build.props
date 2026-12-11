@@ -9,6 +9,7 @@
     <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
     <Deterministic>true</Deterministic>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
     <Company>Ice Tea Group LLC</Company>
     <Product>WPF NT Designer</Product>
     <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
