@@ -74,3 +74,17 @@ dotnet run --project src/WpfNT.Designer.Server -- --project samples/CustomContro
 
 The designer uses no P/Invoke, Win32, or stock System.Windows.Forms / PresentationFramework (enforced by
 tests/WpfNT.Designer.Architecture.Tests). The server binds to 127.0.0.1 only and requires a host-supplied token.
+
+## The NT family
+
+| Project | What it is | Website | Source |
+|---|---|---|---|
+| SystemDrawing-NT | System.Drawing, fully managed: the drawing engine under the other three | [system-drawing.org](https://system-drawing.org) | [iceteagrouplab/System.Drawing.Managed](https://github.com/iceteagrouplab/System.Drawing.Managed) |
+| WinForms-NT | Windows Forms on every platform | [winforms-nt.org](https://winforms-nt.org) | [iceteagroup/WinForms-NT](https://github.com/iceteagroup/WinForms-NT) |
+| WPF-NT | WPF on every platform | [wpf-nt.org](https://wpf-nt.org) | [iceteagroup/WPF-NT](https://github.com/iceteagroup/WPF-NT) |
+| MAUI-NT | .NET MAUI on every platform, every control drawn | [maui-nt.org](https://maui-nt.org) | [lucapivato/MAUI-NT](https://github.com/lucapivato/MAUI-NT) |
+
+Tools: the visual designers [WinForms-NT-Designer](https://github.com/iceteagroup/WinForms-NT-Designer) and
+[WPF-NT-Designer](https://github.com/iceteagroup/WPF-NT-Designer), and the PDF viewers
+[WinForms-NT.PdfViewer](https://github.com/iceteagroup/WinForms-NT.PdfViewer) and
+[WPF-NT.PdfViewer](https://github.com/iceteagroup/WPF-NT.PdfViewer).
