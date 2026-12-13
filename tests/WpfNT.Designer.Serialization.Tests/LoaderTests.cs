@@ -871,6 +871,73 @@ public sealed class LoaderTests : IDisposable
         Assert.Equal(1, count);
     }
 
+    // A merged dictionary of the project (and one it merges in turn) maps the project's types without an assembly, as
+    // App.xaml does: they load in App.xaml's resources and in a document (the Northwind sample's Themes/Northwind.xaml).
+    [Fact]
+    public async Task MergedDictionariesOfTheProjectMapItsTypesWithoutAnAssembly()
+    {
+        string dir = Directory.CreateTempSubdirectory("design-local-").FullName;
+        Directory.CreateDirectory(Path.Combine(dir, "Themes"));
+        await File.WriteAllTextAsync(Path.Combine(dir, "Themes", "Inner.xaml"), """
+            <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                <t:LocalLabel x:Key="Inner" Text="Inner" xmlns:t="clr-namespace:WpfNT.Designer.Serialization.Tests"/>
+            </ResourceDictionary>
+            """);
+        await File.WriteAllTextAsync(Path.Combine(dir, "Themes", "Theme.xaml"), """
+            <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                                xmlns:t="clr-namespace:WpfNT.Designer.Serialization.Tests">
+                <ResourceDictionary.MergedDictionaries>
+                    <ResourceDictionary Source="Inner.xaml"/>
+                </ResourceDictionary.MergedDictionaries>
+                <t:LocalLabel x:Key="Outer" Text="Outer"/>
+                <Style x:Key="Page" TargetType="Border"><Setter Property="Tag" Value="{StaticResource Outer}"/></Style>
+            </ResourceDictionary>
+            """);
+        string app = Path.Combine(dir, "App.xaml");
+        await File.WriteAllTextAsync(app, """
+            <Application xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+                <Application.Resources>
+                    <ResourceDictionary>
+                        <ResourceDictionary.MergedDictionaries>
+                            <ResourceDictionary Source="Themes/Theme.xaml"/>
+                        </ResourceDictionary.MergedDictionaries>
+                    </ResourceDictionary>
+                </Application.Resources>
+            </Application>
+            """);
+        const string View = """
+            <Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+                <Border.Resources>
+                    <ResourceDictionary Source="Themes/Theme.xaml"/>
+                </Border.Resources>
+                <Border Style="{StaticResource Page}"/>
+            </Border>
+            """;
+        try
+        {
+            XamlLoader.SetLocalAssembly(typeof(LocalLabel).Assembly, dir);
+            (string? problem, string? outer, string? inner, string? tag, string[] diagnostics) = await ui.InvokeAsync(() =>
+            {
+                (ResourceDictionary? resources, LoadDiagnostic? p) = XamlLoader.LoadApplicationResources(app);
+                LoadResult r = XamlLoader.Load(XamlDocument.Parse(View), new Uri(Path.Combine(dir, "View.xaml")));
+                return (p?.Message, (resources?["Outer"] as LocalLabel)?.Text, (resources?["Inner"] as LocalLabel)?.Text,
+                    (((Border)((Border)r.Root).Child).Tag as LocalLabel)?.Text, r.Diagnostics.Select(d => d.Message).ToArray());
+            });
+            Assert.Null(problem);
+            Assert.Equal("Outer", outer);
+            Assert.Equal("Inner", inner);
+            Assert.Empty(diagnostics);
+            Assert.Equal("Outer", tag);
+        }
+        finally
+        {
+            XamlLoader.SetLocalAssembly(null, null);
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
     [Fact]
     public async Task ResourcesAndBindingsResolve()
     {

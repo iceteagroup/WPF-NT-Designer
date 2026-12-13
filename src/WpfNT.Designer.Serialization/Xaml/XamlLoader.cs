@@ -258,6 +258,10 @@ public static partial class XamlLoader
     {
         localAssembly = assembly;
         localFolder = projectFolder is null ? null : Path.TrimEndingDirectorySeparator(Path.GetFullPath(projectFolder)) + Path.DirectorySeparatorChar;
+        if (assembly is not null && localFolder is not null)
+        {
+            RegisterLocalXamlPrefix(localFolder); // merged dictionaries and other loose XAML of the project
+        }
     }
 
     /// <summary>The project's assembly when the file is the project's own (see <see cref="SetLocalAssembly"/>), else null.</summary>
@@ -449,7 +453,7 @@ public static partial class XamlLoader
 
             try
             {
-                using FileStream stream = File.OpenRead(file.LocalPath);
+                using Stream stream = OpenXaml(file.LocalPath);
                 System.Windows.Markup.XamlReader.Load(stream, new System.Windows.Markup.ParserContext { BaseUri = file });
             }
             catch (Exception e) when (e is XamlException or System.Windows.Markup.XamlParseException or InvalidOperationException or ArgumentException or NotSupportedException or FormatException or IOException)
@@ -768,7 +772,7 @@ public static partial class XamlLoader
             }
 
             var file = new Uri(baseUri, source);
-            using FileStream stream = File.OpenRead(file.LocalPath);
+            using Stream stream = OpenXaml(file.LocalPath);
             return System.Windows.Markup.XamlReader.Load(stream, new System.Windows.Markup.ParserContext { BaseUri = file });
         }
         catch (Exception e) when (e is not OutOfMemoryException)
