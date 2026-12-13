@@ -46,11 +46,13 @@ internal sealed class ProjectAssemblies : IDisposable
         }
 
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var fromHost = new List<string>();
         foreach (string source in manifest.CopyLocalPaths.Append(manifest.TargetPath))
         {
             string name = Path.GetFileNameWithoutExtension(source);
             if (hostAssemblies.Contains(name) && source != manifest.TargetPath)
             {
+                fromHost.Add(name);
                 continue; // WPF NT and other designer assemblies: use the host's copy.
             }
 
@@ -103,6 +105,21 @@ internal sealed class ProjectAssemblies : IDisposable
                 }
             }
         }
+
+        // The same for the references the host's copy stands for: a library that maps its controls into WPF's own
+        // namespace (WpfNt.Modern's XmlnsDefinition for SegmentedButton, Avatar) is found only when it is loaded.
+        foreach (string name in fromHost)
+        {
+            try
+            {
+                AssemblyLoadContext.Default.LoadFromAssemblyName(new AssemblyName(name));
+            }
+            catch (Exception e) when (e is FileNotFoundException or FileLoadException or BadImageFormatException)
+            {
+                // A platform or native file the host does not carry as an assembly: not needed by XAML.
+            }
+        }
+
         var loaded = new ProjectAssemblies(shadow, main) { DesignAssemblyPaths = design };
         foreach ((string key, string value) in map)
         {
