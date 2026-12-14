@@ -105,6 +105,30 @@ public abstract class ModelProperty
     public abstract object? ComputedValue { get; }
 
     /// <summary>
+    /// Gets the type of the property's values (the CLR property's type, or an attached property's <c>GetX</c> return
+    /// type), or null when the item's type has no such property. Since 1.1.
+    /// </summary>
+    public virtual Type? PropertyType
+    {
+        get
+        {
+            const System.Reflection.BindingFlags Instance = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance;
+            const System.Reflection.BindingFlags Static = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.FlattenHierarchy;
+            return Identifier.DeclaringType is { } owner
+                ? owner.GetMethods(Static).FirstOrDefault(m => m.Name == "Get" + Identifier.Name && m.GetParameters().Length == 1)?.ReturnType
+                : Parent.ItemType.GetProperties(Instance).FirstOrDefault(p => p.Name == Identifier.Name && p.GetIndexParameters().Length == 0)?.PropertyType;
+        }
+    }
+
+    /// <summary>
+    /// Gets the value set in the source, or null when the property is not set: for an object written as a property
+    /// element, its <see cref="ModelItem"/> (null for a collection property's items, however many); for attribute text,
+    /// or the content property written as the element's text, the text converted to <see cref="PropertyType"/> (the
+    /// text itself for a string, a markup extension, or text that does not convert). Since 1.1.
+    /// </summary>
+    public virtual object? Value => SourceText;
+
+    /// <summary>
     /// Sets the property in the source. Strings are written as they are; other values are converted with their
     /// type converter in the invariant culture. Null clears the property.
     /// </summary>

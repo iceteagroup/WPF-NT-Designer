@@ -127,6 +127,19 @@ public static partial class XamlEditor
         return TextContent(document, element) is not null;
     }
 
+    /// <summary>
+    /// An element's text content (<see cref="HasTextContent"/>) with its entities decoded and the whitespace around it
+    /// trimmed, or null when its content is not text.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <param name="element">The element.</param>
+    public static string? TextContentOf(XamlDocument document, XamlElement element)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(element);
+        return TextContent(document, element) is { } span ? System.Net.WebUtility.HtmlDecode(document.Text.Substring(span.Start, span.Length)) : null;
+    }
+
     // The text content's span, from its first to its last character that is not whitespace, or null.
     private static TextSpan? TextContent(XamlDocument document, XamlElement element)
     {

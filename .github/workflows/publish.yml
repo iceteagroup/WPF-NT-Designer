@@ -1,0 +1,101 @@
+# Copyright (c) Ice Tea Group LLC.
+# Licensed under the MIT license.
+#
+# Publish: packs the designer's extensibility API, the NuGet package WPF-NT.Designer.Extensibility
+# (docs/EXTENSIBILITY.md), and pushes it to nuget.org with trusted publishing: no API key, the NuGet/login action
+# trades the run's OIDC token for a short-lived key. nuget.org's trusted publishing policy for this repository names
+# this workflow file (publish.yml) and the environment "nuget"; the repository variable NUGET_USER is the nuget.org
+# account that owns the policy. The WinForms NT and MAUI NT designers publish their packages
+# (WinForms-NT.Designer.Extensibility, MAUI-NT.Designer.Extensibility) with a publish.yml of the same shape.
+#
+# Runs only by hand (Actions > Publish > Run workflow); nothing starts it on a push. "Pack only" builds and uploads the
+# package as an artifact without pushing it.
+name: Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      version-suffix:
+        description: Prerelease suffix (e.g. preview.1 for 1.1.0-preview.1); empty for the release version
+        required: false
+        default: ''
+      pack-only:
+        description: Pack only (upload the package as an artifact, push nothing)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+jobs:
+  pack:
+    name: Pack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # WPF NT from the prebuilt committed in eng/wpfnt-prebuilt (as CI): restore needs no GitHub Packages.
+      - name: WPF NT prebuilt (eng/wpfnt-prebuilt)
+        run: |
+          mkdir -p "$RUNNER_TEMP/wpfnt"
+          tar xzf eng/wpfnt-prebuilt/wpfnt-prebuilt.tgz -C "$RUNNER_TEMP/wpfnt"
+          echo "WPFNT_PREBUILT=$RUNNER_TEMP/wpfnt/prebuilt" >> "$GITHUB_ENV"
+
+      - name: Pack WPF-NT.Designer.Extensibility
+        env:
+          VERSION_SUFFIX: ${{ inputs.version-suffix }}
+        run: |
+          dotnet pack src/WpfNT.Designer.Extensibility/WpfNT.Designer.Extensibility.csproj -c Release -o "$RUNNER_TEMP/packages" \
+            ${VERSION_SUFFIX:+"-p:VersionSuffix=$VERSION_SUFFIX"}
+          ls -l "$RUNNER_TEMP/packages"
+          ls "$RUNNER_TEMP/packages" | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: ${{ runner.temp }}/packages/*.nupkg
+          retention-days: 14
+
+  push:
+    name: Push to nuget.org
+    needs: pack
+    if: ${{ !inputs.pack-only }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: nuget
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: packages
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: nuget.org login (trusted publishing)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Push
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push "packages/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
