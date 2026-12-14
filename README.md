@@ -2,9 +2,14 @@
 
 **Downloads (Visual Studio, VS Code, Rider): [wpf-nt.org](https://wpf-nt.org)**
 
-Visual XAML designer for [WPF-NT](https://github.com/iceteagroup/WPF-NT): one .NET designer server, a web client (shared/), and hosts for Visual
-Studio 2026, VS Code and Rider (hosts/). The server owns the document and every decision; the client draws the
-surface and gives immediate visual feedback.
+The visual XAML designer for [WPF-NT](https://github.com/iceteagroup/WPF-NT), the WPF that runs on Windows, macOS,
+Linux, Android, iOS and in the browser. Open a window or page in **Visual Studio**, **VS Code** or **Rider** and
+design it on the surface; the designer edits the XAML itself, as small text edits. One .NET designer server owns the
+document and every decision, a web client (shared/) draws the surface, and a host per IDE (hosts/) embeds it.
+
+![The designer in VS Code: properties, outline, toolbox, data and resources beside the window](docs/images/vscode-designer.png)
+
+## What you get
 
 - **On the surface:** select, move, resize and snap elements, edit grid rows and columns on their rails, a marquee
   selection, zoom, and a split view beside the XAML.
@@ -12,9 +17,20 @@ surface and gives immediate visual feedback.
   controls too) and a resources panel.
 - **Edits are minimal text edits** on the original XAML spans; user XAML is never reformatted.
 - **Visual Basic and C# code-behind:** event handlers are created and found in either language.
-- **For control vendors:** designers in separate design assemblies on a public API (docs/EXTENSIBILITY.md,
-  samples/ThirdPartyControl).
+- **For control vendors:** designers in separate design assemblies on a public API, shipped as a NuGet package
+  ([below](#extending-the-designer-the-wpf-ntdesignerextensibility-package)).
 - **Copilot (MCP):** each designer server can serve MCP tools that read and edit the open designers.
+
+## Extending the designer: the WPF-NT.Designer.Extensibility package
+
+Control vendors give their controls metadata, adorners, context menus, initializers, smart tag actions and property
+editors with the NuGet package `WPF-NT.Designer.Extensibility`, built from
+[src/WpfNT.Designer.Extensibility](src/WpfNT.Designer.Extensibility). The designers go in a separate design assembly (`<Name>.Design.dll`) that
+applications never ship.
+
+- The package's own page: [src/WpfNT.Designer.Extensibility/README.md](src/WpfNT.Designer.Extensibility/README.md).
+- The guide: [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md); a complete vendor sample: [samples/ThirdPartyControl](samples/ThirdPartyControl).
+- The package goes to nuget.org with the Publish workflow (`.github/workflows/publish.yml`, run by hand).
 
 ## Build and test
 

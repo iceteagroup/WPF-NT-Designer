@@ -22,6 +22,8 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageTags>wpf-nt;designer;xaml;extensibility</PackageTags>
     <RepositoryUrl>https://github.com/iceteagroup/WPF-NT-Designer</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/iceteagroup/WPF-NT-Designer</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <Version>1.1.0</Version>
     <!-- A prerelease is packed with VersionSuffix (dotnet pack -p:VersionSuffix=preview.1): 1.1.0-preview.1. -->
     <Version Condition="'$(VersionSuffix)' != ''">$(Version)-$(VersionSuffix)</Version>
@@ -44,5 +46,9 @@
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
     <AdditionalFiles Include="PublicAPI.Shipped.txt" />
     <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The package page on nuget.org. -->
+    <None Include="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>
