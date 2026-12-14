@@ -1,0 +1,80 @@
+# Copyright (c) Ice Tea Group LLC.
+# Licensed under the MIT license.
+#
+# Release: attaches the IDE extensions a CI run built (ci.yml) to a GitHub Release v<version>, under fixed names, so
+# https://github.com/<this repository>/releases/latest/download/<name> always serves the newest:
+#   wpf-nt-designer-visualstudio.vsix   Visual Studio
+#   wpf-nt-designer-vscode.vsix         VS Code
+#   wpf-nt-designer-rider.zip           Rider
+# Manual runs only (Actions > Release > Run workflow): run CI first, then this with its run id (empty: the newest
+# successful CI run on main). The release is made the latest, also for a -preview version, so the links above find it.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version (the release and tag v<version>, e.g. 0.1.0-preview.1)
+        required: true
+      ci-run:
+        description: CI run id whose extensions to release (empty for the newest successful CI run on main)
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: GitHub Release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: The CI run
+        id: run
+        env:
+          RUN: ${{ inputs.ci-run }}
+        run: |
+          if [ -z "$RUN" ]; then
+            RUN="$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')"
+          fi
+          if [ -z "$RUN" ]; then echo "::error::No successful CI run on main: run CI first."; exit 1; fi
+          echo "id=$RUN" >> "$GITHUB_OUTPUT"
+          echo "sha=$(gh run view "$RUN" -R "$GITHUB_REPOSITORY" --json headSha -q .headSha)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ github.token }}
+          path: artifacts
+
+      - name: The release's files
+        run: |
+          mkdir release
+          cp artifacts/wpfnt-designer-visualstudio/*.vsix release/wpf-nt-designer-visualstudio.vsix
+          cp artifacts/wpfnt-designer-vscode/*.vsix release/wpf-nt-designer-vscode.vsix
+          cp artifacts/wpfnt-designer-rider/*.zip release/wpf-nt-designer-rider.zip
+          ls -l release
+
+      - name: Create the release
+        env:
+          VERSION: ${{ inputs.version }}
+          RUN: ${{ steps.run.outputs.id }}
+          SHA: ${{ steps.run.outputs.sha }}
+        run: |
+          VERSION="${VERSION#v}"
+          notes="Built by CI run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN from $SHA.
+
+          - \`wpf-nt-designer-visualstudio.vsix\`: Visual Studio (double-click, or VSIXInstaller)
+          - \`wpf-nt-designer-vscode.vsix\`: VS Code (Extensions > ... > Install from VSIX)
+          - \`wpf-nt-designer-rider.zip\`: Rider (Settings > Plugins > Install Plugin from Disk)"
+          gh release create "v$VERSION" release/* -R "$GITHUB_REPOSITORY" --target "$SHA" --latest \
+            --title "WPF NT Designer $VERSION" --notes "$notes"
+
