@@ -52,7 +52,7 @@ cd hosts/vscode && npm ci && npm run typecheck && npm run pretest
 WPFNT_DESIGNER_SERVER=$PWD/../../src/WpfNT.Designer.Server/bin/Release/net10.0/WpfNT.Designer.Server.dll xvfb-run -a npm test
 ```
 
-Package (`.vsix` with the server bundled; needs the .NET 10 runtime on the user's machine):
+Package (`.vsix` with the server bundled; needs the .NET runtime on the user's machine):
 
 ```bash
 eng/publish-server.sh /tmp/designer-server                       # from the repository root
@@ -77,7 +77,7 @@ bearer header. Copilot can then read and edit the open designers through the des
 The extension is a workspace extension (`extensionKind: workspace`): over Remote SSH and WSL it runs on the remote
 side with the server, and only the webviews run locally. Check after changes to `src/webview.ts` or `src/server.ts`:
 
-1. Build as above on the remote machine (Linux over SSH, or inside the WSL distribution), with the .NET 10 SDK.
+1. Build as above on the remote machine (Linux over SSH, or inside the WSL distribution), with the .NET SDK.
 2. Connect VS Code to it (Remote-SSH: Connect to Host…, or WSL: Connect to WSL) and open the repository folder.
 3. Open `hosts/vscode` in that remote window and press F5 ("Run Extension", `.vscode/launch.json`): the development
    extension runs on the remote side. Set `wpfntDesigner.serverPath` in the **Remote** settings of the extension
@@ -91,5 +91,5 @@ side with the server, and only the webviews run locally. Check after changes to 
 Known: the webview connects to `asExternalUri`'s forwarded address; if a corporate proxy blocks local forwarded
 ports, the designer shows "Could not connect to the designer server".
 
-A run needs: a WSL distribution (or any SSH host) with the .NET 10 SDK and the prebuilt WPF NT, `sshd` on it for
+A run needs: a WSL distribution (or any SSH host) with the .NET SDK and the prebuilt WPF NT, `sshd` on it for
 Remote SSH, VS Code with the Remote-SSH and WSL extensions, then the steps above.

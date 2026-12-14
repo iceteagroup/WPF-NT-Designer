@@ -1,8 +1,15 @@
-# wpf-nt-designer
+# WPF-NT Designer
 
-Visual XAML designer for **wpf-nt**: one .NET designer server, a web client (shared/), and hosts for Visual
-Studio 2026, VS Code and Rider (hosts/). The server owns the document and every decision; the client draws the
-surface and gives immediate visual feedback.
+**Downloads (Visual Studio, VS Code, Rider): [wpf-nt.org](https://wpf-nt.org)**
+
+The visual XAML designer for [WPF-NT](https://github.com/iceteagroup/WPF-NT), the WPF that runs on Windows, macOS,
+Linux, Android, iOS and in the browser. Open a window or page in **Visual Studio**, **VS Code** or **Rider** and
+design it on the surface; the designer edits the XAML itself, as small text edits. One .NET designer server owns the
+document and every decision, a web client (shared/) draws the surface, and a host per IDE (hosts/) embeds it.
+
+![The designer in VS Code: properties, outline, toolbox, data and resources beside the window](docs/images/vscode-designer.png)
+
+## What you get
 
 - **On the surface:** select, move, resize and snap elements, edit grid rows and columns on their rails, a marquee
   selection, zoom, and a split view beside the XAML.
@@ -10,13 +17,24 @@ surface and gives immediate visual feedback.
   controls too) and a resources panel.
 - **Edits are minimal text edits** on the original XAML spans; user XAML is never reformatted.
 - **Visual Basic and C# code-behind:** event handlers are created and found in either language.
-- **For control vendors:** designers in separate design assemblies on a public API (docs/EXTENSIBILITY.md,
-  samples/ThirdPartyControl).
+- **For control vendors:** designers in separate design assemblies on a public API, shipped as a NuGet package
+  ([below](#extending-the-designer-the-wpf-ntdesignerextensibility-package)).
 - **Copilot (MCP):** each designer server can serve MCP tools that read and edit the open designers.
+
+## Extending the designer: the WPF-NT.Designer.Extensibility package
+
+Control vendors give their controls metadata, adorners, context menus, initializers, smart tag actions and property
+editors with the NuGet package `WPF-NT.Designer.Extensibility`, built from
+[src/WpfNT.Designer.Extensibility](src/WpfNT.Designer.Extensibility). The designers go in a separate design assembly (`<Name>.Design.dll`) that
+applications never ship.
+
+- The package's own page: [src/WpfNT.Designer.Extensibility/README.md](src/WpfNT.Designer.Extensibility/README.md).
+- The guide: [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md); a complete vendor sample: [samples/ThirdPartyControl](samples/ThirdPartyControl).
+- The package goes to nuget.org with the Publish workflow (`.github/workflows/publish.yml`, run by hand).
 
 ## Build and test
 
-Requires the .NET 10 SDK (global.json). WPF NT comes from the WpfNt.Prebuilt package on GitHub Packages, or from a
+Requires the .NET SDK (global.json). WPF NT comes from the WpfNt.Prebuilt package on GitHub Packages, or from a
 local prebuilt folder. The prebuilt committed in eng/wpfnt-prebuilt/wpfnt-prebuilt.tgz works without credentials:
 
 ```bash
@@ -43,10 +61,10 @@ cd hosts/vscode && npm ci && npm run typecheck && npm run pretest
 WPFNT_DESIGNER_SERVER=$PWD/../../src/WpfNT.Designer.Server/bin/Release/net10.0/WpfNT.Designer.Server.dll xvfb-run -a npm test
 ```
 
-Rider plugin (hosts/rider, needs a Java 25 JDK for the Gradle toolchain): cd hosts/rider &amp;&amp; ./gradlew test buildPlugin.
+Rider plugin (hosts/rider, needs a Java 25 JDK for the Gradle toolchain): `cd hosts/rider && ./gradlew test buildPlugin`.
 
 Visual Studio extension (hosts/visualstudio): the C# compiles anywhere, the VSIX only on Windows (msbuild):
-dotnet build hosts/visualstudio/WpfNT.Designer.VisualStudio -c Release.
+`dotnet build hosts/visualstudio/WpfNT.Designer.VisualStudio -c Release`.
 
 Packages with the server bundled:
 
@@ -82,9 +100,23 @@ tests/WpfNT.Designer.Architecture.Tests). The server binds to 127.0.0.1 only and
 | SystemDrawing-NT | System.Drawing, fully managed: the drawing engine under the other three | [system-drawing.org](https://system-drawing.org) | [iceteagrouplab/System.Drawing.Managed](https://github.com/iceteagrouplab/System.Drawing.Managed) |
 | WinForms-NT | Windows Forms on every platform | [winforms-nt.org](https://winforms-nt.org) | [iceteagroup/WinForms-NT](https://github.com/iceteagroup/WinForms-NT) |
 | WPF-NT | WPF on every platform | [wpf-nt.org](https://wpf-nt.org) | [iceteagroup/WPF-NT](https://github.com/iceteagroup/WPF-NT) |
-| MAUI-NT | .NET MAUI on every platform, every control drawn | [maui-nt.org](https://maui-nt.org) | [lucapivato/MAUI-NT](https://github.com/lucapivato/MAUI-NT) |
+| MAUI-NT | .NET MAUI on every platform, every control drawn | [maui-nt.org](https://maui-nt.org) | [iceteagroup/MAUI-NT](https://github.com/iceteagroup/MAUI-NT) |
 
-Tools: the visual designers [WinForms-NT-Designer](https://github.com/iceteagroup/WinForms-NT-Designer) and
-[WPF-NT-Designer](https://github.com/iceteagroup/WPF-NT-Designer), and the PDF viewers
-[WinForms-NT.PdfViewer](https://github.com/iceteagroup/WinForms-NT.PdfViewer) and
-[WPF-NT.PdfViewer](https://github.com/iceteagroup/WPF-NT.PdfViewer).
+Tools for each framework:
+
+| | WinForms-NT | WPF-NT | MAUI-NT |
+|---|---|---|---|
+| Visual designer | [WinForms-NT-Designer](https://github.com/iceteagroup/WinForms-NT-Designer) | **WPF-NT-Designer** (this repository) | [MAUI-NT-Designer](https://github.com/iceteagroup/MAUI-NT-Designer) |
+| PDF viewer | [WinForms-NT.PdfViewer](https://github.com/iceteagroup/WinForms-NT.PdfViewer) | [WPF-NT.PdfViewer](https://github.com/iceteagroup/WPF-NT.PdfViewer) | [MAUI-NT.PdfViewer](https://github.com/iceteagroup/MAUI-NT.PdfViewer) |
+
+Benchmarks of the drawing engine: [SDM-Benchmarks](https://github.com/iceteagroup/SDM-Benchmarks).
+
+## Authors
+
+Created by **Gianluca Pivato** ([Ice Tea Group](https://iceteagroup.com)), developed together with **Claude**
+(Anthropic's AI model). See [AUTHORS.md](AUTHORS.md).
+
+## License
+
+MIT, Copyright (c) Ice Tea Group LLC: see [LICENSE](LICENSE). Third-party code and assets: see
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

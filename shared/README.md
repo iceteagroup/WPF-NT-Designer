@@ -1,6 +1,6 @@
 # shared
 
-The web client and TypeScript protocol of wpf-nt-designer. `lucapivato/winforms-nt-designer` has its own `shared/`,
+The web client and TypeScript protocol of wpf-nt-designer. `iceteagroup/WinForms-NT-Designer` has its own `shared/`,
 written separately with another protocol: never copy one over the other. One npm package:
 
 - `protocol-ts/`: TypeScript protocol types **generated** from the `*.Designer.Protocol` project
