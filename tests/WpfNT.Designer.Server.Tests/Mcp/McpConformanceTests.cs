@@ -104,4 +104,25 @@ public sealed class McpConformanceTests : IAsyncLifetime
         Assert.Contains("does not exist", await mcp.Error(Prefix + "open_document", new { path = Path.Combine(mcp.Dir, "Missing.xaml") }), StringComparison.Ordinal);
         await mcp.Call(Prefix + "set_preview", new { });
     }
+
+    /// <summary>
+    /// The tools the Rider plugin's MCP bridge lists before the designer server has run once on the machine (its
+    /// resource mcp/tools.json) are the server's own: MCP_UPDATE_SNAPSHOT=1 writes them again.
+    /// </summary>
+    [Fact]
+    public async Task TheRiderBridgesBundledToolsAreTheServersTools()
+    {
+        IList<McpClientTool> tools = await mcp.Client.ListToolsAsync(cancellationToken: TestServer.Timeout());
+        System.Text.Json.Nodes.JsonArray list = [.. tools.OrderBy(t => t.Name, StringComparer.Ordinal).Select(t => System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(t.ProtocolTool, ModelContextProtocol.McpJsonUtilities.DefaultOptions)))];
+        string actual = new System.Text.Json.Nodes.JsonObject { ["tools"] = list }.ToJsonString(new JsonSerializerOptions { WriteIndented = true }).ReplaceLineEndings("\n") + "\n";
+        string path = Path.Combine(Golden.RepoRoot, "hosts", "rider", "src", "rider", "main", "resources", "mcp", "tools.json");
+        if (Environment.GetEnvironmentVariable("MCP_UPDATE_SNAPSHOT") == "1")
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, actual);
+        }
+
+        Assert.True(File.Exists(path), $"{path} is missing: run the test with MCP_UPDATE_SNAPSHOT=1.");
+        Assert.True(actual == File.ReadAllText(path).ReplaceLineEndings("\n"), "The Rider bridge's bundled tools differ from the server's: run the test with MCP_UPDATE_SNAPSHOT=1.");
+    }
 }

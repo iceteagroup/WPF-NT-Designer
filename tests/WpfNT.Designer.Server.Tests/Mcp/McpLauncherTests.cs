@@ -148,10 +148,12 @@ public sealed class McpLauncherTests : IAsyncLifetime
         try
         {
             Directory.CreateDirectory(Path.Combine(home, ".cursor"));
+            Directory.CreateDirectory(Path.Combine(home, ".junie"));
             File.WriteAllText(Path.Combine(home, ".claude.json"), "{}");
             List<string> report = AgentConfigs.Apply(AgentConfigs.Known(home, null), new LauncherCommand("dotnet", ["l.dll"]), remove: false);
-            Assert.Equal(2, report.Count);
+            Assert.Equal(3, report.Count);
             Assert.True(File.Exists(Path.Combine(home, ".cursor", "mcp.json")));
+            Assert.Contains("mcpServers", File.ReadAllText(Path.Combine(home, ".junie", "mcp", "mcp.json")), StringComparison.Ordinal);
             Assert.Contains("wpf-nt-designer", File.ReadAllText(Path.Combine(home, ".claude.json")), StringComparison.Ordinal);
             Assert.False(Directory.Exists(Path.Combine(home, ".codex")));
         }

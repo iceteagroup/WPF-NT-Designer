@@ -30,6 +30,7 @@ internal static class AgentConfigs
         new("Visual Studio", Path.Combine(home, ".mcp.json"), OperatingSystem.IsWindows() && localAppData is not null && Directory.Exists(Path.Combine(localAppData, "Microsoft", "VisualStudio")), Format.VisualStudio),
         new("Cursor", Path.Combine(home, ".cursor", "mcp.json"), Directory.Exists(Path.Combine(home, ".cursor")), Format.McpServers),
         new("Gemini CLI", Path.Combine(home, ".gemini", "settings.json"), Directory.Exists(Path.Combine(home, ".gemini")), Format.McpServers),
+        new("Junie", Path.Combine(home, ".junie", "mcp", "mcp.json"), Directory.Exists(Path.Combine(home, ".junie")), Format.McpServers),
         new("Codex", Path.Combine(home, ".codex", "config.toml"), Directory.Exists(Path.Combine(home, ".codex")), Format.CodexToml),
     ];
 

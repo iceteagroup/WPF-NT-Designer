@@ -4,6 +4,9 @@
   <vendor>Ice Tea Group</vendor>
   <depends>com.intellij.modules.rider</depends>
   <depends>com.intellij.modules.jcef</depends>
+  <!-- The designer's MCP tools in the IDE's own MCP server (the MCP Server plugin): AI Assistant, Junie and the agents
+       connected to the IDE get them with nothing to configure (DesignerMcpTools). Optional: the plugin loads without it. -->
+  <depends optional="true" config-file="wpfnt-mcp.xml">com.intellij.mcpServer</depends>
 
   <description>
 <![CDATA[

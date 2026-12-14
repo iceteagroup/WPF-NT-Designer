@@ -61,3 +61,16 @@ Waits for Phase 13 (plan): `./gradlew runIde` starts Rider with the plugin; open
 open a `.xaml` file and switch to the Designer tab. Check: the surface renders; selection, drags and the tool windows
 stay in sync; an edit in the designer appears in the text tab and Ctrl+Z undoes it; Ctrl+S saves; switching Rider's
 theme switches the designer's chrome.
+
+## The designer's tools in Rider's own MCP server
+
+With the MCP endpoint on, the designer's MCP tools (`wpf_*`) are also tools of the IDE's own MCP server (the MCP
+Server plugin, an optional dependency: `wpfnt-mcp.xml`): AI Assistant, Junie and the agents connected to the IDE's
+MCP server get them with nothing to configure. A call goes to the designer server the user works in (the one of the
+call's project, else the one used last), found by its discovery file in `~/.nt-designer/wpf`; a rendered image comes
+back as the path of a PNG file, since the IDE's MCP server passes text only. Before a designer has run with MCP on, the
+tools listed are the plugin's `mcp/tools.json` (kept equal to the server's list by `McpConformanceTests`). The
+plugin does not build against the MCP server plugin: `src/rider/mcpApi` declares the two interfaces it implements,
+and the IDE's objects are made by reflection (`McpServerApi`), because their constructors differ between 2025.2 and
+2026.x. `McpServerApiTest` checks both forms against the real jars when `MCPSERVER_JARS_2025` /
+`MCPSERVER_JARS_2026` name them, and is skipped otherwise.

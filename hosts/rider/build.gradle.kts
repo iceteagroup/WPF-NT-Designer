@@ -39,6 +39,16 @@ sourceSets {
     }
 }
 
+// The IDE's MCP server API as the bridge implements it, declared in src/rider/mcpApi with the same binary signatures:
+// compiled against, never packaged (DesignerMcpTools runs only where the IDE's MCP server plugin is).
+val mcpApi: SourceSet = sourceSets.create("mcpApi") {
+    kotlin.srcDir("src/rider/mcpApi/kotlin")
+    compileClasspath += configurations.compileClasspath.get()
+}
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin") {
+    libraries.from(mcpApi.output)
+}
+
 dependencies {
     intellijPlatform {
         rider(ProductVersion) {

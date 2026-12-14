@@ -1,0 +1,847 @@
+{
+  "tools": [
+    {
+      "name": "wpf_add_component",
+      "title": "Add a control",
+      "description": "Adds a control to a container, as one undo step. The placement names the slot in the parent\u0027s panel, never pixels: a Grid cell {\u0022row\u0022:1,\u0022column\u0022:0,\u0022rowSpan\u0022:1,\u0022columnSpan\u0022:2}, Canvas coordinates {\u0022left\u0022:20,\u0022top\u0022:40}, a DockPanel side {\u0022dock\u0022:\u0022Top\u0022} or a child position {\u0022index\u0022:0}; width and height are optional. Returns the new element\u0027s id.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "description": "The toolbox id (wpf:Button) or the control\u0027s name (Button).",
+            "type": "string"
+          },
+          "parent": {
+            "description": "The container (optional; the root when omitted): The element: its x:Name, or its outline id such as e3 (e0 is the root).",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "placement": {
+            "description": "Where it goes in the parent\u0027s panel (optional).",
+            "default": null
+          },
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "annotations": {
+        "title": "Add a control",
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "wpf_apply",
+      "title": "Apply edits in one step",
+      "description": "Applies a list of operations to a document as ONE undo step, in order, all or nothing: the main way to build or change a layout. Each operation is an object with \u0022op\u0022: add {type, parent?, placement?, ref?, values?} (placement as in wpf_add_component; values are set on the new element), set {element, values} (null resets a property), move {element, to} (as wpf_move), resize {element, size}, delete {elements}, set_event {element, event, handler?}, command {command, elements?} (layout commands and designer actions; not undo or redo), set_binding {element, property, path, mode?, updateSourceTrigger?, converter?, stringFormat?, fallbackValue?, elementName?} (the path is checked against the design-time data context, or elementName\u0027s type; converter is a resource key in scope), set_data_context {element?, type} (the design-time data context, a type of the built project; the root when no element), create_resource {element, kind, key?, applyToAll?, property?, file?, templateProperty?} (kind styleCopy, styleEmpty, templateCopy, templateEmpty, or convert to move a property\u0027s value into a resource; the element uses it), apply_resource {element, key} (a keyed resource in scope, set on the property its type fits). An add with \u0022ref\u0022: \u0022ok\u0022 lets later operations name the new element \u0022$ok\u0022 (in element, elements, parent and to.parent); the ref becomes its x:Name unless values give one. When one operation is refused nothing is changed, and the error names it. Returns each operation\u0027s result and the problems wpf_check finds afterwards.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "operations": {
+            "description": "The operations, in order, e.g. [{\u0022op\u0022:\u0022add\u0022,\u0022type\u0022:\u0022StackPanel\u0022,\u0022ref\u0022:\u0022buttons\u0022}, {\u0022op\u0022:\u0022add\u0022,\u0022type\u0022:\u0022Button\u0022,\u0022parent\u0022:\u0022$buttons\u0022,\u0022values\u0022:{\u0022x:Name\u0022:\u0022ok\u0022,\u0022Content\u0022:\u0022OK\u0022}}].",
+            "type": "array",
+            "items": {}
+          },
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "operations"
+        ]
+      },
+      "annotations": {
+        "title": "Apply edits in one step",
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "wpf_check",
+      "title": "Check the document",
+      "description": "What is wrong with a document, as the designer sees it: load errors, unknown types or properties, broken bindings and resources, designer failures, and a layout lint (elements of zero size, outside or clipped by their parent, siblings drawn over each other, duplicate tab indexes). Each problem has a severity, a code, a message and the element when known. wpf_apply and wpf_write_source return the same list.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "Check the document",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "wpf_delete",
+      "title": "Delete elements",
+      "description": "Deletes elements (with their children), as one undo step.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "elements": {
+            "description": "The elements: x:Names or outline ids.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "elements"
+        ]
+      },
+      "annotations": {
+        "title": "Delete elements",
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "wpf_get_context",
+      "title": "What the user is working on",
+      "description": "What the user is working on now: the active document (the one the tools act on without a document), when the user last worked in it (activeAt), and the selected elements with their id, x:Name, type and bounds. Call it first when the user says this, these, here or the selected element.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "title": "What the user is working on",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "wpf_get_data_context",
+      "title": "Get the data context",
+      "description": "The design-time data context an element sees (its type and where it comes from) and the members at a path of it, to write bindings whose path exists. With types=true it lists the project\u0027s types that can be a data context instead (set one with the apply operation set_data_context).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "description": "The element (optional; the root when omitted): The element: its x:Name, or its outline id such as e3 (e0 is the root).",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "path": {
+            "description": "A path from the context, such as Customer.Address (optional; the context\u0027s own members when omitted).",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "types": {
+            "description": "List the project\u0027s data context types instead (optional).",
+            "type": "boolean",
+            "default": false
+          },
+          "filter": {
+            "description": "With types: only types whose name contains this text (optional).",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "Get the data context",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "wpf_get_outline",
+      "title": "Get the element tree",
+      "description": "The element tree of a document: id, x:Name, type, parent, bounds in design units, the slot in the parent\u0027s panel (Grid row and column, Canvas left and top, DockPanel dock, child index) and key layout properties.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "Get the element tree",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "wpf_get_properties",
+      "title": "Get properties",
+      "description": "The properties of an element as the property grid shows them, attached ones included (Grid.Row): name, category, type, value, where the value comes from, whether it can be data bound, and the allowed values of enumerations.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "description": "The element: its x:Name, or its outline id such as e3 (e0 is the root).",
+            "type": "string"
+          },
+          "filter": {
+            "description": "Only properties whose name or category contains this text (optional).",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "changedOnly": {
+            "description": "Only properties set on the element (written in the XAML).",
+            "type": "boolean",
+            "default": false
+          },
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "element"
+        ]
+      },
+      "annotations": {
+        "title": "Get properties",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "wpf_get_source",
+      "title": "Get the XAML",
+      "description": "The document\u0027s XAML as the designer holds it, unsaved edits included. Read it to check a result; change it only through the designer tools.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "Get the XAML",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "wpf_invoke_command",
+      "title": "Run a designer command",
+      "description": "Runs a designer command, one undo step: undo, redo, a layout command (z-order, align, same size, reset layout, ungroup) or one of an element\u0027s designer actions (the smart tag, for example a Grid\u0027s \u0022Add row\u0022). wpf_list_commands lists them.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "description": "undo, redo, a layout command (align:left or Align Lefts, order:front, size:both...) or a designer action\u0027s name; wpf_list_commands lists them.",
+            "type": "string"
+          },
+          "elements": {
+            "description": "The elements it acts on, the first one the reference (align, size) or the one whose action runs; empty for the user\u0027s selection.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "default": null
+          },
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "command"
+        ]
+      },
+      "annotations": {
+        "title": "Run a designer command",
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "wpf_list_commands",
+      "title": "List designer commands",
+      "description": "The commands wpf_invoke_command runs: undo, redo, the layout commands (z-order, align, same size, reset layout, ungroup) and the designer actions of an element (its smart tag, for example a Grid\u0027s \u0022Add row\u0022).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "description": "The element whose designer actions to list (optional; the primary selection\u0027s when omitted): The element: its x:Name, or its outline id such as e3 (e0 is the root).",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "List designer commands",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "wpf_list_documents",
+      "title": "List open documents",
+      "description": "Lists the documents open in a designer (only these can be read and edited): id, path, root type, whether they can be edited and have unsaved changes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "title": "List open documents",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "wpf_list_events",
+      "title": "List events",
+      "description": "The events of an element and the handler wired to each (documents with an x:Class code-behind).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "description": "The element: its x:Name, or its outline id such as e3 (e0 is the root).",
+            "type": "string"
+          },
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "element"
+        ]
+      },
+      "annotations": {
+        "title": "List events",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "wpf_list_resources",
+      "title": "List resources",
+      "description": "The keyed resources an element can use ({StaticResource key}, apply_resource, a binding\u0027s converter), nearest scope first: key, type, whether it is a converter and where it is defined. With property, only those that fit the property\u0027s type.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "description": "The element (optional; the root when omitted): The element: its x:Name, or its outline id such as e3 (e0 is the root).",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "property": {
+            "description": "A property of the element: only resources that fit its type (optional).",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "includeSystem": {
+            "description": "Include the system resources (SystemColors and the like; optional).",
+            "type": "boolean",
+            "default": false
+          },
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "List resources",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "wpf_list_toolbox",
+      "title": "List the toolbox",
+      "description": "The controls that can be added: id, name, category, type and description; with a document, its project\u0027s own controls too.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "filter": {
+            "description": "Only items whose name or type contains this text (optional).",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "document": {
+            "description": "A document id, to include its project\u0027s controls; omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "List the toolbox",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "wpf_move",
+      "title": "Move an element",
+      "description": "Moves an element, as one undo step, the way its panel places it: another Grid cell {\u0022row\u0022:2,\u0022column\u0022:1}, Canvas coordinates {\u0022left\u0022:10,\u0022top\u0022:10}, a DockPanel side {\u0022dock\u0022:\u0022Bottom\u0022}, another child position {\u0022index\u0022:0} or another container {\u0022parent\u0022:\u0022panel\u0022,\u0022index\u0022:0, \u2026}. WinForms concepts (location, anchor, Dock=Fill) are refused with the WPF equivalent.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "description": "The element: its x:Name, or its outline id such as e3 (e0 is the root).",
+            "type": "string"
+          },
+          "to": {
+            "description": "The new slot."
+          },
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "element",
+          "to"
+        ]
+      },
+      "annotations": {
+        "title": "Move an element",
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "wpf_open_document",
+      "title": "Open a XAML file in the designer",
+      "description": "Opens a .xaml file in the designer and makes it the active document, so the other tools act on it. With an IDE designer open it opens in the IDE (the user sees it); otherwise the designer server opens it on its own (headless: the tools see and change it, render shows it, save writes it). An open document is just made active. Returns its document id.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "description": "The full path of the .xaml file.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "annotations": {
+        "title": "Open a XAML file in the designer",
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "wpf_render",
+      "title": "Render the document",
+      "description": "Renders the document as the designer shows it and returns a PNG image.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "zoom": {
+            "description": "Zoom, 0.25 to 4 (default 1).",
+            "type": [
+              "number",
+              "null"
+            ],
+            "default": null
+          },
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "Render the document",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "wpf_resize",
+      "title": "Resize an element",
+      "description": "Sets an element\u0027s Width and/or Height in design units (\u0022Auto\u0022 lets the layout size it), as one undo step.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "description": "The element: its x:Name, or its outline id such as e3 (e0 is the root).",
+            "type": "string"
+          },
+          "size": {
+            "description": "{\u0022width\u0022: 120, \u0022height\u0022: 30}"
+          },
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "element",
+          "size"
+        ]
+      },
+      "annotations": {
+        "title": "Resize an element",
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "wpf_save",
+      "title": "Save the document",
+      "description": "Saves the document to disk. The other tools only change the open document; nothing reaches the file until this.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "Save the document",
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "wpf_set_event",
+      "title": "Wire an event",
+      "description": "Wires an event to a handler: writes the attribute and adds the handler stub to the x:Class code-behind (written to disk at once, like a code edit). Needs a document with an x:Class.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "description": "The element: its x:Name, or its outline id such as e3 (e0 is the root).",
+            "type": "string"
+          },
+          "event": {
+            "description": "The event name, for example Click.",
+            "type": "string"
+          },
+          "handler": {
+            "description": "The handler method name (optional; default name_Event).",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "element",
+          "event"
+        ]
+      },
+      "annotations": {
+        "title": "Wire an event",
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "wpf_set_preview",
+      "title": "Set the preview",
+      "description": "How a document is shown: its design size (d:DesignWidth and d:DesignHeight on the root, read only by the designer; one undo step), the artboard background (plain or checkerboard) and whether effects are drawn. With no arguments it only reads. Returns the settings and the choices.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "designWidth": {
+            "description": "The design width, in design units (optional).",
+            "type": [
+              "number",
+              "null"
+            ],
+            "default": null
+          },
+          "designHeight": {
+            "description": "The design height, in design units (optional).",
+            "type": [
+              "number",
+              "null"
+            ],
+            "default": null
+          },
+          "clearDesignSize": {
+            "description": "Remove the design size (optional).",
+            "type": "boolean",
+            "default": false
+          },
+          "background": {
+            "description": "The artboard background: plain or checkerboard (optional).",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "effects": {
+            "description": "Draw effects such as drop shadows and blurs (optional).",
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "default": null
+          },
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "Set the preview",
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "wpf_set_properties",
+      "title": "Set properties",
+      "description": "Sets properties of an element, all in one undo step. Values are XAML attribute text as the type converter reads it (invariant culture): \u0022OK\u0022, \u002212\u0022, \u002210,5,10,5\u0022, \u0022Red\u0022, \u0022{Binding Name}\u0022, \u0022{StaticResource Accent}\u0022; attached properties by owner, \u0022Grid.Row\u0022; null resets a property. A wrong name or value is refused and nothing is written.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "description": "The element: its x:Name, or its outline id such as e3 (e0 is the root).",
+            "type": "string"
+          },
+          "values": {
+            "description": "An object of property name to value text, for example {\u0022Content\u0022: \u0022OK\u0022, \u0022Margin\u0022: \u00228\u0022}."
+          },
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "element",
+          "values"
+        ]
+      },
+      "annotations": {
+        "title": "Set properties",
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "wpf_set_selection",
+      "title": "Select elements",
+      "description": "Selects elements in the user\u0027s designer (the first is the primary selection), to show the user what you mean or what you changed. Not an edit: nothing is written and nothing is added to undo.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "elements": {
+            "description": "The elements to select (x:Names or outline ids); empty to clear the selection.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "elements"
+        ]
+      },
+      "annotations": {
+        "title": "Select elements",
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "wpf_write_source",
+      "title": "Write the XAML",
+      "description": "Changes the document\u0027s XAML as text, as one undo step: edits replace text quoted exactly from the XAML now (each oldText found once), or text replaces the whole XAML read last with wpf_get_source. A change the user made since is rebased (or the write is refused when it overlaps). The designer loads the result at once and shows it; returns the problems wpf_check finds. Prefer it for markup (styles, templates, resources, a new layout); use wpf_apply or the element tools for edits of single elements.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "edits": {
+            "description": "Replacements: [{\u0022oldText\u0022: \u0022\u003CButton Content=\\\u0022OK\\\u0022/\u003E\u0022, \u0022newText\u0022: \u0022\u003CButton Content=\\\u0022Save\\\u0022/\u003E\u0022}], applied in order.",
+            "default": null
+          },
+          "text": {
+            "description": "The whole new XAML (instead of edits); read the XAML with wpf_get_source first.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "document": {
+            "description": "The document id (from wpf_list_documents); omit it for the document the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "Write the XAML",
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    }
+  ]
+}
