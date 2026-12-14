@@ -179,7 +179,28 @@ public sealed class ToolboxRenderTests : IAsyncLifetime
     public async Task WebBrowserIsAWpfNtGap()
     {
         // WPF NT hosts no ActiveX controls on any platform: WPF's Internet Explorer WebBrowser throws when created.
-        Assert.Throws<PlatformNotSupportedException>(() => new System.Windows.Controls.WebBrowser());
+        // On a thread of its own, STA on Windows: there WPF NT asks for an STA thread before it gets to the control
+        // (the test's own thread is MTA), and a control is made on a UI thread anyway.
+        Exception? thrown = null;
+        Thread thread = new(() =>
+        {
+            try
+            {
+                _ = new System.Windows.Controls.WebBrowser();
+            }
+            catch (Exception e)
+            {
+                thrown = e;
+            }
+        });
+        if (OperatingSystem.IsWindows())
+        {
+            thread.SetApartmentState(ApartmentState.STA);
+        }
+
+        thread.Start();
+        thread.Join();
+        Assert.IsType<PlatformNotSupportedException>(thrown);
 
         // The document still opens: the element is reported as not loaded, and says why.
         (JsonElement document, _) = await RenderAsync("WebBrowser", """<WebBrowser Width="120" Height="80"/>""");
