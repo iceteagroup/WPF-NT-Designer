@@ -1,6 +1,8 @@
-# wpf-nt-designer
+# WPF-NT Designer
 
-Visual XAML designer for **wpf-nt**: one .NET designer server, a web client (shared/), and hosts for Visual
+**Downloads (Visual Studio, VS Code, Rider): [wpf-nt.org](https://wpf-nt.org)**
+
+Visual XAML designer for [WPF-NT](https://github.com/iceteagroup/WPF-NT): one .NET designer server, a web client (shared/), and hosts for Visual
 Studio 2026, VS Code and Rider (hosts/). The server owns the document and every decision; the client draws the
 surface and gives immediate visual feedback.
 
@@ -16,7 +18,7 @@ surface and gives immediate visual feedback.
 
 ## Build and test
 
-Requires the .NET 10 SDK (global.json). WPF NT comes from the WpfNt.Prebuilt package on GitHub Packages, or from a
+Requires the .NET SDK (global.json). WPF NT comes from the WpfNt.Prebuilt package on GitHub Packages, or from a
 local prebuilt folder. The prebuilt committed in eng/wpfnt-prebuilt/wpfnt-prebuilt.tgz works without credentials:
 
 ```bash
@@ -43,10 +45,10 @@ cd hosts/vscode && npm ci && npm run typecheck && npm run pretest
 WPFNT_DESIGNER_SERVER=$PWD/../../src/WpfNT.Designer.Server/bin/Release/net10.0/WpfNT.Designer.Server.dll xvfb-run -a npm test
 ```
 
-Rider plugin (hosts/rider, needs a Java 25 JDK for the Gradle toolchain): cd hosts/rider &amp;&amp; ./gradlew test buildPlugin.
+Rider plugin (hosts/rider, needs a Java 25 JDK for the Gradle toolchain): `cd hosts/rider && ./gradlew test buildPlugin`.
 
 Visual Studio extension (hosts/visualstudio): the C# compiles anywhere, the VSIX only on Windows (msbuild):
-dotnet build hosts/visualstudio/WpfNT.Designer.VisualStudio -c Release.
+`dotnet build hosts/visualstudio/WpfNT.Designer.VisualStudio -c Release`.
 
 Packages with the server bundled:
 
@@ -82,9 +84,23 @@ tests/WpfNT.Designer.Architecture.Tests). The server binds to 127.0.0.1 only and
 | SystemDrawing-NT | System.Drawing, fully managed: the drawing engine under the other three | [system-drawing.org](https://system-drawing.org) | [iceteagrouplab/System.Drawing.Managed](https://github.com/iceteagrouplab/System.Drawing.Managed) |
 | WinForms-NT | Windows Forms on every platform | [winforms-nt.org](https://winforms-nt.org) | [iceteagroup/WinForms-NT](https://github.com/iceteagroup/WinForms-NT) |
 | WPF-NT | WPF on every platform | [wpf-nt.org](https://wpf-nt.org) | [iceteagroup/WPF-NT](https://github.com/iceteagroup/WPF-NT) |
-| MAUI-NT | .NET MAUI on every platform, every control drawn | [maui-nt.org](https://maui-nt.org) | [lucapivato/MAUI-NT](https://github.com/lucapivato/MAUI-NT) |
+| MAUI-NT | .NET MAUI on every platform, every control drawn | [maui-nt.org](https://maui-nt.org) | [iceteagroup/MAUI-NT](https://github.com/iceteagroup/MAUI-NT) |
 
-Tools: the visual designers [WinForms-NT-Designer](https://github.com/iceteagroup/WinForms-NT-Designer) and
-[WPF-NT-Designer](https://github.com/iceteagroup/WPF-NT-Designer), and the PDF viewers
-[WinForms-NT.PdfViewer](https://github.com/iceteagroup/WinForms-NT.PdfViewer) and
-[WPF-NT.PdfViewer](https://github.com/iceteagroup/WPF-NT.PdfViewer).
+Tools for each framework:
+
+| | WinForms-NT | WPF-NT | MAUI-NT |
+|---|---|---|---|
+| Visual designer | [WinForms-NT-Designer](https://github.com/iceteagroup/WinForms-NT-Designer) | **WPF-NT-Designer** (this repository) | [MAUI-NT-Designer](https://github.com/iceteagroup/MAUI-NT-Designer) |
+| PDF viewer | [WinForms-NT.PdfViewer](https://github.com/iceteagroup/WinForms-NT.PdfViewer) | [WPF-NT.PdfViewer](https://github.com/iceteagroup/WPF-NT.PdfViewer) | [MAUI-NT.PdfViewer](https://github.com/iceteagroup/MAUI-NT.PdfViewer) |
+
+Benchmarks of the drawing engine: [SDM-Benchmarks](https://github.com/iceteagroup/SDM-Benchmarks).
+
+## Authors
+
+Created by **Gianluca Pivato** ([Ice Tea Group](https://iceteagroup.com)), developed together with **Claude**
+(Anthropic's AI model). See [AUTHORS.md](AUTHORS.md).
+
+## License
+
+MIT, Copyright (c) Ice Tea Group LLC: see [LICENSE](LICENSE). Third-party code and assets: see
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

@@ -1,7 +1,7 @@
 <Project>
   <ItemGroup>
     <!--
-      Prebuilt WPF NT from lucapivato/wpf-nt (eng/WpfNt/pack-prebuilt.sh, workflow wpfnt-packages.yml).
+      Prebuilt WPF NT from iceteagroup/WPF-NT (eng/WpfNt/pack-prebuilt.sh, workflow wpfnt-packages.yml).
       Floats to the newest version, prereleases included.
     -->
     <PackageVersion Include="WpfNt.Prebuilt" Version="*-*" />

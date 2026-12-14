@@ -8,13 +8,13 @@ Code copied from another project must be listed here before it is merged.
 
 | Component | Origin | License | Used in |
 | --- | --- | --- | --- |
-| 18 XAML files (test corpus) | lucapivato/wpf-nt (`samples/`, `tests/WpfNt/`), same copyright owner | MIT | `tests/WpfNT.Designer.Serialization.Tests/Corpus/wpf-nt/` (unchanged copies) |
+| 18 XAML files (test corpus) | iceteagroup/WPF-NT (`samples/`, `tests/WpfNt/`), same copyright owner | MIT | `tests/WpfNT.Designer.Serialization.Tests/Corpus/wpf-nt/` (unchanged copies) |
 
 ## Referenced packages (not copied)
 
 | Package | Origin | License | Used in |
 | --- | --- | --- | --- |
-| WpfNt.Prebuilt | lucapivato/wpf-nt (private): WPF NT, based on dotnet/wpf, with the system.drawing.managed engine compiled in; also carries the Microsoft packages WPF depends on (System.IO.Packaging, System.Private.Windows.Core, System.Windows.Extensions, …) | MIT (WPF NT and dotnet/wpf, dotnet/runtime, dotnet/winforms); system.drawing.managed: private, to be released under MIT (see `docs/DISCOVERY.md`) | `src/` projects with `UsesWpfNt`, tests |
+| WpfNt.Prebuilt | iceteagroup/WPF-NT (private): WPF NT, based on dotnet/wpf, with the system.drawing.managed engine compiled in; also carries the Microsoft packages WPF depends on (System.IO.Packaging, System.Private.Windows.Core, System.Windows.Extensions, …) | MIT (WPF NT and dotnet/wpf, dotnet/runtime, dotnet/winforms); system.drawing.managed: private, to be released under MIT (see `docs/DISCOVERY.md`) | `src/` projects with `UsesWpfNt`, tests |
 | xunit, xunit.runner.visualstudio | xunit/xunit | Apache-2.0 | tests |
 | Microsoft.NET.Test.Sdk | microsoft/vstest | MIT | tests |
 | Microsoft.AspNetCore.App (shared framework) | dotnet/aspnetcore | MIT | `WpfNT.Designer.Server` (Kestrel) |
