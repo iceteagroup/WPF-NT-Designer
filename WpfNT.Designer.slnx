@@ -3,6 +3,7 @@
     <Project Path="src/WpfNT.Designer.Protocol/WpfNT.Designer.Protocol.csproj" />
     <Project Path="src/WpfNT.Designer.Core/WpfNT.Designer.Core.csproj" />
     <Project Path="src/WpfNT.Designer.Extensibility/WpfNT.Designer.Extensibility.csproj" />
+    <Project Path="src/WpfNT.Designer.McpLauncher/WpfNT.Designer.McpLauncher.csproj" />
     <Project Path="src/WpfNT.Designer.Model/WpfNT.Designer.Model.csproj" />
     <Project Path="src/WpfNT.Designer.Design/WpfNT.Designer.Design.csproj" />
     <Project Path="src/WpfNT.Designer.Serialization/WpfNT.Designer.Serialization.csproj" />

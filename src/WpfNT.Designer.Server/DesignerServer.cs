@@ -204,16 +204,46 @@ internal sealed class DesignerServer : IAsyncDisposable
         await app.StartAsync(cancellationToken);
         string address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
         Port = new Uri(address).Port;
+        if (options.Mcp && options.McpDiscoveryRoot is { } root)
+        {
+            DateTimeOffset startedAt = DateTimeOffset.UtcNow;
+            string? folder = options.Project is { } project ? Path.GetDirectoryName(project)
+                : options.File is { } file && !file.StartsWith("sample:", StringComparison.Ordinal) ? Path.GetDirectoryName(Path.GetFullPath(file))
+                : null;
+            Discovery = new Mcp.McpDiscoveryFile(
+                root,
+                Documents,
+                () => new McpLauncher.ServerEntry(
+                    Environment.ProcessId,
+                    new Uri($"http://127.0.0.1:{Port}{McpPath}"),
+                    Token,
+                    Version,
+                    Host.Kind.ToString().ToLowerInvariant(),
+                    options.Project,
+                    folder,
+                    startedAt,
+                    Mcp.McpDiscoveryFile.LastActive(Documents)),
+                LoggerFactory.CreateLogger<Mcp.McpDiscoveryFile>());
+            Discovery.Start();
+        }
     }
+
+    /// <summary>Gets the MCP endpoint's discovery file (null without one).</summary>
+    internal Mcp.McpDiscoveryFile? Discovery { get; private set; }
 
     /// <summary>Waits until the server is asked to stop (Ctrl+C, SIGTERM, <see cref="StopAsync"/>).</summary>
     public Task WaitForShutdownAsync() => app.WaitForShutdownAsync();
 
     /// <summary>Stops the server.</summary>
-    public Task StopAsync() => app.StopAsync();
+    public Task StopAsync()
+    {
+        Discovery?.Dispose();
+        return app.StopAsync();
+    }
 
     public async ValueTask DisposeAsync()
     {
+        Discovery?.Dispose();
         await Bridge.DisposeAsync();
         await app.DisposeAsync();
         await Hosts.DisposeAsync();

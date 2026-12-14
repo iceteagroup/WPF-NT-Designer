@@ -29,12 +29,12 @@ internal sealed class TestServer : IAsyncDisposable
     public int Port => Server.Port;
 
     /// <summary>Starts a server; its settings go to <paramref name="settingsDir"/>, or to a folder of its own (never the user's).</summary>
-    public static async Task<TestServer> StartAsync(string? project = null, bool mcp = false, string? settingsDir = null, WpfNT.Designer.Protocol.Messages.DesignerOptions? designer = null, TimeSpan? hostRequestTimeout = null, Func<string, Task>? dispatchHook = null, Func<Task>? projectReloadHook = null)
+    public static async Task<TestServer> StartAsync(string? project = null, bool mcp = false, string? settingsDir = null, WpfNT.Designer.Protocol.Messages.DesignerOptions? designer = null, TimeSpan? hostRequestTimeout = null, Func<string, Task>? dispatchHook = null, Func<Task>? projectReloadHook = null, string? mcpDiscoveryRoot = null)
     {
         string clientDir = Directory.CreateTempSubdirectory("designer-client-").FullName;
         await File.WriteAllTextAsync(Path.Combine(clientDir, "index.html"), "<!doctype html><title>test</title>");
         string? ownSettingsDir = settingsDir is null ? Directory.CreateTempSubdirectory("designer-settings-").FullName : null;
-        var options = new ServerOptions { Port = 0, ClientDir = clientDir, LogLevel = LogLevel.Warning, NoBrowser = true, Project = project, Mcp = mcp, SettingsDir = settingsDir ?? ownSettingsDir, Designer = designer ?? WpfNT.Designer.Server.Editing.DesignerSettings.Defaults, HostRequestTimeout = hostRequestTimeout ?? TimeSpan.FromSeconds(15), DispatchHook = dispatchHook, ProjectReloadHook = projectReloadHook };
+        var options = new ServerOptions { Port = 0, ClientDir = clientDir, LogLevel = LogLevel.Warning, NoBrowser = true, Project = project, Mcp = mcp, McpDiscoveryRoot = mcpDiscoveryRoot, SettingsDir = settingsDir ?? ownSettingsDir, Designer = designer ?? WpfNT.Designer.Server.Editing.DesignerSettings.Defaults, HostRequestTimeout = hostRequestTimeout ?? TimeSpan.FromSeconds(15), DispatchHook = dispatchHook, ProjectReloadHook = projectReloadHook };
         (DesignerServer? server, string? error) = DesignerServer.Create(options, new StandaloneHostAdapter(), Token);
         Assert.True(server is not null, error);
         await server.StartAsync();

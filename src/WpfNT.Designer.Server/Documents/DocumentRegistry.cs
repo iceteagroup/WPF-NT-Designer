@@ -57,7 +57,12 @@ internal sealed class DocumentRegistry
             documents.Add(document.Id, document);
             activeAt[document.Id] = DateTimeOffset.UtcNow;
         }
+
+        Activated?.Invoke(document.Id);
     }
+
+    /// <summary>Raised after the user worked in a document (the MCP discovery file records when).</summary>
+    public event Action<int>? Activated;
 
     /// <summary>
     /// The user worked in the document's designer (a request of a session that is not the MCP endpoint's): the MCP
@@ -67,11 +72,15 @@ internal sealed class DocumentRegistry
     {
         lock (documents)
         {
-            if (documents.ContainsKey(id))
+            if (!documents.ContainsKey(id))
             {
-                activeAt[id] = DateTimeOffset.UtcNow;
+                return;
             }
+
+            activeAt[id] = DateTimeOffset.UtcNow;
         }
+
+        Activated?.Invoke(id);
     }
 
     /// <summary>When the user last worked in the document's designer (UTC), or null.</summary>

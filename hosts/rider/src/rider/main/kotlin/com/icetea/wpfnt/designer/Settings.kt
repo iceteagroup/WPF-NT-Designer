@@ -62,8 +62,8 @@ data class SnapOptions(
 data class DesignerSettingsState(
     /** The designer server (WpfNT.Designer.Server.dll or an executable); empty means the server bundled in the plugin. */
     val serverPath: String = "",
-    /** The MCP endpoint (Phase 14) for servers started from now on. */
-    val mcp: Boolean = false,
+    /** The MCP endpoint for servers started from now on (on by default). */
+    val mcp: Boolean = true,
     val snapping: SnapOptions = SnapOptions(),
 ) {
     fun save(store: SettingsStore) {
@@ -88,11 +88,11 @@ data class DesignerSettingsState(
         const val GRID_SIZE_KEY = "wpfNT.designer.gridSize"
 
         /** Writes the MCP switch alone (the Tools menu's toggle): no other key is touched. */
-        fun saveMcp(store: SettingsStore, mcp: Boolean) = store.set(MCP_KEY, if (mcp) "true" else null)
+        fun saveMcp(store: SettingsStore, mcp: Boolean) = store.set(MCP_KEY, if (mcp) null else "false")
 
         fun load(store: SettingsStore): DesignerSettingsState = DesignerSettingsState(
             store.get(SERVER_PATH_KEY).orEmpty().trim(),
-            bool(store.get(MCP_KEY), false),
+            bool(store.get(MCP_KEY), true),
             SnapOptions(
                 bool(store.get(SNAP_TO_GRID_KEY), false),
                 bool(store.get(SNAP_TO_SNAPLINES_KEY), true),

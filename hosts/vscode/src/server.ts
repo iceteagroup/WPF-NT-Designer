@@ -112,7 +112,7 @@ export class ServerManager implements vscode.Disposable {
     const dotnet = designerSetting<string>('dotnetPath', 'dotnet') || 'dotnet';
     const args = ['--host', 'vscode', '--port', '0', '--parent-pid', String(process.pid), '--log-level', designerSetting<string>('logLevel', 'Information')];
     if (project) args.push('--project', project);
-    const mcp = vscode.workspace.getConfiguration('wpfNT.designer').get<boolean>('mcp', false);
+    const mcp = vscode.workspace.getConfiguration('wpfNT.designer').get<boolean>('mcp', true);
     if (mcp) args.push('--mcp');
     args.push(...snapArguments(snapSettings()));
     // Tests keep the designer's settings (Choose Items) in a folder of their own, never the user's.

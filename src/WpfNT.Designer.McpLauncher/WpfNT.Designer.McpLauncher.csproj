@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    wpf-nt-designer-mcp: the designer's MCP launcher. A small stdio MCP server that agents start from their config
+    files: it finds the running designer servers through their discovery files and forwards each request to the one the
+    user works in. Its config entry holds no port or token, so it never changes. No dependencies beyond the runtime.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>wpf-nt-designer-mcp</AssemblyName>
+    <RootNamespace>WpfNT.Designer.McpLauncher</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="WpfNT.Designer.Server" />
+    <InternalsVisibleTo Include="WpfNT.Designer.Server.Tests" />
+  </ItemGroup>
+</Project>

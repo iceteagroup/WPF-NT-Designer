@@ -108,5 +108,15 @@ public sealed class ServerOptionsTests
     }
 
     [Fact]
+    public void McpRegistersTheLauncherUnlessTurnedOff()
+    {
+        Assert.False(new ServerOptions().Mcp);
+        Assert.True(new ServerOptions().McpRegister);
+        ServerOptions o = ServerOptions.Parse(["--mcp", "--no-mcp-register"]).Options!;
+        Assert.True(o.Mcp);
+        Assert.False(o.McpRegister);
+    }
+
+    [Fact]
     public void Help() => Assert.True(ServerOptions.Parse(["--help"]).Options!.Help);
 }

@@ -1,10 +1,11 @@
 // Copyright (c) Ice Tea Group LLC.
 // Licensed under the MIT license.
 
+import { dirname, join } from 'path';
 import * as vscode from 'vscode';
 import { DesignerEditorProvider, revealSource } from './designer';
 import { PanelViewProvider, type PanelKind } from './panels';
-import { designerSetting, resolveServerPath, ServerManager, type DesignerServer } from './server';
+import { designerSetting, resolveServerPath, ServerManager } from './server';
 import { ViewDecorationProvider } from './decorations';
 import { affectsSnapping, SnapMirror, snapSettings, writeSnapSettings } from './snapping';
 import { XamlSymbolProvider } from './symbols';
@@ -18,20 +19,36 @@ export interface TestApi {
   /** Keeps the snapping settings and the servers' options in step (Phase 16b). */
   readonly snapping: SnapMirror;
   /** The MCP server definitions Copilot gets now. */
-  mcpDefinitions(): vscode.McpHttpServerDefinition[];
+  mcpDefinitions(): vscode.McpStdioServerDefinition[];
   /** The lines written to the "WPF NT Designer" output channel (Phase 16r: the server's log arrives there). */
   readonly logLines: readonly string[];
   /** What the designer page's problem links do (a `reveal` message). */
   revealSource(path: string, line?: number, column?: number): Promise<vscode.TextEditor | undefined>;
 }
 
-/** The MCP server definitions of the running designer servers that serve the endpoint (wpfNT.designer.mcp, Phase 14). */
-export function mcpDefinitions(servers: readonly DesignerServer[]): vscode.McpHttpServerDefinition[] {
-  return servers.filter(s => s.mcp).map(s => new vscode.McpHttpServerDefinition(
-    s.project ? `WPF NT Designer (${s.project.split(/[\\/]/).pop()})` : 'WPF NT Designer',
-    vscode.Uri.parse(`http://127.0.0.1:${s.port}/mcp`),
-    { Authorization: `Bearer ${s.token}` },
-  ));
+/**
+ * The MCP server definition Copilot gets (wpfNT.designer.mcp, on by default): the designer's MCP launcher
+ * (wpf-nt-designer-mcp, next to the server) as a stdio server. The launcher finds the running designer servers through
+ * their discovery files and forwards each request to the one the user works in, so the definition never changes and
+ * holds no port or token (VS Code does not pass an extension's secrets to Copilot's native harness). With no server
+ * running it still answers.
+ */
+export function mcpDefinitions(enabled: boolean, dotnet: string, serverPath: string): vscode.McpStdioServerDefinition[] {
+  if (!enabled) return [];
+  const launcher = join(dirname(serverPath), 'wpf-nt-designer-mcp.dll');
+  return [new vscode.McpStdioServerDefinition('WPF NT Designer', dotnet, [launcher], {})];
+}
+
+/** The definitions for the current settings (none when the server is not found). */
+function currentMcpDefinitions(extensionPath: string): vscode.McpStdioServerDefinition[] {
+  try {
+    return mcpDefinitions(
+      vscode.workspace.getConfiguration('wpfNT.designer').get<boolean>('mcp', true),
+      designerSetting<string>('dotnetPath', 'dotnet') || 'dotnet',
+      resolveServerPath(designerSetting<string>('serverPath', ''), extensionPath));
+  } catch {
+    return [];
+  }
 }
 
 export function activate(context: vscode.ExtensionContext): TestApi | undefined {
@@ -62,14 +79,17 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
     }),
   );
 
-  // Copilot finds the designer's MCP endpoint by itself (Phase 14): one definition per running server that serves it.
+  // Copilot finds the designer's MCP launcher by itself: one stdio definition that does not change while servers come
+  // and go (only with the settings).
   const mcpChanged = new vscode.EventEmitter<void>();
   context.subscriptions.push(
     mcpChanged,
-    servers.onDidChange(() => mcpChanged.fire()),
+    vscode.workspace.onDidChangeConfiguration(e => {
+      if (['mcp', 'serverPath', 'dotnetPath'].some(key => e.affectsConfiguration(`wpfNT.designer.${key}`))) mcpChanged.fire();
+    }),
     vscode.lm.registerMcpServerDefinitionProvider('wpfNT.designer', {
       onDidChangeMcpServerDefinitions: mcpChanged.event,
-      provideMcpServerDefinitions: () => mcpDefinitions(servers.all),
+      provideMcpServerDefinitions: () => currentMcpDefinitions(context.extensionPath),
     }),
   );
 
@@ -167,7 +187,7 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
     panels,
     snapping,
     logLines,
-    mcpDefinitions: () => mcpDefinitions(servers.all),
+    mcpDefinitions: () => currentMcpDefinitions(context.extensionPath),
     revealSource,
     get serverPath() {
       return resolveServerPath(designerSetting<string>('serverPath', ''), context.extensionPath);

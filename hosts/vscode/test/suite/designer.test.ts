@@ -709,20 +709,22 @@ describe('WPF NT Designer for VS Code', () => {
     }
   });
 
-  it('offers the designer\'s MCP endpoint to Copilot when wpfNT.designer.mcp is on', async () => {
+  it('offers the designer\'s MCP launcher to Copilot when wpfNT.designer.mcp is on', async () => {
+    // One stdio definition: the launcher next to the server, with no port or token.
     const definitions = api.mcpDefinitions();
     assert.equal(definitions.length, 1);
     const definition = definitions[0]!;
-    assert.equal(definition.uri.toString(), `http://127.0.0.1:${designer.server.port}/mcp`);
-    assert.equal(definition.headers.Authorization, `Bearer ${designer.server.token}`);
+    assert.match(definition.args[0]!, /wpf-nt-designer-mcp\.dll$/);
+    assert.equal(JSON.stringify(definition).includes(designer.server.token), false);
 
-    // The endpoint answers an MCP client with the token, and only with it.
+    // The server's endpoint the launcher forwards to answers with the token, and only with it.
+    const url = `http://127.0.0.1:${designer.server.port}/mcp`;
     const initialize = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } } });
     const headers = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' };
-    const ok = await fetch(definition.uri.toString(), { method: 'POST', headers: { ...headers, Authorization: definition.headers.Authorization! }, body: initialize });
+    const ok = await fetch(url, { method: 'POST', headers: { ...headers, Authorization: `Bearer ${designer.server.token}` }, body: initialize });
     assert.equal(ok.status, 200);
     assert.match(await ok.text(), /"name":"wpf-nt-designer"/);
-    const refused = await fetch(definition.uri.toString(), { method: 'POST', headers, body: initialize });
+    const refused = await fetch(url, { method: 'POST', headers, body: initialize });
     assert.equal(refused.status, 401);
   });
 

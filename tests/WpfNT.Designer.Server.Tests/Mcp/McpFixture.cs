@@ -78,13 +78,13 @@ internal sealed class McpFixture : IAsyncDisposable
 
     public McpClient Client { get; }
 
-    public static async Task<McpFixture> StartAsync(string view = View)
+    public static async Task<McpFixture> StartAsync(string view = View, string? mcpDiscoveryRoot = null)
     {
         string dir = Directory.CreateTempSubdirectory("designer-mcp-").FullName;
         string file = Path.Combine(dir, "OrderView.xaml");
         await System.IO.File.WriteAllTextAsync(file, view.ReplaceLineEndings("\n"));
         await System.IO.File.WriteAllTextAsync(file + ".cs", Code.ReplaceLineEndings("\n"));
-        TestServer server = await TestServer.StartAsync(mcp: true);
+        TestServer server = await TestServer.StartAsync(mcp: true, mcpDiscoveryRoot: mcpDiscoveryRoot);
         Peer designer = await Peer.ConnectAsync(server);
         int documentId = (await designer.Request("document/open", $$$"""{"path":{{{JsonSerializer.Serialize(file)}}}}""")).GetProperty("documentId").GetInt32();
         McpClient client = await ConnectAsync(server.Port, TestServer.Token);

@@ -12,14 +12,14 @@ namespace WpfNT.Designer.VisualStudio;
 internal sealed class DesignerOptions : DialogPage
 {
     /// <summary>
-    /// The MCP endpoint (Phase 14), the setting VS Code calls <c>wpfNT.designer.mcp</c>; off by default. Servers keep
-    /// the switch they were started with, so a change reaches the projects whose designers open after it.
+    /// The MCP endpoint, the setting VS Code calls <c>wpfNT.designer.mcp</c>; on by default. Servers keep the switch
+    /// they were started with, so a change reaches the projects whose designers open after it.
     /// </summary>
     [Category("MCP")]
     [DisplayName("Enable MCP endpoint")]
-    [Description("Lets MCP clients such as GitHub Copilot read and edit the open designers through the designer's own edit operations. Copy the client configuration with Tools > Copy WPF NT Designer MCP Configuration. Applies to designer servers started after the change.")]
-    [DefaultValue(false)]
-    public bool Mcp { get; set; }
+    [Description("Lets Copilot and other agents read and edit the open designers through the designer's own edit operations. The designer server adds its MCP launcher (wpf-nt-designer-mcp) to %USERPROFILE%\\.mcp.json, which Copilot in Visual Studio reads for every solution, and to the user config of the other agents found (Claude Code, Copilot CLI, Cursor, Gemini CLI, Codex). Applies to designer servers started after the change.")]
+    [DefaultValue(true)]
+    public bool Mcp { get; set; } = true;
 
     // Phase 16b: the snapping settings, the same values as the artboard toolbar's buttons and VS Code's
     // wpfNT.designer.snapToGrid, snapToSnapLines, showGrid and gridSize. Each server starts with them, a change here

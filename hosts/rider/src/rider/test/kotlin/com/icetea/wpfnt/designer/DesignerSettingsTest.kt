@@ -43,7 +43,8 @@ class DesignerSettingsTest {
     @Test
     fun noKeysAreTheDefaults() {
         val state = DesignerSettingsState.load(MapStore())
-        assertEquals(DesignerSettingsState("", false, SnapOptions(false, true, false, 8.0)), state)
+        // MCP is on by default.
+        assertEquals(DesignerSettingsState("", true, SnapOptions(false, true, false, 8.0)), state)
     }
 
     @Test
@@ -53,7 +54,6 @@ class DesignerSettingsTest {
         assertEquals(
             mapOf(
                 "wpfnt.designer.serverPath" to "C:\\Designer\\WpfNT.Designer.Server.dll",
-                "wpfNT.designer.mcp" to "true",
                 "wpfNT.designer.snapToGrid" to "true",
                 "wpfNT.designer.snapToSnapLines" to "false",
                 "wpfNT.designer.showGrid" to "true",
@@ -87,13 +87,14 @@ class DesignerSettingsTest {
     }
 
     @Test
-    fun theMcpPropertyKeepsItsEncoding() {
-        // PropertiesComponent.setValue(key, true, false) stored "true" and unset false; so does the page.
+    fun theMcpPropertyIsOnUnlessTurnedOff() {
+        // On by default: on leaves no key, off is stored as "false"; an older "true" still reads as on.
         val store = MapStore()
         DesignerSettingsState(mcp = true).save(store)
-        assertEquals("true", store.values["wpfNT.designer.mcp"])
-        DesignerSettingsState(mcp = false).save(store)
         assertFalse(store.values.containsKey("wpfNT.designer.mcp"))
+        DesignerSettingsState(mcp = false).save(store)
+        assertEquals("false", store.values["wpfNT.designer.mcp"])
+        assertEquals(true, DesignerSettingsState.load(MapStore(mutableMapOf("wpfNT.designer.mcp" to "true"))).mcp)
     }
 }
 
@@ -303,9 +304,9 @@ class McpSettingTest {
     @Test
     fun writesOnlyTheMcpKey() {
         val store = MapStore(mutableMapOf("wpfNT.designer.gridSize" to "abc", "wpfnt.designer.serverPath" to " x "))
-        DesignerSettingsState.saveMcp(store, true)
-        assertEquals(mapOf("wpfNT.designer.gridSize" to "abc", "wpfnt.designer.serverPath" to " x ", "wpfNT.designer.mcp" to "true"), store.values)
         DesignerSettingsState.saveMcp(store, false)
+        assertEquals(mapOf("wpfNT.designer.gridSize" to "abc", "wpfnt.designer.serverPath" to " x ", "wpfNT.designer.mcp" to "false"), store.values)
+        DesignerSettingsState.saveMcp(store, true)
         assertFalse(store.values.containsKey("wpfNT.designer.mcp"))
     }
 }

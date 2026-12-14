@@ -22,6 +22,8 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="Microsoft.CodeAnalysis.VisualBasic" />
     <ProjectReference Include="../WpfNT.Designer.Design/WpfNT.Designer.Design.csproj" />
+    <!-- The MCP launcher ships next to the server (the server installs it for the agents); the server writes its discovery files. -->
+    <ProjectReference Include="../WpfNT.Designer.McpLauncher/WpfNT.Designer.McpLauncher.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The built web client (npm run build in shared/), served in standalone mode from wwwroot/. -->

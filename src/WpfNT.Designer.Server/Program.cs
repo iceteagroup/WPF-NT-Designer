@@ -34,6 +34,11 @@ if (options.RenderOut is { } renderOut)
     return await RenderOnce.RunAsync(options, renderOut);
 }
 
+if (options.Mcp && options.McpDiscoveryRoot is null)
+{
+    options = options with { McpDiscoveryRoot = WpfNT.Designer.McpLauncher.Discovery.DefaultRoot };
+}
+
 (IHostAdapter? host, string? hostError) = HostAdapters.Create(options.Host);
 if (host is null)
 {
@@ -98,6 +103,28 @@ await using (server)
                 }
             },
             TaskScheduler.Default);
+    }
+
+    if (options.Mcp && options.McpRegister && host.Kind != WpfNT.Designer.Protocol.Messages.HostKind.Standalone && options.McpDiscoveryRoot is { } root)
+    {
+        // The launcher's entry in every agent's user config (written once, refreshed after an update; never repo files).
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                WpfNT.Designer.McpLauncher.LauncherCommand command = WpfNT.Designer.McpLauncher.AgentConfigs.InstallLauncher(root);
+                string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                string? localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) is { Length: > 0 } l ? l : null;
+                foreach (string line in WpfNT.Designer.McpLauncher.AgentConfigs.Apply(WpfNT.Designer.McpLauncher.AgentConfigs.Known(home, localAppData), command, remove: false))
+                {
+                    logger.LogInformation("MCP: {Line}", line);
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning("MCP: the launcher could not be installed in {Root} ({Message}).", root, e.Message);
+            }
+        });
     }
 
     if (server.ClientUrl is { } clientUrl && !options.NoBrowser && host.Kind == WpfNT.Designer.Protocol.Messages.HostKind.Standalone)
