@@ -91,7 +91,23 @@ internal sealed class StdioProxy(TextReader input, TextWriter output, string roo
         }
     }
 
+    // One message: whatever goes wrong with it is answered as an error of that request, never the end of the launcher.
     private async Task HandleAsync(JsonObject message, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await HandleMessageAsync(message, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            if (message["id"]?.DeepClone() is JsonNode id && message["method"] is not null)
+            {
+                await WriteAsync(Error(id, -32603, $"The designer could not be reached ({e.Message}). Try the call again."), cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private async Task HandleMessageAsync(JsonObject message, CancellationToken cancellationToken)
     {
         string? method = message["method"]?.GetValue<string>();
         JsonNode? id = message["id"]?.DeepClone();
