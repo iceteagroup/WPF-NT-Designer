@@ -27,7 +27,7 @@ public sealed class SessionTests : IAsyncLifetime
         Assert.Equal(1, response.GetProperty("id").GetInt32());
         JsonElement result = response.GetProperty("result");
         Assert.Equal(ProtocolInfo.Version, result.GetProperty("protocolVersion").GetInt32());
-        Assert.Equal("0.1.0", result.GetProperty("serverVersion").GetString());
+        Assert.Equal("1.0.0", result.GetProperty("serverVersion").GetString());
         Assert.Matches("^[0-9a-f]{12}$", result.GetProperty("sessionId").GetString());
     }
 

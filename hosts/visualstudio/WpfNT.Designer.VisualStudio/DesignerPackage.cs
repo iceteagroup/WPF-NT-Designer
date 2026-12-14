@@ -21,7 +21,7 @@ namespace WpfNT.Designer.VisualStudio;
 /// </summary>
 [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
 [Guid(PackageIds.PackageGuidString)]
-[InstalledProductRegistration("#110", "#112", "0.1.0")]
+[InstalledProductRegistration("#110", "#112", "1.0.0")]
 [ProvideMenuResource("Menus.ctmenu", 1)]
 [ProvideOptionPage(typeof(DesignerOptions), "WPF NT Designer", "General", 0, 0, true)]
 [ProvideEditorFactory(typeof(DesignerEditorFactory), 110, TrustLevel = __VSEDITORTRUSTLEVEL.ETL_AlwaysTrusted)]

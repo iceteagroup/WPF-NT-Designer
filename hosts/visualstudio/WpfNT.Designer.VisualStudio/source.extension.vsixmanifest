@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
-    <Identity Id="WpfNT.Designer.VisualStudio.7c1d1a64-3a3e-4c55-9d57-2f6d6c0b3a10" Version="0.1.0" Language="en-US" Publisher="Ice Tea Group" />
+    <Identity Id="WpfNT.Designer.VisualStudio.7c1d1a64-3a3e-4c55-9d57-2f6d6c0b3a10" Version="1.0.0" Language="en-US" Publisher="Ice Tea Group" />
     <DisplayName>WPF NT Designer</DisplayName>
     <Description xml:space="preserve">Visual XAML designer for WPF NT: open .xaml files with "Open With… > WPF NT Designer", with Properties, Document Outline and Toolbox tool windows.</Description>
     <License>LICENSE.txt</License>

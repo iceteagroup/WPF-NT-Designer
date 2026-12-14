@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version (the release and tag v<version>, e.g. 0.1.0-preview.1)
+        description: Version (the release and tag v<version>, e.g. 1.0.0-preview.1)
         required: true
       ci-run:
         description: CI run id whose extensions to release (empty for the newest successful CI run on main)

@@ -5,7 +5,7 @@
     <RootNamespace>WpfNT.Designer.Server</RootNamespace>
     <AssemblyName>WpfNT.Designer.Server</AssemblyName>
     <UsesWpfNt>true</UsesWpfNt>
-    <Version>0.1.0</Version>
+    <Version>1.0.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <!-- Kestrel for the localhost WebSocket and static files. -->
