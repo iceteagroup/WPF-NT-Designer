@@ -69,7 +69,7 @@ internal sealed class DesignerServer : IAsyncDisposable
         Bridge = new DesignerBridge(
             Documents,
             Hosts,
-            (socket, cancellationToken) => new DesignerSession(socket, ServerInformation, Hosts, Documents, allowCompression: false, LoggerFactory.CreateLogger<DesignerSession>()).RunAsync(cancellationToken),
+            (socket, cancellationToken) => new DesignerSession(socket, ServerInformation, Hosts, Documents, allowCompression: false, LoggerFactory.CreateLogger<DesignerSession>()) { IsAgent = true }.RunAsync(cancellationToken),
             LoggerFactory.CreateLogger<DesignerBridge>());
     }
 
@@ -181,7 +181,11 @@ internal sealed class DesignerServer : IAsyncDisposable
             // MCP (Phase 14): Streamable HTTP, stateless (the endpoint keeps no per-client state), tools only.
             builder.Services.AddSingleton(_ => created!.Bridge);
             builder.Services
-                .AddMcpServer(o => o.ServerInfo = new ModelContextProtocol.Protocol.Implementation { Name = "wpf-nt-designer", Version = Version })
+                .AddMcpServer(o =>
+                {
+                    o.ServerInfo = new ModelContextProtocol.Protocol.Implementation { Name = "wpf-nt-designer", Version = Version };
+                    o.ServerInstructions = Mcp.DesignerTools.Instructions;
+                })
                 .WithHttpTransport(o => o.Stateless = true)
                 .WithTools<DesignerTools>();
         }

@@ -28,9 +28,10 @@ public sealed class McpToolTests : IAsyncLifetime
         IList<McpClientTool> tools = await mcp.Client.ListToolsAsync(cancellationToken: TestServer.Timeout());
         Assert.Equal(
             [
-                "wpf_add_component", "wpf_delete", "wpf_get_outline", "wpf_get_properties", "wpf_get_source",
-                "wpf_invoke_command", "wpf_list_documents", "wpf_list_toolbox", "wpf_move", "wpf_render",
-                "wpf_resize", "wpf_save", "wpf_set_event", "wpf_set_properties",
+                "wpf_add_component", "wpf_delete", "wpf_get_context", "wpf_get_outline", "wpf_get_properties",
+                "wpf_get_source", "wpf_invoke_command", "wpf_list_commands", "wpf_list_documents", "wpf_list_events",
+                "wpf_list_toolbox", "wpf_move", "wpf_render", "wpf_resize", "wpf_save",
+                "wpf_set_event", "wpf_set_properties", "wpf_set_selection",
             ],
             tools.Select(t => t.Name).Order(StringComparer.Ordinal));
         Assert.All(tools, t => Assert.False(string.IsNullOrWhiteSpace(t.Description)));
@@ -203,7 +204,7 @@ public sealed class McpToolTests : IAsyncLifetime
     [Fact]
     public async Task CommandsAreUndoRedoAndTheElementsDesignerActions()
     {
-        await mcp.Call("wpf_invoke_command", new { document = Doc, command = "Add row", element = "layout" });
+        await mcp.Call("wpf_invoke_command", new { document = Doc, command = "Add row", elements = new[] { "layout" } });
         // The Grid designer's own "Add row" (it splits the last star row).
         Assert.Equal(3, System.Text.RegularExpressions.Regex.Count(await mcp.Source(), "<RowDefinition"));
         await mcp.Call("wpf_invoke_command", new { document = Doc, command = "undo" });
@@ -211,7 +212,7 @@ public sealed class McpToolTests : IAsyncLifetime
         await mcp.Call("wpf_invoke_command", new { document = Doc, command = "redo" });
         Assert.NotEqual(McpFixture.View.ReplaceLineEndings("\n"), await mcp.Source());
 
-        string error = await mcp.Error("wpf_invoke_command", new { document = Doc, command = "Explode", element = "layout" });
+        string error = await mcp.Error("wpf_invoke_command", new { document = Doc, command = "Explode", elements = new[] { "layout" } });
         Assert.Contains("\"Add row\"", error, StringComparison.Ordinal);
         Assert.Contains("Unknown command 'Explode'", await mcp.Error("wpf_invoke_command", new { document = Doc, command = "Explode" }), StringComparison.Ordinal);
     }
@@ -248,5 +249,76 @@ public sealed class McpToolTests : IAsyncLifetime
         using var request = new HttpRequestMessage(HttpMethod.Post, $"http://127.0.0.1:{plain.Port}/mcp") { Content = body };
         request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", TestServer.Token);
         Assert.Equal(HttpStatusCode.NotFound, (await http.SendAsync(request)).StatusCode);
+    }
+
+    [Fact]
+    public async Task TheContextGivesTheActiveDocumentAndItsSelection()
+    {
+        await mcp.Call("wpf_set_selection", new { elements = new[] { "ok", "title" } });
+        JsonElement context = await mcp.Call("wpf_get_context", new { });
+        Assert.Equal("wpf", context.GetProperty("designer").GetString());
+        Assert.Equal(Doc, context.GetProperty("document").GetProperty("document").GetInt32());
+        Assert.True(context.GetProperty("document").TryGetProperty("activeAt", out _));
+        JsonElement[] selection = [.. context.GetProperty("selection").EnumerateArray()];
+        Assert.Equal(["ok", "title"], selection.Select(e => e.GetProperty("name").GetString()));
+        Assert.True(selection[0].GetProperty("primary").GetBoolean());
+        Assert.False(string.IsNullOrEmpty(selection[0].GetProperty("type").GetString()));
+
+        // The instructions tell the agent to use the tools and the context.
+        Assert.Contains("wpf_get_context", mcp.Client.ServerInstructions, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WithoutADocument_TheToolsFollowTheDocumentTheUserWorksIn()
+    {
+        string second = Path.Combine(mcp.Dir, "Second.xaml");
+        await File.WriteAllTextAsync(second, "<UserControl xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'><Grid/></UserControl>");
+        int secondId = (await mcp.Designer.Request("document/open", $$$"""{"path":{{{JsonSerializer.Serialize(second)}}}}""")).GetProperty("documentId").GetInt32();
+
+        // The document opened last is the one the user works in.
+        JsonElement context = await mcp.Call("wpf_get_context", new { });
+        Assert.Equal(secondId, context.GetProperty("document").GetProperty("document").GetInt32());
+        JsonElement set = await mcp.Call("wpf_set_properties", new { element = "e0", values = new { Tag = "second" } });
+        Assert.Equal(secondId, set.GetProperty("at").GetProperty("document").GetInt32());
+
+        // The user clicks back into the first document: the next call goes there, and says so.
+        await Task.Delay(20);
+        await mcp.Designer.Request("selection/set", $$$"""{"documentId":{{{Doc}}},"componentIds":["e0"]}""");
+        set = await mcp.Call("wpf_set_properties", new { element = "ok", values = new { Tag = "first" } });
+        Assert.Equal(Doc, set.GetProperty("at").GetProperty("document").GetInt32());
+        Assert.Equal(mcp.File, set.GetProperty("at").GetProperty("path").GetString());
+        Assert.Contains("Tag=\"first\"", await mcp.Source(), StringComparison.Ordinal);
+
+        // The agent's own calls do not move it; a document named still wins.
+        await mcp.Call("wpf_get_outline", new { document = secondId });
+        Assert.Equal(Doc, (await mcp.Call("wpf_get_context", new { })).GetProperty("document").GetProperty("document").GetInt32());
+    }
+
+    [Fact]
+    public async Task SetPropertiesIsOneStep_ReturnsTheValuesShown_AndWritesNothingOnAnError()
+    {
+        string before = await mcp.Source();
+        Assert.Contains("NoSuchProperty", await mcp.Error("wpf_set_properties", new { element = "ok", values = new Dictionary<string, object> { ["Content"] = "Changed", ["NoSuchProperty"] = "1" } }), StringComparison.Ordinal);
+        Assert.Equal(before, await mcp.Source());
+
+        JsonElement set = await mcp.Call("wpf_set_properties", new { element = "ok", values = new Dictionary<string, object> { ["Content"] = "Changed", ["Tag"] = "t" } });
+        Assert.Equal("Changed", set.GetProperty("values").GetProperty("Content").GetString());
+        await mcp.Call("wpf_invoke_command", new { command = "undo" });
+        Assert.Equal(before, await mcp.Source());
+    }
+
+    [Fact]
+    public async Task CommandsAndEventsAreListed_AndLayoutCommandsRun()
+    {
+        JsonElement commands = await mcp.Call("wpf_list_commands", new { element = "e0" });
+        Assert.Contains(commands.GetProperty("commands").EnumerateArray(), c => c.GetProperty("id").GetString() == "align:left");
+        Assert.Contains(commands.GetProperty("commands").EnumerateArray(), c => c.GetProperty("id").GetString() == "undo");
+
+        JsonElement events = await mcp.Call("wpf_list_events", new { element = "ok" });
+        Assert.NotEmpty(events.GetProperty("events").EnumerateArray());
+
+        await mcp.Call("wpf_invoke_command", new { command = "order:front", elements = new[] { "title" } });
+        Assert.NotEqual(McpFixture.View.ReplaceLineEndings("\n"), await mcp.Source());
+        await mcp.Call("wpf_invoke_command", new { command = "undo" });
     }
 }

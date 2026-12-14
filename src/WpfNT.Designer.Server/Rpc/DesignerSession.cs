@@ -35,6 +35,12 @@ namespace WpfNT.Designer.Server.Rpc;
 internal sealed partial class DesignerSession(WebSocket socket, ServerInfo server, SurfaceHostManager hosts, DocumentRegistry registry, bool allowCompression, ILogger logger)
     : IDocumentClient
 {
+    /// <summary>
+    /// Gets a value indicating whether this is the MCP endpoint's own session: its requests are the agent's, so they
+    /// do not make a document the one the user works in.
+    /// </summary>
+    public bool IsAgent { get; init; }
+
     /// <summary>The largest number of documents open at once in one session.</summary>
     public const int MaxDocuments = 32;
 
@@ -387,6 +393,11 @@ internal sealed partial class DesignerSession(WebSocket socket, ServerInfo serve
             }
 
             JsonElement result = await handler(parameters, cancellationToken);
+            if (!IsAgent && DocumentIdOf(request.Params) is int worked)
+            {
+                registry.Activate(worked);
+            }
+
             LogHandled(logger, sessionId, request.Method, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
             return RpcCodec.WriteResult(request.Id, result);
         }

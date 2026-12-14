@@ -36,6 +36,7 @@ internal sealed class DocumentRegistry
 {
     private readonly Dictionary<int, SurfaceDocument> documents = [];
     private readonly Dictionary<int, int> editorOwners = [];
+    private readonly Dictionary<int, DateTimeOffset> activeAt = [];
     private int lastId;
 
     /// <summary>
@@ -54,6 +55,31 @@ internal sealed class DocumentRegistry
         lock (documents)
         {
             documents.Add(document.Id, document);
+            activeAt[document.Id] = DateTimeOffset.UtcNow;
+        }
+    }
+
+    /// <summary>
+    /// The user worked in the document's designer (a request of a session that is not the MCP endpoint's): the MCP
+    /// tools act on the document the user worked in last when they are given none.
+    /// </summary>
+    public void Activate(int id)
+    {
+        lock (documents)
+        {
+            if (documents.ContainsKey(id))
+            {
+                activeAt[id] = DateTimeOffset.UtcNow;
+            }
+        }
+    }
+
+    /// <summary>When the user last worked in the document's designer (UTC), or null.</summary>
+    public DateTimeOffset? ActiveAt(int id)
+    {
+        lock (documents)
+        {
+            return activeAt.TryGetValue(id, out DateTimeOffset at) ? at : null;
         }
     }
 
@@ -71,6 +97,7 @@ internal sealed class DocumentRegistry
         {
             documents.Remove(id);
             editorOwners.Remove(id);
+            activeAt.Remove(id);
         }
     }
 

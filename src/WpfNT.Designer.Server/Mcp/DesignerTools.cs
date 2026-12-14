@@ -18,32 +18,74 @@ internal sealed class DesignerTools(DesignerBridge bridge)
 {
     private const string ElementHelp = "The element: its x:Name, or its outline id such as e3 (e0 is the root).";
 
-    [McpServerTool(Name = "wpf_list_documents", ReadOnly = true, Idempotent = true)]
+    private const string DocumentHelp = "The document id (from wpf_list_documents); omit it for the document the user is working in now.";
+
+    /// <summary>What the server tells the model about its tools (the MCP initialize result's instructions).</summary>
+    public const string Instructions =
+        "These tools are the WPF NT designer: they see and change the XAML documents the user has open in it. "
+        + "Change a document (add, remove, move controls, set properties, wire events) with these tools, not by editing the .xaml file: "
+        + "the designer checks every edit against the live element tree, writes the XAML itself and shows it at once; an edit to the file by hand races the designer's. "
+        + "Leave out document to act on the document the user is working in now: it follows the user when they switch to another document mid-conversation, and every result names the document it acted on. "
+        + "When the user says this, these, here or the selected element, call wpf_get_context first: it gives the active document and the selection. "
+        + "If other NT designers (winforms_, wpf_, maui_) are connected too, the user is in the one whose get_context reports the latest activeAt. "
+        + "Elements are named by x:Name or outline id (e3); values are XAML attribute text. Every write is one undo step and is applied whole or not at all; wpf_invoke_command undo takes it back. "
+        + "Check a layout with wpf_render or wpf_get_outline after changing it. Nothing is saved until wpf_save.";
+
+    [McpServerTool(Name = "wpf_list_documents", Title = "List open documents", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Lists the documents open in a designer (only these can be read and edited): id, path, root type, whether they can be edited and have unsaved changes.")]
     public string ListDocuments() => bridge.ListDocuments();
 
-    [McpServerTool(Name = "wpf_get_outline", ReadOnly = true, Idempotent = true)]
-    [Description("The element tree of a document: id, x:Name, type, parent, bounds in design units, the slot in the parent's panel (Grid row and column, Canvas left and top, DockPanel dock, child index) and key layout properties.")]
-    public Task<string> GetOutline([Description("The document id from wpf_list_documents.")] int document, CancellationToken cancellationToken) =>
-        bridge.GetOutlineAsync(document, cancellationToken);
+    [McpServerTool(Name = "wpf_get_context", Title = "What the user is working on", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("What the user is working on now: the active document (the one the tools act on without a document), when the user last worked in it (activeAt), and the selected elements with their id, x:Name, type and bounds. Call it first when the user says this, these, here or the selected element.")]
+    public Task<string> GetContext(CancellationToken cancellationToken) => bridge.GetContextAsync(cancellationToken);
 
-    [McpServerTool(Name = "wpf_get_properties", ReadOnly = true, Idempotent = true)]
+    [McpServerTool(Name = "wpf_set_selection", Title = "Select elements", Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Selects elements in the user's designer (the first is the primary selection), to show the user what you mean or what you changed. Not an edit: nothing is written and nothing is added to undo.")]
+    public Task<string> SetSelection(
+        [Description("The elements to select (x:Names or outline ids); empty to clear the selection.")] string[] elements,
+        [Description(DocumentHelp)] int? document = null,
+        CancellationToken cancellationToken = default) =>
+        bridge.SetSelectionAsync(bridge.Resolve(document), elements, cancellationToken);
+
+    [McpServerTool(Name = "wpf_list_events", Title = "List events", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("The events of an element and the handler wired to each (documents with an x:Class code-behind).")]
+    public Task<string> ListEvents(
+        [Description(ElementHelp)] string element,
+        [Description(DocumentHelp)] int? document = null,
+        CancellationToken cancellationToken = default) =>
+        bridge.ListEventsAsync(bridge.Resolve(document), element, cancellationToken);
+
+    [McpServerTool(Name = "wpf_list_commands", Title = "List designer commands", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("The commands wpf_invoke_command runs: undo, redo, the layout commands (z-order, align, same size, reset layout, ungroup) and the designer actions of an element (its smart tag, for example a Grid's \"Add row\").")]
+    public Task<string> ListCommands(
+        [Description("The element whose designer actions to list (optional; the primary selection's when omitted): " + ElementHelp)] string? element = null,
+        [Description(DocumentHelp)] int? document = null,
+        CancellationToken cancellationToken = default) =>
+        bridge.ListCommandsAsync(bridge.Resolve(document), element, cancellationToken);
+
+    [McpServerTool(Name = "wpf_get_outline", Title = "Get the element tree", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("The element tree of a document: id, x:Name, type, parent, bounds in design units, the slot in the parent's panel (Grid row and column, Canvas left and top, DockPanel dock, child index) and key layout properties.")]
+    public Task<string> GetOutline([Description(DocumentHelp)] int? document = null, CancellationToken cancellationToken = default) =>
+        bridge.GetOutlineAsync(bridge.Resolve(document), cancellationToken);
+
+    [McpServerTool(Name = "wpf_get_properties", Title = "Get properties", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("The properties of an element as the property grid shows them, attached ones included (Grid.Row): name, category, type, value, where the value comes from, whether it can be data bound, and the allowed values of enumerations.")]
     public Task<string> GetProperties(
-        [Description("The document id.")] int document,
         [Description(ElementHelp)] string element,
         [Description("Only properties whose name or category contains this text (optional).")] string? filter = null,
+        [Description("Only properties set on the element (written in the XAML).")] bool changedOnly = false,
+        [Description(DocumentHelp)] int? document = null,
         CancellationToken cancellationToken = default) =>
-        bridge.GetPropertiesAsync(document, element, filter, cancellationToken);
+        bridge.GetPropertiesAsync(bridge.Resolve(document), element, filter, changedOnly, cancellationToken);
 
-    [McpServerTool(Name = "wpf_render", ReadOnly = true, Idempotent = true)]
+    [McpServerTool(Name = "wpf_render", Title = "Render the document", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Renders the document as the designer shows it and returns a PNG image.")]
     public async Task<CallToolResult> Render(
-        [Description("The document id.")] int document,
         [Description("Zoom, 0.25 to 4 (default 1).")] double? zoom = null,
+        [Description(DocumentHelp)] int? document = null,
         CancellationToken cancellationToken = default)
     {
-        (byte[] png, int width, int height) = await bridge.RenderAsync(document, zoom ?? 1, cancellationToken);
+        (byte[] png, int width, int height) = await bridge.RenderAsync(bridge.Resolve(document), zoom ?? 1, cancellationToken);
         return new CallToolResult
         {
             Content =
@@ -54,82 +96,85 @@ internal sealed class DesignerTools(DesignerBridge bridge)
         };
     }
 
-    [McpServerTool(Name = "wpf_get_source", ReadOnly = true, Idempotent = true)]
+    [McpServerTool(Name = "wpf_get_source", Title = "Get the XAML", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("The document's XAML as the designer holds it, unsaved edits included. Read it to check a result; change it only through the designer tools.")]
-    public Task<string> GetSource([Description("The document id.")] int document, CancellationToken cancellationToken) =>
-        bridge.GetSourceAsync(document, cancellationToken);
+    public Task<string> GetSource([Description(DocumentHelp)] int? document = null, CancellationToken cancellationToken = default) =>
+        bridge.GetSourceAsync(bridge.Resolve(document), cancellationToken);
 
-    [McpServerTool(Name = "wpf_list_toolbox", ReadOnly = true, Idempotent = true)]
+    [McpServerTool(Name = "wpf_list_toolbox", Title = "List the toolbox", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("The controls that can be added: id, name, category, type and description; with a document, its project's own controls too.")]
-    public Task<string> ListToolbox([Description("A document id, to include its project's controls (optional).")] int? document = null, CancellationToken cancellationToken = default) =>
-        bridge.ListToolboxAsync(document, cancellationToken);
+    public Task<string> ListToolbox(
+        [Description("Only items whose name or type contains this text (optional).")] string? filter = null,
+        [Description("A document id, to include its project's controls; omit it for the document the user is working in now.")] int? document = null,
+        CancellationToken cancellationToken = default) =>
+        bridge.ListToolboxAsync(document ?? bridge.Active()?.Id, filter, cancellationToken);
 
-    [McpServerTool(Name = "wpf_add_component", Destructive = false)]
+    [McpServerTool(Name = "wpf_add_component", Title = "Add a control", Destructive = false, OpenWorld = false)]
     [Description("Adds a control to a container, as one undo step. The placement names the slot in the parent's panel, never pixels: a Grid cell {\"row\":1,\"column\":0,\"rowSpan\":1,\"columnSpan\":2}, Canvas coordinates {\"left\":20,\"top\":40}, a DockPanel side {\"dock\":\"Top\"} or a child position {\"index\":0}; width and height are optional. Returns the new element's id.")]
     public Task<string> AddComponent(
-        [Description("The document id.")] int document,
         [Description("The toolbox id (wpf:Button) or the control's name (Button).")] string type,
-        [Description("The container: " + ElementHelp)] string parent,
+        [Description("The container (optional; the root when omitted): " + ElementHelp)] string? parent = null,
         [Description("Where it goes in the parent's panel (optional).")] JsonElement? placement = null,
+        [Description(DocumentHelp)] int? document = null,
         CancellationToken cancellationToken = default) =>
-        bridge.AddComponentAsync(document, type, parent, placement, cancellationToken);
+        bridge.AddComponentAsync(bridge.Resolve(document), type, parent ?? "e0", placement, cancellationToken);
 
-    [McpServerTool(Name = "wpf_set_properties", Destructive = false)]
+    [McpServerTool(Name = "wpf_set_properties", Title = "Set properties", Destructive = false, OpenWorld = false)]
     [Description("Sets properties of an element, all in one undo step. Values are XAML attribute text as the type converter reads it (invariant culture): \"OK\", \"12\", \"10,5,10,5\", \"Red\", \"{Binding Name}\", \"{StaticResource Accent}\"; attached properties by owner, \"Grid.Row\"; null resets a property. A wrong name or value is refused and nothing is written.")]
     public Task<string> SetProperties(
-        [Description("The document id.")] int document,
         [Description(ElementHelp)] string element,
         [Description("An object of property name to value text, for example {\"Content\": \"OK\", \"Margin\": \"8\"}.")] JsonElement values,
-        CancellationToken cancellationToken) =>
-        bridge.SetPropertiesAsync(document, element, values, cancellationToken);
+        [Description(DocumentHelp)] int? document = null,
+        CancellationToken cancellationToken = default) =>
+        bridge.SetPropertiesAsync(bridge.Resolve(document), element, values, cancellationToken);
 
-    [McpServerTool(Name = "wpf_move", Destructive = false)]
+    [McpServerTool(Name = "wpf_move", Title = "Move an element", Destructive = false, OpenWorld = false)]
     [Description("Moves an element, as one undo step, the way its panel places it: another Grid cell {\"row\":2,\"column\":1}, Canvas coordinates {\"left\":10,\"top\":10}, a DockPanel side {\"dock\":\"Bottom\"}, another child position {\"index\":0} or another container {\"parent\":\"panel\",\"index\":0, …}. WinForms concepts (location, anchor, Dock=Fill) are refused with the WPF equivalent.")]
     public Task<string> Move(
-        [Description("The document id.")] int document,
         [Description(ElementHelp)] string element,
         [Description("The new slot.")] JsonElement to,
-        CancellationToken cancellationToken) =>
-        bridge.MoveAsync(document, element, to, cancellationToken);
+        [Description(DocumentHelp)] int? document = null,
+        CancellationToken cancellationToken = default) =>
+        bridge.MoveAsync(bridge.Resolve(document), element, to, cancellationToken);
 
-    [McpServerTool(Name = "wpf_resize", Destructive = false)]
+    [McpServerTool(Name = "wpf_resize", Title = "Resize an element", Destructive = false, OpenWorld = false)]
     [Description("Sets an element's Width and/or Height in design units (\"Auto\" lets the layout size it), as one undo step.")]
     public Task<string> Resize(
-        [Description("The document id.")] int document,
         [Description(ElementHelp)] string element,
         [Description("{\"width\": 120, \"height\": 30}")] JsonElement size,
-        CancellationToken cancellationToken) =>
-        bridge.ResizeAsync(document, element, size, cancellationToken);
+        [Description(DocumentHelp)] int? document = null,
+        CancellationToken cancellationToken = default) =>
+        bridge.ResizeAsync(bridge.Resolve(document), element, size, cancellationToken);
 
-    [McpServerTool(Name = "wpf_delete", Destructive = true)]
+    [McpServerTool(Name = "wpf_delete", Title = "Delete elements", Destructive = true, OpenWorld = false)]
     [Description("Deletes elements (with their children), as one undo step.")]
     public Task<string> Delete(
-        [Description("The document id.")] int document,
         [Description("The elements: x:Names or outline ids.")] string[] elements,
-        CancellationToken cancellationToken) =>
-        bridge.DeleteAsync(document, elements, cancellationToken);
+        [Description(DocumentHelp)] int? document = null,
+        CancellationToken cancellationToken = default) =>
+        bridge.DeleteAsync(bridge.Resolve(document), elements, cancellationToken);
 
-    [McpServerTool(Name = "wpf_set_event", Destructive = false)]
+    [McpServerTool(Name = "wpf_set_event", Title = "Wire an event", Destructive = false, OpenWorld = false)]
     [Description("Wires an event to a handler: writes the attribute and adds the handler stub to the x:Class code-behind (written to disk at once, like a code edit). Needs a document with an x:Class.")]
     public Task<string> SetEvent(
-        [Description("The document id.")] int document,
         [Description(ElementHelp)] string element,
         [Description("The event name, for example Click.")] string @event,
         [Description("The handler method name (optional; default name_Event).")] string? handler = null,
+        [Description(DocumentHelp)] int? document = null,
         CancellationToken cancellationToken = default) =>
-        bridge.SetEventAsync(document, element, @event, handler, cancellationToken);
+        bridge.SetEventAsync(bridge.Resolve(document), element, @event, handler, cancellationToken);
 
-    [McpServerTool(Name = "wpf_invoke_command", Destructive = false)]
-    [Description("Runs a designer command: undo, redo, or one of an element's designer actions (the smart tag, for example a Grid's \"Add row\"); an unknown command lists the available ones.")]
+    [McpServerTool(Name = "wpf_invoke_command", Title = "Run a designer command", Destructive = false, OpenWorld = false)]
+    [Description("Runs a designer command, one undo step: undo, redo, a layout command (z-order, align, same size, reset layout, ungroup) or one of an element's designer actions (the smart tag, for example a Grid's \"Add row\"). wpf_list_commands lists them.")]
     public Task<string> InvokeCommand(
-        [Description("The document id.")] int document,
-        [Description("undo, redo, or the action's name.")] string command,
-        [Description("The element whose action to run (for actions): " + ElementHelp)] string? element = null,
+        [Description("undo, redo, a layout command (align:left or Align Lefts, order:front, size:both...) or a designer action's name; wpf_list_commands lists them.")] string command,
+        [Description("The elements it acts on, the first one the reference (align, size) or the one whose action runs; empty for the user's selection.")] string[]? elements = null,
+        [Description(DocumentHelp)] int? document = null,
         CancellationToken cancellationToken = default) =>
-        bridge.InvokeCommandAsync(document, command, element, cancellationToken);
+        bridge.InvokeCommandAsync(bridge.Resolve(document), command, elements, cancellationToken);
 
-    [McpServerTool(Name = "wpf_save", Destructive = false, Idempotent = true)]
+    [McpServerTool(Name = "wpf_save", Title = "Save the document", Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Saves the document to disk. The other tools only change the open document; nothing reaches the file until this.")]
-    public Task<string> Save([Description("The document id.")] int document, CancellationToken cancellationToken) =>
-        bridge.SaveAsync(document, cancellationToken);
+    public Task<string> Save([Description(DocumentHelp)] int? document = null, CancellationToken cancellationToken = default) =>
+        bridge.SaveAsync(bridge.Resolve(document), cancellationToken);
 }
