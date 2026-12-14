@@ -106,7 +106,7 @@ public abstract class ModelProperty
 
     /// <summary>
     /// Gets the type of the property's values (the CLR property's type, or an attached property's <c>GetX</c> return
-    /// type), or null when the item's type has no such property. Since 1.1.
+    /// type), or null when the item's type has no such property.
     /// </summary>
     public virtual Type? PropertyType
     {
@@ -124,7 +124,7 @@ public abstract class ModelProperty
     /// Gets the value set in the source, or null when the property is not set: for an object written as a property
     /// element, its <see cref="ModelItem"/> (null for a collection property's items, however many); for attribute text,
     /// or the content property written as the element's text, the text converted to <see cref="PropertyType"/> (the
-    /// text itself for a string, a markup extension, or text that does not convert). Since 1.1.
+    /// text itself for a string, a markup extension, or text that does not convert).
     /// </summary>
     public virtual object? Value => SourceText;
 

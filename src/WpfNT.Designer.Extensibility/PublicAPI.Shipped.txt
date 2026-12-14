@@ -274,3 +274,5 @@ WpfNT.Designer.Extensibility.PropertyEditing.ItemTypeCatalog.ProjectTypes.get ->
 WpfNT.Designer.Extensibility.PropertyEditing.ItemTypeCatalog.ToolboxTypes.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
 abstract WpfNT.Designer.Extensibility.Model.ModelItem.ChangeType(System.Type! itemType) -> void
 virtual WpfNT.Designer.Extensibility.Model.ModelService.WpfQualifier.get -> string!
+virtual WpfNT.Designer.Extensibility.Model.ModelProperty.PropertyType.get -> System.Type?
+virtual WpfNT.Designer.Extensibility.Model.ModelProperty.Value.get -> object?

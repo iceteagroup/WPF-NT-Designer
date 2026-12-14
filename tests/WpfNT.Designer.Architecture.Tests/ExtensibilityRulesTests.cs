@@ -57,8 +57,8 @@ public sealed partial class ExtensibilityRulesTests
     }
 
     // Version 1 is frozen (as the MAUI NT designer's): PublicAPI.Shipped.txt is the 1.0 surface (the analyzers fail the
-    // build on any public change not listed); PublicAPI.Unshipped.txt only adds to it (1.1: ModelProperty.PropertyType
-    // and Value), with a minor version above 0, and the assembly version a design assembly binds to is 1.0.0.0 for
+    // build on any public change not listed); PublicAPI.Unshipped.txt only adds to it, with a minor version above 0,
+    // and the assembly version a design assembly binds to is 1.0.0.0 for
     // every 1.x. An addition must not break a design assembly built against 1.0: no abstract member (a derived class
     // would not implement it) and no member of a shipped interface (an implementation would not have it).
     [Fact]

@@ -15,10 +15,10 @@ API analyzers fail the build on any public change that is not listed, and `Publi
 additions that design assemblies built against 1.0 survive: no abstract member and no member of a 1.0 interface
 (`tests/WpfNT.Designer.Architecture.Tests`, `ThePublicApiIsFrozenAtVersionOne`).
 
-**1.1** adds `ModelProperty.PropertyType` (the property's value type) and `ModelProperty.Value` (the value set in the
+**1.0** includes `ModelProperty.PropertyType` (the property's value type) and `ModelProperty.Value` (the value set in the
 source: a property element's `ModelItem`, null for the items of a collection property, or attribute text or the
 content property's element text converted to the property type; markup extensions stay text), as the MAUI NT
-designer's 1.1 does.
+designer's does.
 
 - The assembly version is `1.0.0.0` for every 1.x release, so a design assembly built against any 1.x loads in every
   later 1.x designer. The package and file versions carry the minor and patch numbers.
@@ -29,10 +29,10 @@ designer's 1.1 does.
 
 Reference the API without copying it: the designer loads its own copy, and a design assembly's copy is never used.
 The NuGet package `WPF-NT.Designer.Extensibility` (its 1.x version; a prerelease carries a suffix, e.g.
-`1.1.0-preview.1`) has no dependencies: the design assembly gets WPF NT from its control's WPF NT reference.
+`1.0.0-preview.1`) has no dependencies: the design assembly gets WPF NT from its control's WPF NT reference.
 
 ```xml
-<PackageReference Include="WPF-NT.Designer.Extensibility" Version="1.1.*" PrivateAssets="all" ExcludeAssets="runtime" />
+<PackageReference Include="WPF-NT.Designer.Extensibility" Version="1.0.*" PrivateAssets="all" ExcludeAssets="runtime" />
 ```
 
 or, without the package, the assembly the designer builds:

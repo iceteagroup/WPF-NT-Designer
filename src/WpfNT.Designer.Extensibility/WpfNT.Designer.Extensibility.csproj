@@ -4,8 +4,7 @@
     assembly and WPF NT. Every built-in designer uses only this API. Public API changes are tracked in
     PublicAPI.Shipped.txt / PublicAPI.Unshipped.txt.
 
-    Version 1 is frozen: PublicAPI.Shipped.txt is its 1.0 surface and PublicAPI.Unshipped.txt lists the additions since
-    (1.1: ModelProperty.PropertyType and Value, as in the MAUI NT designer's API). Additions within 1.x go to
+    Version 1 is frozen: PublicAPI.Shipped.txt is its 1.0 surface. Additions within 1.x go to
     PublicAPI.Unshipped.txt and raise the minor version; the assembly version stays 1.0.0.0, so a design assembly built
     against any 1.x loads with every later 1.x designer. Removing or changing a shipped member is a breaking change:
     version 2.
@@ -24,11 +23,11 @@
     <RepositoryUrl>https://github.com/iceteagroup/WPF-NT-Designer</RepositoryUrl>
     <PackageProjectUrl>https://github.com/iceteagroup/WPF-NT-Designer</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Version>1.1.0</Version>
-    <!-- A prerelease is packed with VersionSuffix (dotnet pack -p:VersionSuffix=preview.1): 1.1.0-preview.1. -->
+    <Version>1.0.0</Version>
+    <!-- A prerelease is packed with VersionSuffix (dotnet pack -p:VersionSuffix=preview.1): 1.0.0-preview.1. -->
     <Version Condition="'$(VersionSuffix)' != ''">$(Version)-$(VersionSuffix)</Version>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.1.0.0</FileVersion>
+    <FileVersion>1.0.0.0</FileVersion>
   </PropertyGroup>
   <!--
     WPF NT (Directory.Build.targets: the WpfNt.Prebuilt package, or a local prebuilt folder) is not a dependency of the

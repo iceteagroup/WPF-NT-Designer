@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       version-suffix:
-        description: Prerelease suffix (e.g. preview.1 for 1.1.0-preview.1); empty for the release version
+        description: Prerelease suffix (e.g. preview.1 for 1.0.0-preview.1); empty for the release version
         required: false
         default: ''
       pack-only:

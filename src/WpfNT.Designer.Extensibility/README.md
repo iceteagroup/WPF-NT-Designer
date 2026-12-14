@@ -6,7 +6,7 @@ the control metadata, adorners, context menus, initializers, smart tag actions a
 `WpfNT.Designer.Extensibility`). The built-in designers use the same API.
 
 ```xml
-<PackageReference Include="WPF-NT.Designer.Extensibility" Version="1.1.*" PrivateAssets="all" ExcludeAssets="runtime" />
+<PackageReference Include="WPF-NT.Designer.Extensibility" Version="1.0.*" PrivateAssets="all" ExcludeAssets="runtime" />
 ```
 
 The package has no dependencies: the design assembly gets WPF-NT from its control's WPF-NT reference, and the designer
