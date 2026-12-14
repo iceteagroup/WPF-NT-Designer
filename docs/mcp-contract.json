@@ -1,0 +1,47 @@
+{
+  "about": "The NT designers' shared MCP tool contract (winforms-nt, wpf-nt and maui-nt designers). The same file is in each designer's repository (docs/mcp-contract.json); each runs its conformance tests against it (McpConformanceTests). A change here is made in all three. Tool names are the designer's prefix and the name below. document: optional means an optional integer argument 'document' (the active document when omitted); none means no such argument. required: arguments every designer requires (a designer may require more). readOnly: the tool's readOnlyHint. Every tool has a title and a description and openWorldHint false.",
+  "version": 1,
+  "designers": {
+    "winforms": { "prefix": "winforms_", "extras": [] },
+    "wpf": { "prefix": "wpf_", "extras": ["write_source", "get_data_context", "list_resources"] },
+    "maui": { "prefix": "maui_", "extras": ["write_source", "get_data_context", "list_resources"] }
+  },
+  "tools": {
+    "get_context": { "readOnly": true, "document": "none", "required": [] },
+    "list_documents": { "readOnly": true, "document": "none", "required": [] },
+    "open_document": { "readOnly": false, "document": "none", "required": ["path"] },
+    "set_selection": { "readOnly": false, "document": "optional", "required": ["elements"] },
+    "get_outline": { "readOnly": true, "document": "optional", "required": [] },
+    "get_properties": { "readOnly": true, "document": "optional", "required": ["element"] },
+    "get_source": { "readOnly": true, "document": "optional", "required": [] },
+    "list_events": { "readOnly": true, "document": "optional", "required": ["element"] },
+    "list_toolbox": { "readOnly": true, "document": "optional", "required": [] },
+    "list_commands": { "readOnly": true, "document": "optional", "required": [] },
+    "render": { "readOnly": true, "document": "optional", "required": [] },
+    "check": { "readOnly": true, "document": "optional", "required": [] },
+    "add_component": { "readOnly": false, "document": "optional", "required": ["type"] },
+    "set_properties": { "readOnly": false, "document": "optional", "required": ["element", "values"] },
+    "move": { "readOnly": false, "document": "optional", "required": [] },
+    "resize": { "readOnly": false, "document": "optional", "required": ["element"] },
+    "delete": { "readOnly": false, "document": "optional", "required": ["elements"] },
+    "set_event": { "readOnly": false, "document": "optional", "required": ["element"] },
+    "invoke_command": { "readOnly": false, "document": "optional", "required": ["command"] },
+    "apply": { "readOnly": false, "document": "optional", "required": ["operations"] },
+    "set_preview": { "readOnly": false, "document": "optional", "required": [] },
+    "save": { "readOnly": false, "document": "optional", "required": [] },
+    "write_source": { "readOnly": false, "document": "optional", "required": [] },
+    "get_data_context": { "readOnly": true, "document": "optional", "required": [] },
+    "list_resources": { "readOnly": true, "document": "optional", "required": [] }
+  },
+  "instructions": {
+    "mention": ["get_context", "open_document", "apply", "check", "winforms_", "wpf_", "maui_"]
+  },
+  "results": {
+    "get_context": "designer is the designer's name; document is null with no open document, else an object with document (the id) and activeAt",
+    "list_documents": "documents: each with document (the id) and path; the active one has active true",
+    "apply": "results (one per operation), problems; a refused operation fails the call with 'Operation N (op): ... Nothing was changed.'",
+    "check": "problems: each with severity, code and message",
+    "render": "an image/png content block",
+    "open_document": "a missing file fails with '... does not exist'"
+  }
+}
