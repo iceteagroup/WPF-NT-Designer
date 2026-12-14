@@ -32,6 +32,8 @@ internal sealed record ServerOptions
                                              (wpf-nt-designer-mcp). Under an IDE host it also adds the launcher
                                              to the user config of every agent found.
           --no-mcp-register                  With --mcp: do not write the launcher into the agents' configs.
+          --no-mcp-headless                  With --mcp: open_document only asks the IDE to open a file, never
+                                             opens it in the server alone (no IDE designer shows it).
           --snap-to-grid                     Drags snap to the grid (Visual Studio's Snap to gridlines; off by default).
           --no-snaplines                     Drags do not snap to snap lines (Snap to snaplines; on by default).
           --show-grid                        Draw the snapping grid on the artboard (Show snapping grid; off by default).
@@ -84,6 +86,12 @@ internal sealed record ServerOptions
     /// </summary>
     public bool McpRegister { get; init; } = true;
 
+    /// <summary>
+    /// Gets a value indicating whether the MCP open_document may open a file in the server alone (headless) when no
+    /// IDE designer can show it (<c>--no-mcp-headless</c> turns it off).
+    /// </summary>
+    public bool McpHeadless { get; init; } = true;
+
     public bool Help { get; init; }
 
     /// <summary>Gets the snapping and grid options the server starts with (Phase 16b; the host's settings).</summary>
@@ -134,6 +142,12 @@ internal sealed record ServerOptions
             if (name == "--no-mcp-register")
             {
                 options = options with { McpRegister = false };
+                continue;
+            }
+
+            if (name == "--no-mcp-headless")
+            {
+                options = options with { McpHeadless = false };
                 continue;
             }
 

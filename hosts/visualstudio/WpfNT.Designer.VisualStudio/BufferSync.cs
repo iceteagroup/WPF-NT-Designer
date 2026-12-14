@@ -78,6 +78,21 @@ internal sealed class BufferSync : IDisposable
                 : new JObject();
         });
         rpc.OnRequest("host/editFile", EditFileAsync);
+
+        // An agent's open_document (MCP): the file in the WPF NT designer, or its designer brought forward.
+        rpc.OnRequest("host/openDocument", async p =>
+        {
+            await jtf.SwitchToMainThreadAsync();
+            string file = p["path"]?.Value<string>() ?? string.Empty;
+            if (!file.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase) || !System.IO.File.Exists(file))
+            {
+                return new JObject { ["opened"] = false, ["message"] = $"{System.IO.Path.GetFileName(file)} is not a .xaml file that exists." };
+            }
+
+            VsShellUtilities.OpenDocumentWithSpecificEditor(services, file, new Guid(PackageIds.EditorFactoryGuidString), VSConstants.LOGVIEWID_Primary, out _, out _, out Microsoft.VisualStudio.Shell.Interop.IVsWindowFrame frame);
+            frame?.Show();
+            return new JObject { ["opened"] = frame is not null };
+        });
         buffer.Changed += OnBufferChanged;
         if (buffer.Properties.TryGetProperty(typeof(ITextDocument), out ITextDocument textDocument))
         {

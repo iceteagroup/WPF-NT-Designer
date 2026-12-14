@@ -115,6 +115,8 @@ public sealed class ServerOptionsTests
         ServerOptions o = ServerOptions.Parse(["--mcp", "--no-mcp-register"]).Options!;
         Assert.True(o.Mcp);
         Assert.False(o.McpRegister);
+        Assert.True(o.McpHeadless);
+        Assert.False(ServerOptions.Parse(["--mcp", "--no-mcp-headless"]).Options!.McpHeadless);
     }
 
     [Fact]

@@ -589,6 +589,15 @@ export interface HostEditFileResult {
   documentText?: string;
 }
 
+export interface HostOpenDocumentParams {
+  path: string;
+}
+
+export interface HostOpenDocumentResult {
+  opened: boolean;
+  message?: string;
+}
+
 export interface HostReadFileParams {
   path: string;
 }
@@ -1220,6 +1229,7 @@ export interface Requests {
 /** Server-to-client requests (to an IDE host's own connection): method name to params and result. */
 export interface ServerRequests {
   'host/editFile': { params: HostEditFileParams; result: HostEditFileResult };
+  'host/openDocument': { params: HostOpenDocumentParams; result: HostOpenDocumentResult };
   'host/readFile': { params: HostReadFileParams; result: HostReadFileResult };
 }
 
@@ -1296,6 +1306,7 @@ export const Methods = {
   'glyphs/update': { kind: 'serverNotification', params: 'GlyphsUpdateParams' },
   'grid/track': { kind: 'request', params: 'GridTrackParams', result: 'EmptyResult' },
   'host/editFile': { kind: 'serverRequest', params: 'HostEditFileParams', result: 'HostEditFileResult' },
+  'host/openDocument': { kind: 'serverRequest', params: 'HostOpenDocumentParams', result: 'HostOpenDocumentResult' },
   'host/readFile': { kind: 'serverRequest', params: 'HostReadFileParams', result: 'HostReadFileResult' },
   'input/key': { kind: 'request', params: 'KeyInputParams', result: 'EmptyResult' },
   'input/pointer': { kind: 'request', params: 'PointerInputParams', result: 'EmptyResult' },
@@ -1783,6 +1794,13 @@ export const schema: Readonly<Record<string, Readonly<Record<string, FieldSchema
     applied: { kind: 'boolean' },
     message: { kind: 'string', optional: true },
     documentText: { kind: 'string', optional: true },
+  },
+  HostOpenDocumentParams: {
+    path: { kind: 'string' },
+  },
+  HostOpenDocumentResult: {
+    opened: { kind: 'boolean' },
+    message: { kind: 'string', optional: true },
   },
   HostReadFileParams: {
     path: { kind: 'string' },

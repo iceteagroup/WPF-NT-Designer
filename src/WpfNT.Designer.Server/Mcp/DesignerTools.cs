@@ -27,10 +27,12 @@ internal sealed class DesignerTools(DesignerBridge bridge)
         + "the designer checks every edit against the live element tree, writes the XAML itself and shows it at once; an edit to the file by hand races the designer's. "
         + "Leave out document to act on the document the user is working in now: it follows the user when they switch to another document mid-conversation, and every result names the document it acted on. "
         + "When the user says this, these, here or the selected element, call wpf_get_context first: it gives the active document and the selection. "
+        + "To work on a XAML file that is not open, open it with wpf_open_document. "
         + "If other NT designers (winforms_, wpf_, maui_) are connected too, the user is in the one whose get_context reports the latest activeAt. "
         + "Elements are named by x:Name or outline id (e3); values are XAML attribute text. Every write is one undo step and is applied whole or not at all; wpf_invoke_command undo takes it back. "
         + "Build or change a layout with wpf_apply (a list of operations in one call and one undo step, with $refs to the elements it adds), "
         + "or write the XAML with wpf_write_source when markup is simpler (styles, templates, resources, a whole new layout): the designer loads it and reports what it refuses. "
+        + "For bindings, wpf_get_data_context gives the data context's type and members, and the apply operation set_binding checks the path; wpf_list_resources lists the resources an element can use. "
         + "Both return the problems wpf_check finds (load errors, unknown types or properties, broken bindings and resources, overlaps, elements outside their parent): fix them, then look with wpf_render. Nothing is saved until wpf_save.";
 
     [McpServerTool(Name = "wpf_list_documents", Title = "List open documents", ReadOnly = true, Idempotent = true, OpenWorld = false)]
@@ -40,6 +42,13 @@ internal sealed class DesignerTools(DesignerBridge bridge)
     [McpServerTool(Name = "wpf_get_context", Title = "What the user is working on", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("What the user is working on now: the active document (the one the tools act on without a document), when the user last worked in it (activeAt), and the selected elements with their id, x:Name, type and bounds. Call it first when the user says this, these, here or the selected element.")]
     public Task<string> GetContext(CancellationToken cancellationToken) => bridge.GetContextAsync(cancellationToken);
+
+    [McpServerTool(Name = "wpf_open_document", Title = "Open a XAML file in the designer", Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Opens a .xaml file in the designer and makes it the active document, so the other tools act on it. With an IDE designer open it opens in the IDE (the user sees it); otherwise the designer server opens it on its own (headless: the tools see and change it, render shows it, save writes it). An open document is just made active. Returns its document id.")]
+    public Task<string> OpenDocument(
+        [Description("The full path of the .xaml file.")] string path,
+        CancellationToken cancellationToken = default) =>
+        bridge.OpenDocumentAsync(path, cancellationToken);
 
     [McpServerTool(Name = "wpf_set_selection", Title = "Select elements", Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Selects elements in the user's designer (the first is the primary selection), to show the user what you mean or what you changed. Not an edit: nothing is written and nothing is added to undo.")]
@@ -180,7 +189,11 @@ internal sealed class DesignerTools(DesignerBridge bridge)
         + "Each operation is an object with \"op\": "
         + "add {type, parent?, placement?, ref?, values?} (placement as in wpf_add_component; values are set on the new element), "
         + "set {element, values} (null resets a property), move {element, to} (as wpf_move), resize {element, size}, delete {elements}, "
-        + "set_event {element, event, handler?}, command {command, elements?} (layout commands and designer actions; not undo or redo). "
+        + "set_event {element, event, handler?}, command {command, elements?} (layout commands and designer actions; not undo or redo), "
+        + "set_binding {element, property, path, mode?, updateSourceTrigger?, converter?, stringFormat?, fallbackValue?, elementName?} (the path is checked against the design-time data context, or elementName's type; converter is a resource key in scope), "
+        + "set_data_context {element?, type} (the design-time data context, a type of the built project; the root when no element), "
+        + "create_resource {element, kind, key?, applyToAll?, property?, file?, templateProperty?} (kind styleCopy, styleEmpty, templateCopy, templateEmpty, or convert to move a property's value into a resource; the element uses it), "
+        + "apply_resource {element, key} (a keyed resource in scope, set on the property its type fits). "
         + "An add with \"ref\": \"ok\" lets later operations name the new element \"$ok\" (in element, elements, parent and to.parent); the ref becomes its x:Name unless values give one. "
         + "When one operation is refused nothing is changed, and the error names it. Returns each operation's result and the problems wpf_check finds afterwards.")]
     public Task<string> Apply(
@@ -204,6 +217,41 @@ internal sealed class DesignerTools(DesignerBridge bridge)
     [Description("What is wrong with a document, as the designer sees it: load errors, unknown types or properties, broken bindings and resources, designer failures, and a layout lint (elements of zero size, outside or clipped by their parent, siblings drawn over each other, duplicate tab indexes). Each problem has a severity, a code, a message and the element when known. wpf_apply and wpf_write_source return the same list.")]
     public Task<string> Check([Description(DocumentHelp)] int? document = null, CancellationToken cancellationToken = default) =>
         bridge.CheckAsync(bridge.Resolve(document), cancellationToken);
+
+    [McpServerTool(Name = "wpf_get_data_context", Title = "Get the data context", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("The design-time data context an element sees (its type and where it comes from) and the members at a path of it, to write bindings whose path exists. With types=true it lists the project's types that can be a data context instead (set one with the apply operation set_data_context).")]
+    public Task<string> GetDataContext(
+        [Description("The element (optional; the root when omitted): " + ElementHelp)] string? element = null,
+        [Description("A path from the context, such as Customer.Address (optional; the context's own members when omitted).")] string? path = null,
+        [Description("List the project's data context types instead (optional).")] bool types = false,
+        [Description("With types: only types whose name contains this text (optional).")] string? filter = null,
+        [Description(DocumentHelp)] int? document = null,
+        CancellationToken cancellationToken = default) =>
+        types
+            ? bridge.ListDataTypesAsync(bridge.Resolve(document), filter, cancellationToken)
+            : bridge.GetDataContextAsync(bridge.Resolve(document), element, path, cancellationToken);
+
+    [McpServerTool(Name = "wpf_list_resources", Title = "List resources", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("The keyed resources an element can use ({StaticResource key}, apply_resource, a binding's converter), nearest scope first: key, type, whether it is a converter and where it is defined. With property, only those that fit the property's type.")]
+    public Task<string> ListResources(
+        [Description("The element (optional; the root when omitted): " + ElementHelp)] string? element = null,
+        [Description("A property of the element: only resources that fit its type (optional).")] string? property = null,
+        [Description("Include the system resources (SystemColors and the like; optional).")] bool includeSystem = false,
+        [Description(DocumentHelp)] int? document = null,
+        CancellationToken cancellationToken = default) =>
+        bridge.ListResourcesAsync(bridge.Resolve(document), element, property, includeSystem, cancellationToken);
+
+    [McpServerTool(Name = "wpf_set_preview", Title = "Set the preview", Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("How a document is shown: its design size (d:DesignWidth and d:DesignHeight on the root, read only by the designer; one undo step), the artboard background (plain or checkerboard) and whether effects are drawn. With no arguments it only reads. Returns the settings and the choices.")]
+    public Task<string> SetPreview(
+        [Description("The design width, in design units (optional).")] double? designWidth = null,
+        [Description("The design height, in design units (optional).")] double? designHeight = null,
+        [Description("Remove the design size (optional).")] bool clearDesignSize = false,
+        [Description("The artboard background: plain or checkerboard (optional).")] string? background = null,
+        [Description("Draw effects such as drop shadows and blurs (optional).")] bool? effects = null,
+        [Description(DocumentHelp)] int? document = null,
+        CancellationToken cancellationToken = default) =>
+        bridge.SetPreviewAsync(bridge.Resolve(document), designWidth, designHeight, clearDesignSize, background, effects, cancellationToken);
 
     [McpServerTool(Name = "wpf_save", Title = "Save the document", Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Saves the document to disk. The other tools only change the open document; nothing reaches the file until this.")]

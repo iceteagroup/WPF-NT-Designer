@@ -435,7 +435,7 @@ internal sealed partial class DesignerBridge(
 
     /// <summary>The document a tool acts on: the one it names, else the one the user worked in last.</summary>
     public int Resolve(int? document) =>
-        document ?? Active()?.Id ?? throw new McpException("No XAML document is open in the WPF NT designer. Open a XAML file in the designer first.");
+        document ?? Active()?.Id ?? throw new McpException("No XAML document is open in the WPF NT designer. Open one with wpf_open_document (the path of a .xaml file), or ask the user to open it in the designer.");
 
     public async Task<string> GetContextAsync(CancellationToken cancellationToken)
     {
@@ -599,7 +599,7 @@ internal sealed partial class DesignerBridge(
     private SurfaceDocument Open(int document) =>
         registry.TryGet(document, out SurfaceDocument d) && registry.Documents().Contains(d)
             ? d
-            : throw new McpException($"Document {document} is not open in a designer. wpf_list_documents lists the open ones; open the XAML in the IDE's designer first.");
+            : throw new McpException($"Document {document} is not open in a designer. wpf_list_documents lists the open ones; wpf_open_document opens a XAML file.");
 
     // The endpoint's session attaches to a document (as a panel client does) before addressing it.
     private async Task<LoopbackClient> AttachAsync(int document, CancellationToken cancellationToken)

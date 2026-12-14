@@ -128,6 +128,13 @@ export class SourceSync implements vscode.Disposable {
     // Answered at once, not behind the queue: the queue can hold a send() whose document/update waits on the server for
     // the very request that waits for this answer. The hashes keep it from applying anything on a stale base.
     rpc.onRequest('host/editFile', p => this.editFile(p as EditFileParams));
+    // An agent's open_document (MCP): the file in the designer, or its designer brought forward.
+    rpc.onRequest('host/openDocument', async p => {
+      const uri = workspaceFile((p as { path?: unknown }).path);
+      if (!uri.fsPath.toLowerCase().endsWith('.xaml')) return { opened: false, message: `${basename(uri.fsPath)} is not a .xaml file.` };
+      void vscode.commands.executeCommand('vscode.openWith', uri, 'wpfnt.designer');
+      return { opened: true };
+    });
     this.dirty = document.isDirty;
     this.subscriptions.push(vscode.workspace.onDidChangeTextDocument(e => {
       if (e.document !== document) return;

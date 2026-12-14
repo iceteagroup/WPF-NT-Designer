@@ -60,6 +60,8 @@ class DocumentSync(
         }
         rpc.onRequest("host/readFile") { params -> onEdt { readFile(params.get("path").asString) } }
         rpc.onRequest("host/editFile") { params -> onEdt { editFile(params) } }
+        // An agent's open_document (MCP): the file in the designer, or its designer brought forward.
+        rpc.onRequest("host/openDocument") { params -> onEdt { openDocument(params.get("path").asString) } }
         document.addDocumentListener(object : DocumentListener {
             override fun documentChanged(event: DocumentEvent) {
                 if (!applying) {
@@ -153,6 +155,17 @@ class DocumentSync(
         val file = path.replace('\\', '/')
         if (!file.startsWith("$base/", ignoreCase = TextSync.pathsIgnoreCase)) throw IllegalArgumentException("${file.substringAfterLast('/')} is not in the project.")
         return path
+    }
+
+    private fun openDocument(path: String): JsonObject {
+        val file = LocalFileSystem.getInstance().refreshAndFindFileByPath(inProject(path).replace('\\', '/'))
+        if (file == null || !file.name.endsWith(".xaml", ignoreCase = true)) {
+            return JsonObject().apply { addProperty("opened", false); addProperty("message", "${path.substringAfterLast('/').substringAfterLast('\\')} is not a .xaml file in the project.") }
+        }
+        val manager = com.intellij.openapi.fileEditor.FileEditorManager.getInstance(project)
+        manager.openFile(file, true)
+        manager.setSelectedEditor(file, DESIGNER_EDITOR_TYPE)
+        return JsonObject().apply { addProperty("opened", true) }
     }
 
     private fun readFile(path: String): JsonObject =

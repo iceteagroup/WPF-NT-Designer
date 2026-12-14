@@ -83,3 +83,26 @@ public sealed record HostEditFileResult
     /// </summary>
     public string? DocumentText { get; init; }
 }
+
+/// <summary>
+/// Opens a XAML file in the IDE's designer (MCP open_document): the host opens the file with the designer, or brings
+/// its designer forward when it is open, and answers once it asked the IDE to. The designer page then opens the
+/// document as usual (<c>document/open</c>). Sent only to a connection that declared
+/// <see cref="InitializeParams.HostEditsFiles"/>; hosts refuse paths outside the workspace.
+/// </summary>
+[RpcMethod("host/openDocument", RpcMessageKind.ServerRequest, Result = typeof(HostOpenDocumentResult))]
+public sealed record HostOpenDocumentParams
+{
+    /// <summary>Gets the full path of the file.</summary>
+    public required string Path { get; init; }
+}
+
+/// <summary>Result of <c>host/openDocument</c>.</summary>
+public sealed record HostOpenDocumentResult
+{
+    /// <summary>Gets a value indicating whether the IDE is opening the file in the designer.</summary>
+    public required bool Opened { get; init; }
+
+    /// <summary>Gets why it is not, for people.</summary>
+    public string? Message { get; init; }
+}

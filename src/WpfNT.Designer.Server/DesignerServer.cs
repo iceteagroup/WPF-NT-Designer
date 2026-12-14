@@ -70,7 +70,10 @@ internal sealed class DesignerServer : IAsyncDisposable
             Documents,
             Hosts,
             (socket, cancellationToken) => new DesignerSession(socket, ServerInformation, Hosts, Documents, allowCompression: false, LoggerFactory.CreateLogger<DesignerSession>()) { IsAgent = true }.RunAsync(cancellationToken),
-            LoggerFactory.CreateLogger<DesignerBridge>());
+            LoggerFactory.CreateLogger<DesignerBridge>())
+        {
+            AllowHeadless = options.McpHeadless,
+        };
     }
 
     // App.xaml's buffer through the IDE host of an open document (host/readFile; Phase 16h), for the restart after

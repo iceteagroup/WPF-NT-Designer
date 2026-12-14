@@ -198,8 +198,20 @@ internal sealed partial class DesignerBridge
                 return Strip(await InvokeCommandAsync(document, command, elements, cancellationToken), "command");
             }
 
+            case "set_binding":
+                return await SetBindingAsync(document, Ref(Need("element")), op, Ref, cancellationToken);
+
+            case "set_data_context":
+                return await SetDataContextAsync(document, Str("element") is { } dc ? Ref(dc) : null, Need("type"), cancellationToken);
+
+            case "create_resource":
+                return await CreateResourceAsync(document, Ref(Need("element")), op, cancellationToken);
+
+            case "apply_resource":
+                return await ApplyResourceAsync(document, Ref(Need("element")), Need("key"), cancellationToken);
+
             default:
-                throw new McpException("\"op\" must be add, set, move, resize, delete, set_event or command.");
+                throw new McpException("\"op\" must be add, set, move, resize, delete, set_event, command, set_binding, set_data_context, create_resource or apply_resource.");
         }
     }
 

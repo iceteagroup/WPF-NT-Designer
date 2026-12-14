@@ -29,10 +29,10 @@ public sealed class McpToolTests : IAsyncLifetime
         Assert.Equal(
             [
                 "wpf_add_component", "wpf_apply", "wpf_check", "wpf_delete", "wpf_get_context",
-                "wpf_get_outline", "wpf_get_properties", "wpf_get_source", "wpf_invoke_command", "wpf_list_commands",
-                "wpf_list_documents", "wpf_list_events", "wpf_list_toolbox", "wpf_move", "wpf_render",
-                "wpf_resize", "wpf_save", "wpf_set_event", "wpf_set_properties", "wpf_set_selection",
-                "wpf_write_source",
+                "wpf_get_data_context", "wpf_get_outline", "wpf_get_properties", "wpf_get_source", "wpf_invoke_command",
+                "wpf_list_commands", "wpf_list_documents", "wpf_list_events", "wpf_list_resources", "wpf_list_toolbox",
+                "wpf_move", "wpf_open_document", "wpf_render", "wpf_resize", "wpf_save",
+                "wpf_set_event", "wpf_set_preview", "wpf_set_properties", "wpf_set_selection", "wpf_write_source",
             ],
             tools.Select(t => t.Name).Order(StringComparer.Ordinal));
         Assert.All(tools, t => Assert.False(string.IsNullOrWhiteSpace(t.Description)));

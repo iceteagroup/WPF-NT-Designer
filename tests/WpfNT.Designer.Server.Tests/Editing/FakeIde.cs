@@ -73,6 +73,15 @@ internal sealed class FakeIde : IDisposable
         return answer.Task;
     }
 
+    /// <summary>
+    /// Gets or sets what the IDE does on <c>host/openDocument</c> (the path in, the result's JSON out); null answers
+    /// that it does not open documents.
+    /// </summary>
+    public Func<string, Task<string>>? OpenDocument { get; set; }
+
+    /// <summary>Gets the paths <c>host/openDocument</c> asked for.</summary>
+    public List<string> Opened { get; } = [];
+
     /// <summary>Gets or sets the answer to <c>host/editFile</c>: null to apply, else the refusal's message.</summary>
     public string? Refuse { get; set; }
 
@@ -231,6 +240,18 @@ internal sealed class FakeIde : IDisposable
         {
             string result;
             string path = parameters.GetProperty("path").GetString()!;
+            if (method == "host/openDocument")
+            {
+                lock (gate)
+                {
+                    Opened.Add(path);
+                }
+
+                result = OpenDocument is { } open ? await open(path) : """{"opened":false,"message":"This IDE does not open documents."}""";
+                await SendAsync($$$"""{"jsonrpc":"2.0","id":{{{id.GetRawText()}}},"result":{{{result}}}}""");
+                return;
+            }
+
             lock (gate)
             {
                 if (method == "host/readFile")
