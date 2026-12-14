@@ -29,7 +29,9 @@ internal sealed class DesignerTools(DesignerBridge bridge)
         + "When the user says this, these, here or the selected element, call wpf_get_context first: it gives the active document and the selection. "
         + "If other NT designers (winforms_, wpf_, maui_) are connected too, the user is in the one whose get_context reports the latest activeAt. "
         + "Elements are named by x:Name or outline id (e3); values are XAML attribute text. Every write is one undo step and is applied whole or not at all; wpf_invoke_command undo takes it back. "
-        + "Check a layout with wpf_render or wpf_get_outline after changing it. Nothing is saved until wpf_save.";
+        + "Build or change a layout with wpf_apply (a list of operations in one call and one undo step, with $refs to the elements it adds), "
+        + "or write the XAML with wpf_write_source when markup is simpler (styles, templates, resources, a whole new layout): the designer loads it and reports what it refuses. "
+        + "Both return the problems wpf_check finds (load errors, unknown types or properties, broken bindings and resources, overlaps, elements outside their parent): fix them, then look with wpf_render. Nothing is saved until wpf_save.";
 
     [McpServerTool(Name = "wpf_list_documents", Title = "List open documents", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Lists the documents open in a designer (only these can be read and edited): id, path, root type, whether they can be edited and have unsaved changes.")]
@@ -172,6 +174,36 @@ internal sealed class DesignerTools(DesignerBridge bridge)
         [Description(DocumentHelp)] int? document = null,
         CancellationToken cancellationToken = default) =>
         bridge.InvokeCommandAsync(bridge.Resolve(document), command, elements, cancellationToken);
+
+    [McpServerTool(Name = "wpf_apply", Title = "Apply edits in one step", Destructive = true, OpenWorld = false)]
+    [Description("Applies a list of operations to a document as ONE undo step, in order, all or nothing: the main way to build or change a layout. "
+        + "Each operation is an object with \"op\": "
+        + "add {type, parent?, placement?, ref?, values?} (placement as in wpf_add_component; values are set on the new element), "
+        + "set {element, values} (null resets a property), move {element, to} (as wpf_move), resize {element, size}, delete {elements}, "
+        + "set_event {element, event, handler?}, command {command, elements?} (layout commands and designer actions; not undo or redo). "
+        + "An add with \"ref\": \"ok\" lets later operations name the new element \"$ok\" (in element, elements, parent and to.parent); the ref becomes its x:Name unless values give one. "
+        + "When one operation is refused nothing is changed, and the error names it. Returns each operation's result and the problems wpf_check finds afterwards.")]
+    public Task<string> Apply(
+        [Description("The operations, in order, e.g. [{\"op\":\"add\",\"type\":\"StackPanel\",\"ref\":\"buttons\"}, {\"op\":\"add\",\"type\":\"Button\",\"parent\":\"$buttons\",\"values\":{\"x:Name\":\"ok\",\"Content\":\"OK\"}}].")] JsonElement[] operations,
+        [Description(DocumentHelp)] int? document = null,
+        CancellationToken cancellationToken = default) =>
+        bridge.ApplyAsync(bridge.Resolve(document), operations, cancellationToken);
+
+    [McpServerTool(Name = "wpf_write_source", Title = "Write the XAML", Destructive = true, OpenWorld = false)]
+    [Description("Changes the document's XAML as text, as one undo step: edits replace text quoted exactly from the XAML now (each oldText found once), or text replaces the whole XAML read last with wpf_get_source. "
+        + "A change the user made since is rebased (or the write is refused when it overlaps). The designer loads the result at once and shows it; returns the problems wpf_check finds. "
+        + "Prefer it for markup (styles, templates, resources, a new layout); use wpf_apply or the element tools for edits of single elements.")]
+    public Task<string> WriteSource(
+        [Description("Replacements: [{\"oldText\": \"<Button Content=\\\"OK\\\"/>\", \"newText\": \"<Button Content=\\\"Save\\\"/>\"}], applied in order.")] JsonElement? edits = null,
+        [Description("The whole new XAML (instead of edits); read the XAML with wpf_get_source first.")] string? text = null,
+        [Description(DocumentHelp)] int? document = null,
+        CancellationToken cancellationToken = default) =>
+        bridge.WriteSourceAsync(bridge.Resolve(document), text, edits, cancellationToken);
+
+    [McpServerTool(Name = "wpf_check", Title = "Check the document", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("What is wrong with a document, as the designer sees it: load errors, unknown types or properties, broken bindings and resources, designer failures, and a layout lint (elements of zero size, outside or clipped by their parent, siblings drawn over each other, duplicate tab indexes). Each problem has a severity, a code, a message and the element when known. wpf_apply and wpf_write_source return the same list.")]
+    public Task<string> Check([Description(DocumentHelp)] int? document = null, CancellationToken cancellationToken = default) =>
+        bridge.CheckAsync(bridge.Resolve(document), cancellationToken);
 
     [McpServerTool(Name = "wpf_save", Title = "Save the document", Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Saves the document to disk. The other tools only change the open document; nothing reaches the file until this.")]

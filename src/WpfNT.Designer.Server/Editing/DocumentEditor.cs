@@ -826,6 +826,42 @@ internal sealed class DocumentEditor
         });
     }
 
+    /// <summary>Gets the number of undo steps (an MCP apply merges the steps it made above it into one).</summary>
+    public int UndoDepth => undo.Count;
+
+    /// <summary>
+    /// Merges the undo steps above <paramref name="depth"/> into one: the text before the first of them, and one change
+    /// of a linked file (an event handler's code-behind). Returns false, changing nothing, when they change more than
+    /// one other file, which one step cannot hold.
+    /// </summary>
+    public bool MergeUndo(int depth)
+    {
+        if (undo.Count - depth < 2)
+        {
+            return true;
+        }
+
+        UndoStep[] steps = [.. undo.Take(undo.Count - depth)];
+        FileChange[] linked = [.. steps.Select(s => s.Linked).OfType<FileChange>()];
+        if (linked.Select(l => l.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1)
+        {
+            return false;
+        }
+
+        foreach (UndoStep _ in steps)
+        {
+            undo.Pop();
+        }
+
+        UndoStep first = steps[^1];
+        FileChange? change = linked.Length == 0 ? null : new FileChange(linked[^1].Path, linked[^1].Before, linked[0].After, linked.Any(l => l.AffectsRendering));
+        undo.Push(new UndoStep(first.Text, change, first.Selection));
+        return true;
+    }
+
+    /// <summary>Forgets the steps undone (an apply that failed and was undone leaves nothing to redo).</summary>
+    public void ClearRedo() => redo.Clear();
+
     public EditResult? Undo()
     {
         if (undo.Count == 0)

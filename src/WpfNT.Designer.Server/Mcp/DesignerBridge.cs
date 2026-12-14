@@ -151,6 +151,7 @@ internal sealed partial class DesignerBridge(
     {
         LoopbackClient c = await AttachAsync(document, cancellationToken);
         DocumentTextResult text = await c.RequestAsync("document/text", new DocumentTextParams { DocumentId = document }, ProtocolJsonContext.Default.DocumentTextParams, ProtocolJsonContext.Default.DocumentTextResult, cancellationToken);
+        Read(document, text.Text);
         return text.Text;
     }
 
