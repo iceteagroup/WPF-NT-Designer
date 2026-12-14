@@ -4,6 +4,49 @@ Designers for controls live in **design assemblies**, separate from the runtime 
 public API in `WpfNT.Designer.Extensibility`. The built-in designers (`src/WpfNT.Designer.Design`) use exactly the same
 API; an architecture test enforces it. `samples/ThirdPartyControl` is a complete example.
 
+The MAUI NT designer's API (`MauiNT.Designer.Extensibility`) has the same shape on MAUI types, and the three NT
+designers ship their APIs as packages named alike: `WinForms-NT.Designer.Extensibility`,
+`WPF-NT.Designer.Extensibility` and `MAUI-NT.Designer.Extensibility`.
+
+## Version
+
+The API is **version 1, frozen**. Its surface is `src/WpfNT.Designer.Extensibility/PublicAPI.Shipped.txt`; the public
+API analyzers fail the build on any public change that is not listed, and `PublicAPI.Unshipped.txt` lists only
+additions that design assemblies built against 1.0 survive: no abstract member and no member of a 1.0 interface
+(`tests/WpfNT.Designer.Architecture.Tests`, `ThePublicApiIsFrozenAtVersionOne`).
+
+**1.1** adds `ModelProperty.PropertyType` (the property's value type) and `ModelProperty.Value` (the value set in the
+source: a property element's `ModelItem`, null for the items of a collection property, or attribute text or the
+content property's element text converted to the property type; markup extensions stay text), as the MAUI NT
+designer's 1.1 does.
+
+- The assembly version is `1.0.0.0` for every 1.x release, so a design assembly built against any 1.x loads in every
+  later 1.x designer. The package and file versions carry the minor and patch numbers.
+- A 1.x release may add members and types (listed in `PublicAPI.Unshipped.txt` until it ships, then moved to
+  `PublicAPI.Shipped.txt`); it never removes or changes a shipped one. That would be version 2.
+
+## The package
+
+Reference the API without copying it: the designer loads its own copy, and a design assembly's copy is never used.
+The NuGet package `WPF-NT.Designer.Extensibility` (its 1.x version; a prerelease carries a suffix, e.g.
+`1.1.0-preview.1`) has no dependencies: the design assembly gets WPF NT from its control's WPF NT reference.
+
+```xml
+<PackageReference Include="WPF-NT.Designer.Extensibility" Version="1.1.*" PrivateAssets="all" ExcludeAssets="runtime" />
+```
+
+or, without the package, the assembly the designer builds:
+
+```xml
+<Reference Include="WpfNT.Designer.Extensibility">
+  <HintPath>path/to/WpfNT.Designer.Extensibility.dll</HintPath>
+  <Private>false</Private>
+</Reference>
+```
+
+The `Publish` workflow (`.github/workflows/publish.yml`, run by hand) packs it and pushes it to nuget.org with
+trusted publishing (see the workflow's header).
+
 ## Where the designer finds design assemblies
 
 For every assembly the project references (its copy-local files and its own output), the designer looks for

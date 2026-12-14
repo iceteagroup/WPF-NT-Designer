@@ -409,6 +409,60 @@ public sealed class XamlModelItem : ModelItem
 
         public override string? SourceText => item.GetAttribute(item.AttributeName(id));
 
+        // The content property written as the element's text (<Button>OK</Button>).
+        private bool HasTextContent =>
+            id.DeclaringType is null && item.IsAttached
+            && item.ItemType.GetCustomAttributes(typeof(System.Windows.Markup.ContentPropertyAttribute), inherit: true).OfType<System.Windows.Markup.ContentPropertyAttribute>().FirstOrDefault()?.Name == id.Name
+            && XamlEditor.HasTextContent(item.service.Document, item.Element);
+
+        public override object? Value
+        {
+            get
+            {
+                if (item.PropertyElementObject(id) is { } element)
+                {
+                    // The one item of a collection property (<Grid.RowDefinitions> with one RowDefinition) is not its
+                    // value, any more than its items are when it has several.
+                    XamlModelItem child = item.service.ItemFor(element);
+                    return PropertyType is { } collection && collection != typeof(string) && typeof(System.Collections.IEnumerable).IsAssignableFrom(collection)
+                        && !collection.IsAssignableFrom(child.ItemType) ? null : child;
+                }
+
+                // An attribute, or the content property written as the element's text.
+                string? source = SourceText ?? (HasTextContent ? XamlEditor.TextContentOf(item.service.Document, item.Element) : null);
+                if (source is not { } text || text.StartsWith('{') || PropertyType is not { } type || type == typeof(string) || type == typeof(object))
+                {
+                    return source;
+                }
+
+                Type target = Nullable.GetUnderlyingType(type) ?? type;
+                try
+                {
+                    if (target.IsEnum)
+                    {
+                        return Enum.Parse(target, text.Replace(' ', ','), ignoreCase: true);
+                    }
+
+                    TypeConverter converter = ConverterOf() ?? TypeDescriptor.GetConverter(target);
+                    return converter.CanConvertFrom(typeof(string)) ? converter.ConvertFromInvariantString(text) : text;
+                }
+                catch (Exception e) when (e is FormatException or NotSupportedException or ArgumentException or InvalidOperationException or OverflowException or InvalidCastException)
+                {
+                    return text;
+                }
+            }
+        }
+
+        // The converter the property or the attached property's getter names ([TypeConverter]), or null.
+        private TypeConverter? ConverterOf()
+        {
+            System.Reflection.ICustomAttributeProvider? member = id.DeclaringType is { } owner
+                ? owner.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static).FirstOrDefault(m => m.Name == "Get" + id.Name && m.GetParameters().Length == 1)
+                : item.ItemType.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance).FirstOrDefault(p => p.Name == id.Name && p.GetIndexParameters().Length == 0);
+            TypeConverterAttribute? attribute = member?.GetCustomAttributes(typeof(TypeConverterAttribute), inherit: true).OfType<TypeConverterAttribute>().FirstOrDefault();
+            return attribute is null || Type.GetType(attribute.ConverterTypeName) is not { } type ? null : Activator.CreateInstance(type) as TypeConverter;
+        }
+
         public override object? ComputedValue
         {
             get

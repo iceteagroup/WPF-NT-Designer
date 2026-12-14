@@ -95,6 +95,39 @@ public sealed class ModelTests
     }
 
     [Fact]
+    public void ValuesAreReadTyped()
+    {
+        var (model, _) = Create();
+        ModelItem ok = model.FromName("ok")!;
+        Assert.Equal(typeof(double), ok.Properties[typeof(Canvas), "Left"].PropertyType);
+        Assert.Equal(typeof(Thickness), ok.Properties["Margin"].PropertyType);
+        Assert.Null(ok.Properties["NoSuchProperty"].PropertyType);
+        Assert.Equal(20.0, ok.Properties[typeof(Canvas), "Left"].Value);
+        Assert.Equal("OK", ok.Properties["Content"].Value);
+        ok.Properties["Margin"].SetValue("1,2");
+        Assert.Equal(new Thickness(1, 2, 1, 2), ok.Properties["Margin"].Value);
+        ok.Properties["HorizontalAlignment"].SetValue("Center");
+        Assert.Equal(HorizontalAlignment.Center, ok.Properties["HorizontalAlignment"].Value);
+        ok.Properties["Width"].SetValue("{Binding W}");
+        Assert.Equal("{Binding W}", ok.Properties["Width"].Value);
+        Assert.Null(ok.Properties["Height"].Value);
+
+        // A collection property's one item is not its value; an object written as a property element is, and so is
+        // the content property written as text.
+        ModelProperty rows = model.FromName("grid")!.Properties["RowDefinitions"];
+        Assert.True(rows.IsSet);
+        Assert.Null(rows.Value);
+        var (other, _) = Create(Form.Replace(
+            "<Button x:Name=\"ok\" Canvas.Left=\"20\" Canvas.Top=\"100\" Content=\"OK\"/>",
+            "<Button x:Name=\"hello\"> Hello &amp; welcome <Button.Background><SolidColorBrush Color=\"Red\"/></Button.Background></Button>",
+            StringComparison.Ordinal));
+        ModelItem hello = other.FromName("hello")!;
+        Assert.Equal(typeof(System.Windows.Media.SolidColorBrush), Assert.IsAssignableFrom<ModelItem>(hello.Properties["Background"].Value).ItemType);
+        var (text, _) = Create(Form.Replace("Content=\"OK\"/>", "> Hello &amp; welcome </Button>", StringComparison.Ordinal));
+        Assert.Equal("Hello & welcome", text.FromName("ok")!.Properties["Content"].Value);
+    }
+
+    [Fact]
     public void AScopeIsOneCommitAndRevertRestoresTextAndItems()
     {
         var (model, commits) = Create();
