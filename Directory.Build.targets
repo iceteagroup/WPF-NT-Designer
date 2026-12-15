@@ -1,11 +1,12 @@
 <Project>
   <!--
-    WPF NT reference for projects that set UsesWpfNt=true: the WpfNt.Prebuilt package from GitHub Packages, or the
-    assemblies of a local prebuilt folder (WpfNtPrebuilt / WPFNT_PREBUILT). See README.md.
+    WPF NT reference for projects that set UsesWpfNt=true: the assemblies of a prebuilt folder (WpfNtPrebuilt /
+    WPFNT_PREBUILT), such as the one committed in eng/wpfnt-prebuilt. There is no WPF NT package to restore. See README.md.
   -->
-  <ItemGroup Condition="'$(UsesWpfNt)' == 'true' And '$(WpfNtPrebuilt)' == ''">
-    <PackageReference Include="WpfNt.Prebuilt" />
-  </ItemGroup>
+  <Target Name="WpfNtPrebuiltRequired" BeforeTargets="ResolveAssemblyReferences"
+          Condition="'$(UsesWpfNt)' == 'true' And '$(WpfNtPrebuilt)' == ''">
+    <Error Text="WPF NT: set WPFNT_PREBUILT (or -p:WpfNtPrebuilt) to a prebuilt folder, e.g. unpack eng/wpfnt-prebuilt/wpfnt-prebuilt.tgz and point it at its prebuilt/ folder. See README.md." />
+  </Target>
 
   <ItemGroup Condition="'$(UsesWpfNt)' == 'true' And '$(WpfNtPrebuilt)' != ''">
     <!-- A prebuilt made on Windows also has the native SDL3.dll in lib/; the headless designer does not use it. -->

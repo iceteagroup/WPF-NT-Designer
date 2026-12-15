@@ -1,8 +1,8 @@
-# WPF NT prebuilt for CI
+# WPF NT prebuilt
 
 `wpfnt-prebuilt.tgz` is a WPF NT prebuilt folder (`prebuilt/` with `lib/`, `native/`, `optional/`, `pbt/` and
 `pbt-net472/`), made by WPF NT's `eng/WPF-NT/make-prebuilt.sh` from iceteagroup/WPF-NT bd830c7. CI unpacks it and sets
-`WPFNT_PREBUILT`, so the build references these assemblies instead of the `WpfNt.Prebuilt` package on GitHub Packages. The assemblies are managed only and the same on
+`WPFNT_PREBUILT`, so the build references these assemblies (there is no WPF NT package to restore). The assemblies are managed only and the same on
 Linux, macOS and Windows, but the WPF NT ones are built for x64 only, so CI's macOS leg runs on an Intel runner
 (`macos-15-intel`): an arm64 runtime cannot load them.
 

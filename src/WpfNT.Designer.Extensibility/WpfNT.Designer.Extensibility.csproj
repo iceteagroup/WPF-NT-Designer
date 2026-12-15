@@ -30,7 +30,7 @@
     <FileVersion>1.0.0.0</FileVersion>
   </PropertyGroup>
   <!--
-    WPF NT (Directory.Build.targets: the WpfNt.Prebuilt package, or a local prebuilt folder) is not a dependency of the
+    WPF NT (Directory.Build.targets: a prebuilt folder) is not a dependency of the
     package: the package would pin a WPF NT version. A design assembly gets WPF NT from its control's WPF NT reference.
   -->
   <ItemDefinitionGroup>

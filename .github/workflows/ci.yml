@@ -2,7 +2,7 @@
 # Licensed under the MIT license.
 #
 # Build and test on Linux, macOS and Windows. WPF NT comes from the prebuilt committed in eng/wpfnt-prebuilt,
-# through WPFNT_PREBUILT; the WpfNt.Prebuilt package on GitHub Packages is no longer used by CI.
+# through WPFNT_PREBUILT; there is no WPF NT package to restore.
 # The web client is built first so the server serves it; Playwright runs on Linux, the VS Code extension tests on all three.
 # Manual runs only (Actions > Run workflow): nothing starts automatically.
 name: CI
@@ -12,7 +12,6 @@ on:
 
 permissions:
   contents: read
-  packages: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -66,8 +65,8 @@ jobs:
           npm test
           npm run build
 
-      # WPF NT from the prebuilt committed in eng/wpfnt-prebuilt, not the WpfNt.Prebuilt package: the build
-      # references its assemblies through WPFNT_PREBUILT (Directory.Build.props), so restore needs no GitHub Packages.
+      # WPF NT from the prebuilt committed in eng/wpfnt-prebuilt: the build references its assemblies through
+      # WPFNT_PREBUILT (Directory.Build.props).
       - name: WPF NT prebuilt (eng/wpfnt-prebuilt)
         shell: bash
         run: |
