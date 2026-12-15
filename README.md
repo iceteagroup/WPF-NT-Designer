@@ -34,8 +34,8 @@ applications never ship.
 
 ## Build and test
 
-Requires the .NET SDK (global.json). WPF NT comes from the WpfNt.Prebuilt package on GitHub Packages, or from a
-local prebuilt folder. The prebuilt committed in eng/wpfnt-prebuilt/wpfnt-prebuilt.tgz works without credentials:
+Requires the .NET SDK (global.json). WPF NT comes from a prebuilt folder named by WPFNT\_PREBUILT (required), such as
+the one committed in eng/wpfnt-prebuilt/wpfnt-prebuilt.tgz:
 
 ```bash
 mkdir -p /tmp/pb && tar xzf eng/wpfnt-prebuilt/wpfnt-prebuilt.tgz -C /tmp/pb && export WPFNT_PREBUILT=/tmp/pb/prebuilt
@@ -43,8 +43,8 @@ dotnet build WpfNT.Designer.slnx -c Release
 dotnet test  WpfNT.Designer.slnx -c Release
 ```
 
-Without WPFNT\_PREBUILT, restore needs the github NuGet source (nuget.config) with a personal access token
-(read:packages). Update the WpfNt.Prebuilt version in Directory.Packages.props deliberately.
+Without WPFNT\_PREBUILT the build stops with an error. To move to another WPF NT commit, replace the archive
+(eng/wpfnt-prebuilt/README.md).
 
 Web client and protocol types (shared/, one npm package):
 

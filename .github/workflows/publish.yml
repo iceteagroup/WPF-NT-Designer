@@ -47,7 +47,7 @@ jobs:
         with:
           global-json-file: global.json
 
-      # WPF NT from the prebuilt committed in eng/wpfnt-prebuilt (as CI): restore needs no GitHub Packages.
+      # WPF NT from the prebuilt committed in eng/wpfnt-prebuilt (as CI).
       - name: WPF NT prebuilt (eng/wpfnt-prebuilt)
         run: |
           mkdir -p "$RUNNER_TEMP/wpfnt"

@@ -1,12 +1,5 @@
 <Project>
   <ItemGroup>
-    <!--
-      Prebuilt WPF NT from iceteagroup/WPF-NT (eng/WpfNt/pack-prebuilt.sh, workflow wpfnt-packages.yml).
-      Floats to the newest version, prereleases included.
-    -->
-    <PackageVersion Include="WpfNt.Prebuilt" Version="*-*" />
-  </ItemGroup>
-  <ItemGroup>
     <PackageVersion Include="K4os.Compression.LZ4" Version="1.3.8" />
     <!-- The official MCP C# SDK (MIT): Streamable HTTP server in the designer server, client in the tests (Phase 14). -->
     <PackageVersion Include="ModelContextProtocol" Version="2.3.1" />
