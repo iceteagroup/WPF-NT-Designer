@@ -186,6 +186,8 @@ test('the editors work the same in a separate property page', async ({ page }) =
   await properties.locator('.prop-row[data-name="BorderThickness"] .prop-expand').click();
   for (const side of ['Left', 'Top', 'Right', 'Bottom']) await row(properties, 'BorderThickness').locator(`.prop-part[data-side="${side}"]`).fill('2');
   await row(properties, 'BorderThickness').locator('.prop-part[data-side="Bottom"]').press('Enter');
+  // The edit reaches the document page through the server: saving before it arrives would save without it.
+  await expect(row(page, 'BorderThickness')).toHaveAttribute('data-source', 'local');
 
   const text = await saved(page);
   expect(text).toContain('BorderBrush="SteelBlue"');
