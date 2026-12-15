@@ -1,7 +1,7 @@
 # Authors
 
-- **Gianluca Pivato**, Ice Tea Group: design and direction
-- **Alaa Trigui**, Ice Tea Group: engineering and product shaping
+- **Gianluca Pivato**, Ice Tea Group: design, engineering and direction
+- **Alaa Trigui**, Ice Tea Group: engineering and shaping
 - **Claude** (Anthropic's AI model): implementation, together with Gianluca Pivato
 
 The commits show who made each change: those written with Claude carry a `Co-Authored-By: Claude` line.
