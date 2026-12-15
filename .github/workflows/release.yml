@@ -6,11 +6,17 @@
 #   wpf-nt-designer-visualstudio.vsix   Visual Studio
 #   wpf-nt-designer-vscode.vsix         VS Code
 #   wpf-nt-designer-rider.zip           Rider
-# Manual runs only (Actions > Release > Run workflow): run CI first, then this with its run id (empty: the newest
-# successful CI run on main). The release is made the latest, also for a -preview version, so the links above find it.
+# Manual runs (Actions > Release > Run workflow): run CI first, then this with its run id (empty: the newest
+# successful CI run on main). Pushing a tag v<version> does both: CI runs on the tag, and when it succeeds this runs on
+# its workflow_run event with version = the tag without the v and that CI run's extensions (the existing tag is used).
+# The release is made the latest, also for a -preview version, so the links above find it.
 name: Release
 
 on:
+  # Only CI runs started by a v* tag push release (the job's if:); others, manual ones included, end here skipped.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
   workflow_dispatch:
     inputs:
       version:
@@ -32,6 +38,9 @@ concurrency:
 jobs:
   release:
     name: GitHub Release
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -40,7 +49,8 @@ jobs:
       - name: The CI run
         id: run
         env:
-          RUN: ${{ inputs.ci-run }}
+          # On workflow_run: the CI run that triggered this one (its headSha below is the tag's commit).
+          RUN: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.ci-run }}
         run: |
           if [ -z "$RUN" ]; then
             RUN="$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')"
@@ -65,7 +75,8 @@ jobs:
 
       - name: Create the release
         env:
-          VERSION: ${{ inputs.version }}
+          # On workflow_run: the tag (a tag push's head_branch), its v stripped below.
+          VERSION: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || inputs.version }}
           RUN: ${{ steps.run.outputs.id }}
           SHA: ${{ steps.run.outputs.sha }}
         run: |

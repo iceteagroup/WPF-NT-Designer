@@ -30,7 +30,7 @@ applications never ship.
 
 - The package's own page: [src/WpfNT.Designer.Extensibility/README.md](src/WpfNT.Designer.Extensibility/README.md).
 - The guide: [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md); a complete vendor sample: [samples/ThirdPartyControl](samples/ThirdPartyControl).
-- The package goes to nuget.org with the Publish workflow (`.github/workflows/publish.yml`, run by hand).
+- The package goes to nuget.org with the Publish workflow (`.github/workflows/publish.yml`, run by hand or by a pushed `v<version>` tag).
 
 ## Build and test
 

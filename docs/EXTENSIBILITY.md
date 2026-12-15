@@ -44,8 +44,8 @@ or, without the package, the assembly the designer builds:
 </Reference>
 ```
 
-The `Publish` workflow (`.github/workflows/publish.yml`, run by hand) packs it and pushes it to nuget.org with
-trusted publishing (see the workflow's header).
+The `Publish` workflow (`.github/workflows/publish.yml`, run by hand or by a pushed `v<version>` tag) packs it and
+pushes it to nuget.org with trusted publishing (see the workflow's header).
 
 ## Where the designer finds design assemblies
 
