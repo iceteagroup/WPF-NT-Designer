@@ -3,7 +3,7 @@
 The extensibility API of the [WPF-NT Designer](https://github.com/iceteagroup/WPF-NT-Designer), the visual XAML designer of
 [WPF-NT](https://wpf-nt.org) for Visual Studio, VS Code and Rider. Reference it from a control's **design assembly** to give
 the control metadata, adorners, context menus, initializers, smart tag actions and property editors (namespace
-`WpfNT.Designer.Extensibility`). The built-in designers use the same API.
+WpfNT.Designer.Extensibility). The built-in designers use the same API.
 
 ```xml
 <PackageReference Include="WPF-NT.Designer.Extensibility" Version="1.0.*" PrivateAssets="all" ExcludeAssets="runtime" />
@@ -47,7 +47,7 @@ public sealed class GaugeInitializer : DefaultInitializer
 
 ## Shipping the design assembly
 
-The designer looks for `<Name>.Design.dll` next to `<Name>.dll`, or in the `design/` folder of the NuGet package the
+The designer looks for &lt;Name&gt;.Design.dll next to &lt;Name&gt;.dll, or in the design/ folder of the NuGet package the
 assembly comes from. Pack it there, so applications never ship it:
 
 ```xml
@@ -64,6 +64,6 @@ against any 1.x loads in every later 1.x designer.
 - The guide: [docs/EXTENSIBILITY.md](https://github.com/iceteagroup/WPF-NT-Designer/blob/main/docs/EXTENSIBILITY.md)
   (XAML namespaces, adorners, context menus, property editors, fault isolation).
 - A complete sample: [samples/ThirdPartyControl](https://github.com/iceteagroup/WPF-NT-Designer/tree/main/samples/ThirdPartyControl).
-- The other NT designers have packages named alike: `WinForms-NT.Designer.Extensibility` and `MAUI-NT.Designer.Extensibility`.
+- The other NT designers have packages named alike: WinForms-NT.Designer.Extensibility and MAUI-NT.Designer.Extensibility.
 
 MIT license, Copyright (c) Ice Tea Group LLC.
