@@ -5,9 +5,17 @@ The extensibility API of the [WPF-NT Designer](https://github.com/iceteagroup/WP
 the control metadata, adorners, context menus, initializers, smart tag actions and property editors (namespace
 WpfNT.Designer.Extensibility). The built-in designers use the same API.
 
+![The WPF-NT Designer in VS Code: a custom view on the design surface, with its properties, document outline and toolbox](https://raw.githubusercontent.com/iceteagroup/WPF-NT-Designer/main/screenshots/ide-showcase-1080p/01-overview.png)
+
+## Quick start
+
+Reference the package from the design assembly only:
+
 ```xml
-<PackageReference Include="WPF-NT.Designer.Extensibility" Version="1.0.*" PrivateAssets="all" ExcludeAssets="runtime" />
+<PackageReference Include="WPF-NT.Designer.Extensibility" Version="1.*-*" PrivateAssets="all" ExcludeAssets="runtime" />
 ```
+
+1.\*-\* takes the newest 1.x package, previews included.
 
 The package has no dependencies: the design assembly gets WPF-NT from its control's WPF-NT reference, and the designer
 loads its own copy of the API, so nothing of it is copied or shipped.
