@@ -225,10 +225,22 @@ jobs:
 
       - uses: microsoft/setup-msbuild@v2
 
-      - name: Build the VSIX, with the server bundled
+      # The template pack the VSIX bundles (WPF-NT.Templates): the newest on nuget.org, else packed from WPF-NT's
+      # templates folder.
+      - name: Check out WPF-NT's templates
+        uses: actions/checkout@v4
+        with:
+          repository: iceteagroup/WPF-NT
+          path: wpf-nt
+          sparse-checkout: templates
+
+      - name: Get the template pack
+        run: python hosts/visualstudio/fetch-templates.py --pack-from wpf-nt
+
+      - name: Build the VSIX, with the server and the templates bundled
         env:
           WPFNT_SERVER_PUBLISH: ${{ runner.temp }}\designer-server
-        run: msbuild hosts/visualstudio/WpfNT.Designer.VisualStudio/WpfNT.Designer.VisualStudio.csproj /restore /p:Configuration=Release /p:DeployExtension=false /v:minimal
+        run: msbuild hosts/visualstudio/WpfNT.Designer.VisualStudio/WpfNT.Designer.VisualStudio.csproj /restore /p:Configuration=Release /p:DeployExtension=false /p:RequireTemplatePack=true /v:minimal
 
       - name: Check the VSIX contents
         shell: pwsh
@@ -246,7 +258,14 @@ jobs:
           }
           # Visual Studio loads the package from its own folder only with a code base in the pkgdef.
           $reader = New-Object System.IO.StreamReader(($zip.Entries | Where-Object { $_.FullName -eq 'WpfNT.Designer.VisualStudio.pkgdef' }).Open())
-          $pkgdef = $reader.ReadToEnd(); $reader.Dispose(); $zip.Dispose()
+          $pkgdef = $reader.ReadToEnd(); $reader.Dispose()
+          # The template pack, and Templates.pkgdef registering its folder with the template engine under its version.
+          $pack = $names | Where-Object { $_ -match '^ProjectTemplates/WPF-NT\.Templates\.(.+)\.nupkg$' } | Select-Object -First 1
+          if (-not $pack) { throw "The template pack (ProjectTemplates/WPF-NT.Templates.*.nupkg) is missing from $($vsix.Name)." }
+          $version = [regex]::Match($pack, '^ProjectTemplates/WPF-NT\.Templates\.(.+)\.nupkg$').Groups[1].Value
+          $reader = New-Object System.IO.StreamReader(($zip.Entries | Where-Object { $_.FullName -eq 'Templates.pkgdef' }).Open())
+          $templates = $reader.ReadToEnd(); $reader.Dispose(); $zip.Dispose()
+          if (-not $templates.Contains("[`$RootKey`$\TemplateEngine\Templates\WPF-NT.Templates\$version]")) { throw "Templates.pkgdef does not register WPF-NT.Templates $version." }
           if ($pkgdef -notmatch '"CodeBase"="\$PackageFolder\$\\WpfNT.Designer.VisualStudio.dll"') { throw "The pkgdef has no CodeBase: Visual Studio could not load the package." }
           Copy-Item $vsix.FullName "$env:RUNNER_TEMP/WpfNT.Designer.VisualStudio.vsix"
 

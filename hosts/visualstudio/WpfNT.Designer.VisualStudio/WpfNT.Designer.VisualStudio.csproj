@@ -71,6 +71,44 @@
     </ItemGroup>
   </Target>
 
+  <!--
+    The template pack WPF-NT.Templates (the dotnet new templates), bundled as ProjectTemplates\ with Templates.pkgdef, which
+    points Visual Studio's template engine at that folder: New Project and Add New Item then list the WPF NT templates
+    without dotnet new install. hosts/visualstudio/fetch-templates.py puts the pack in hosts/visualstudio/templates
+    (WPFNT_TEMPLATES names another folder). Without a pack, Templates.pkgdef registers nothing (the manifest lists it either way).
+  -->
+  <PropertyGroup>
+    <TemplatePackId>WPF-NT.Templates</TemplatePackId>
+    <TemplatePackFolder Condition="'$(WPFNT_TEMPLATES)' != ''">$(WPFNT_TEMPLATES)</TemplatePackFolder>
+    <TemplatePackFolder Condition="'$(TemplatePackFolder)' == ''">$(MSBuildProjectDirectory)\..\templates</TemplatePackFolder>
+  </PropertyGroup>
+  <Target Name="AddTemplatePackToVsix" BeforeTargets="GetVsixSourceItems">
+    <ItemGroup>
+      <_TemplatePack Include="$(TemplatePackFolder)\$(TemplatePackId).*.nupkg" />
+    </ItemGroup>
+    <Error Condition="'@(_TemplatePack->Count())' &gt; '1'" Text="More than one $(TemplatePackId) package in $(TemplatePackFolder): @(_TemplatePack->'%(Filename)', ', ')." />
+    <Error Condition="'$(RequireTemplatePack)' == 'true' And '@(_TemplatePack)' == ''" Text="No $(TemplatePackId) package in $(TemplatePackFolder) (python hosts/visualstudio/fetch-templates.py)." />
+    <Warning Condition="'$(RequireTemplatePack)' != 'true' And '@(_TemplatePack)' == ''" Text="No $(TemplatePackId) package in $(TemplatePackFolder): the VSIX has no templates (python hosts/visualstudio/fetch-templates.py)." />
+    <PropertyGroup>
+      <!-- IntermediateOutputPath is set by the SDK's targets, after the project's own properties. -->
+      <TemplatesPkgdef>$(IntermediateOutputPath)Templates.pkgdef</TemplatesPkgdef>
+      <_TemplatePackName>@(_TemplatePack->'%(Filename)')</_TemplatePackName>
+      <_TemplatePackVersion Condition="'$(_TemplatePackName)' != ''">$(_TemplatePackName.Substring($([MSBuild]::Add($(TemplatePackId.Length), 1))))</_TemplatePackVersion>
+    </PropertyGroup>
+    <ItemGroup>
+      <_TemplatesPkgdefLine Include="%3B The dotnet new templates of $(TemplatePackId), bundled in ProjectTemplates (written by the build)." />
+      <_TemplatesPkgdefLine Condition="'$(_TemplatePackVersion)' != ''" Include="[$RootKey$\TemplateEngine\Templates\$(TemplatePackId)\$(_TemplatePackVersion)]" />
+      <_TemplatesPkgdefLine Condition="'$(_TemplatePackVersion)' != ''" Include="&quot;InstalledPath&quot;=&quot;$PackageFolder$\ProjectTemplates&quot;" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(TemplatesPkgdef)" Lines="@(_TemplatesPkgdefLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <VSIXSourceItem Include="$(TemplatesPkgdef)" />
+      <VSIXSourceItem Include="@(_TemplatePack)">
+        <VSIXSubPath>ProjectTemplates</VSIXSubPath>
+      </VSIXSourceItem>
+    </ItemGroup>
+  </Target>
+
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 
   <!-- The VSIX targets (pkgdef, .vsct, the container) come with Microsoft.VSSDK.BuildTools on Windows and must be

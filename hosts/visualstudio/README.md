@@ -37,6 +37,21 @@ msbuild hosts/visualstudio/WpfNT.Designer.VisualStudio/WpfNT.Designer.VisualStud
 
 CI builds the VSIX on `windows-2025` and uploads it (`wpfnt-designer-visualstudio`).
 
+### Templates
+
+The VSIX bundles the template pack WPF-NT.Templates (`ProjectTemplates\`) with `Templates.pkgdef`, which registers that folder
+with Visual Studio's template engine: File > New > Project lists the WPF NT app, class library, user and custom control libraries and UI tests; Add > New Item lists window, page, user control, custom control, resource dictionary, markup window and PDF viewer window, without `dotnet new install`.
+The templates are those of `dotnet new` (WPF-NT's `templates/README.md`), with the app's options (theme, MCP, UI,
+Android, iOS, browser) in the New Project dialog. Before building the VSIX, get the pack:
+
+```bash
+python hosts/visualstudio/fetch-templates.py                         # the newest on nuget.org
+python hosts/visualstudio/fetch-templates.py --pack-from ../WPF-NT     # or packed from a WPF-NT checkout
+```
+
+It goes to `hosts/visualstudio/templates` (`WPFNT_TEMPLATES` names another folder). Without a pack the build warns and the VSIX
+has no templates; `RequireTemplatePack=true` (CI) makes that an error.
+
 ## Testing (Windows)
 
 Open a `.xaml` file with **Tools > Open in WPF NT Designer** (or **Open in WPF NT Designer** on the file in Solution
