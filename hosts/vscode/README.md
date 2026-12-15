@@ -91,5 +91,5 @@ side with the server, and only the webviews run locally. Check after changes to 
 Known: the webview connects to `asExternalUri`'s forwarded address; if a corporate proxy blocks local forwarded
 ports, the designer shows "Could not connect to the designer server".
 
-A run needs: a WSL distribution (or any SSH host) with the .NET SDK and the prebuilt WPF NT, `sshd` on it for
+A run needs: a WSL distribution (or any SSH host) with the .NET SDK, `sshd` on it for
 Remote SSH, VS Code with the Remote-SSH and WSL extensions, then the steps above.

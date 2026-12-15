@@ -1,87 +1,10 @@
-# Copyright (c) Ice Tea Group LLC.
-# Licensed under the MIT license.
-#
-# Build and test on Linux, macOS and Windows. WPF NT comes from the prebuilt committed in eng/wpfnt-prebuilt,
-# through WPFNT_PREBUILT; there is no WPF NT package to restore.
-# The web client is built first so the server serves it; Playwright runs on Linux, the VS Code extension tests on all three.
-# Runs by hand (Actions > Run workflow) or on a pushed v* tag; branch pushes start nothing. A tag's successful run is
-# released by release.yml (its workflow_run trigger).
-name: CI
-
-on:
-  push:
-    tags: ['v*']
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
-env:
-  DOTNET_NOLOGO: 1
-  DOTNET_CLI_TELEMETRY_OPTOUT: 1
-  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
-
-jobs:
-  build:
-    name: ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 50  # the Linux leg runs every suite: tests, Playwright (about 15 min) and the VS Code extension twice
-    strategy:
-      fail-fast: false
-      matrix:
-        # macOS on Intel: the committed prebuilt's WPF NT assemblies are built for x64 only, which an arm64 runtime
-        # cannot load.
-        os: [ ubuntu-24.04, macos-15-intel, windows-2025 ]
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: global.json
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            shared/package-lock.json
-            hosts/vscode/package-lock.json
-
-      - name: Fonts (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-dejavu-core fonts-noto-core
-
-      - name: shared/ matches shared.sha256
-        if: runner.os == 'Linux'
-        run: eng/shared-manifest.sh --check
-
-      - name: Web client and protocol-ts (install, typecheck, test, build)
-        working-directory: shared
+# Copyright (c) Ice Tea Group LLC.      - name: Restore
         shell: bash
         run: |
-          npm ci
-          npm run typecheck
-          npm test
-          npm run build
-
-      # WPF NT from the prebuilt committed in eng/wpfnt-prebuilt: the build references its assemblies through
-      # WPFNT_PREBUILT (Directory.Build.props).
-      - name: WPF NT prebuilt (eng/wpfnt-prebuilt)
-        shell: bash
-        run: |
-          # Git Bash's tar reads "D:\..." as a remote host: give it the POSIX form of the folder on Windows.
-          dir="$RUNNER_TEMP/wpfnt"
-          if command -v cygpath > /dev/null; then unpack="$(cygpath -u "$dir")"; else unpack="$dir"; fi
-          mkdir -p "$unpack"
-          tar xzf eng/wpfnt-prebuilt/wpfnt-prebuilt.tgz -C "$unpack"
-          echo "WPFNT_PREBUILT=$dir/prebuilt" >> "$GITHUB_ENV"
-
-      - name: Restore
-        run: dotnet restore WpfNT.Designer.slnx
+          dotnet restore WpfNT.Designer.slnx
+          # The samples the tests open without building them (design-time builds): their WPF NT is the
+          # IceTeaGroup.WPF-NT package, so they need a restore.
+          for project in samples/*/*.csproj samples/*/*.vbproj samples/*/*/*.csproj; do dotnet restore "$project"; done
 
       - name: Build
         run: dotnet build WpfNT.Designer.slnx -c Release --no-restore

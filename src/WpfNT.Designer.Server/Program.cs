@@ -7,7 +7,17 @@ using Microsoft.Extensions.Logging;
 using WpfNT.Designer.Server;
 using WpfNT.Designer.Server.Hosting;
 
-// Exit codes: 0 normal, 2 usage or startup error.
+// Exit codes: 0 normal, 2 usage or startup error, 3 no WPF NT (no project, or one without it).
+
+// The designer ships no WPF NT: the project's (ProjectFramework), before any code uses it. A surface host process gets
+// its server's from the environment.
+int projectAt = Array.IndexOf(args, "--project");
+ProjectFramework.Install(projectAt >= 0 && projectAt + 1 < args.Length ? args[projectAt + 1] : null);
+if (!ProjectFramework.HasWpfNt && !args.Contains("--help") && !args.Contains("-h"))
+{
+    Console.Error.WriteLine("error: WPF NT comes from the project being designed, and none was found: open a project (--project) that uses IceTeaGroup.WPF-NT.");
+    return 3;
+}
 
 // The surface host process is this same assembly (WpfNT.Designer.Server.SurfaceHost; started by the server).
 if (args.Length is 1 or 2 && args[0] == "--surface-host")

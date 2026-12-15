@@ -10,8 +10,9 @@ namespace WpfNT.Designer.Server.SurfaceHost;
 
 /// <summary>
 /// The project's code inside a surface host process. Files are shadow-copied first, so the IDE can rebuild the
-/// project while the designer shows it; WPF NT itself always comes from the designer (the host's own copy), never
-/// from the project, so there is one WPF in the process. The process is restarted on every rebuild, which is what
+/// project while the designer shows it; WPF NT itself is the host's, never one of the project's copies, so there is
+/// one WPF in the process: the project's package in a published host, which ships none (Hosting/ProjectFramework); the
+/// host's folder in the designer's own build and tests. The process is restarted on every rebuild, which is what
 /// frees the old code (WPF's static type caches would keep a collectible context alive).
 /// </summary>
 internal sealed class ProjectAssemblies : IDisposable
@@ -43,6 +44,24 @@ internal sealed class ProjectAssemblies : IDisposable
         foreach (string file in Directory.EnumerateFiles(AppContext.BaseDirectory, "*.dll"))
         {
             hostAssemblies.Add(Path.GetFileNameWithoutExtension(file));
+        }
+
+        // A published host has no WPF NT of its own: the one it loads (the project's package, Hosting/ProjectFramework)
+        // is the host's, as is whatever is loaded already.
+        if (Hosting.ProjectFramework.Folder is { } framework)
+        {
+            foreach (string file in Directory.EnumerateFiles(framework, "*.dll"))
+            {
+                hostAssemblies.Add(Path.GetFileNameWithoutExtension(file));
+            }
+        }
+
+        foreach (Assembly assembly in AssemblyLoadContext.Default.Assemblies)
+        {
+            if (assembly.GetName().Name is { } loadedName)
+            {
+                hostAssemblies.Add(loadedName);
+            }
         }
 
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

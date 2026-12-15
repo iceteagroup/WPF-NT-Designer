@@ -1,18 +1,26 @@
 <Project>
   <!--
-    WPF NT reference for projects that set UsesWpfNt=true: the assemblies of a prebuilt folder (WpfNtPrebuilt /
-    WPFNT_PREBUILT), such as the one committed in eng/wpfnt-prebuilt. There is no WPF NT package to restore. See README.md.
+    WPF NT for projects that set UsesWpfNt=true: the assemblies (lib/net10.0) of the IceTeaGroup.WPF-NT package from
+    nuget.org (Directory.Packages.props, not pinned). The package is an MSBuild SDK for applications: the reference only
+    restores it (ExcludeAssets=all, nothing of its build flows), and its assemblies are referenced directly.
+    They go to the build output (the designer's own builds and tests run WPF NT), never to the publish output: the
+    designer ships no WPF NT. The published server loads the WPF NT of the project it opens (Hosting/ProjectFramework).
   -->
-  <Target Name="WpfNtPrebuiltRequired" BeforeTargets="ResolveAssemblyReferences"
-          Condition="'$(UsesWpfNt)' == 'true' And '$(WpfNtPrebuilt)' == ''">
-    <Error Text="WPF NT: set WPFNT_PREBUILT (or -p:WpfNtPrebuilt) to a prebuilt folder, e.g. unpack eng/wpfnt-prebuilt/wpfnt-prebuilt.tgz and point it at its prebuilt/ folder. See README.md." />
-  </Target>
-
-  <ItemGroup Condition="'$(UsesWpfNt)' == 'true' And '$(WpfNtPrebuilt)' != ''">
-    <!-- A prebuilt made on Windows also has the native SDL3.dll in lib/; the headless designer does not use it. -->
-    <Reference Include="$([MSBuild]::EnsureTrailingSlash('$(WpfNtPrebuilt)'))lib/*.dll"
-               Exclude="$([MSBuild]::EnsureTrailingSlash('$(WpfNtPrebuilt)'))lib/SDL3.dll" Private="true" />
+  <ItemGroup Condition="'$(UsesWpfNt)' == 'true'">
+    <PackageReference Include="IceTeaGroup.WPF-NT" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
   </ItemGroup>
+  <PropertyGroup Condition="'$(UsesWpfNt)' == 'true' And '$(PkgIceTeaGroup_WPF-NT)' != ''">
+    <WpfNtLib>$([MSBuild]::NormalizeDirectory('$(PkgIceTeaGroup_WPF-NT)', 'lib', 'net10.0'))</WpfNtLib>
+  </PropertyGroup>
+  <!-- A package made on Windows also has the native SDL3.dll in lib/; the headless designer does not use it. -->
+  <ItemGroup Condition="'$(WpfNtLib)' != ''">
+    <Reference Include="$(WpfNtLib)*.dll" Exclude="$(WpfNtLib)SDL3.dll" Private="true" />
+  </ItemGroup>
+  <Target Name="WpfNtNotPublished" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(WpfNtLib)' != ''">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="$([System.String]::Copy('%(ResolvedFileToPublish.FullPath)').StartsWith('$(WpfNtLib)', System.StringComparison.OrdinalIgnoreCase))" />
+    </ItemGroup>
+  </Target>
 
   <!-- The designer always renders with WPF NT's headless platform, never a window of its own. -->
   <ItemGroup Condition="'$(UsesWpfNt)' == 'true'">

@@ -13,11 +13,6 @@
     <Company>Ice Tea Group LLC</Company>
     <Product>WPF NT Designer</Product>
     <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
-    <!--
-      Local WPF NT: WpfNtPrebuilt (or the WPFNT_PREBUILT environment variable) names a folder made by wpf-nt's
-      eng/WpfNt/make-prebuilt.sh. Projects that set UsesWpfNt=true reference its assemblies; it is required.
-    -->
-    <WpfNtPrebuilt Condition="'$(WpfNtPrebuilt)' == ''">$(WPFNT_PREBUILT)</WpfNtPrebuilt>
   </PropertyGroup>
 
   <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">

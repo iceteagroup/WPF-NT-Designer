@@ -35,17 +35,17 @@ applications never ship.
 
 ## Build and test
 
-Requires the .NET SDK (global.json). WPF NT comes from a prebuilt folder named by WPFNT\_PREBUILT (required), such as
-the one committed in eng/wpfnt-prebuilt/wpfnt-prebuilt.tgz:
+Requires the .NET SDK (global.json). WPF NT is the IceTeaGroup.WPF-NT package from nuget.org, restored with the build
+(not pinned: the newest, Directory.Packages.props):
 
 ```bash
-mkdir -p /tmp/pb && tar xzf eng/wpfnt-prebuilt/wpfnt-prebuilt.tgz -C /tmp/pb && export WPFNT_PREBUILT=/tmp/pb/prebuilt
 dotnet build WpfNT.Designer.slnx -c Release
+for p in samples/*/*.csproj samples/*/*.vbproj samples/*/*/*.csproj; do dotnet restore "$p"; done  # the tests open them
 dotnet test  WpfNT.Designer.slnx -c Release
 ```
 
-Without WPFNT\_PREBUILT the build stops with an error. To move to another WPF NT commit, replace the archive
-(eng/wpfnt-prebuilt/README.md).
+The designer ships no WPF NT: the published server (and so every extension) has none, and loads the WPF NT of the
+project it opens (its IceTeaGroup.WPF-NT package, src/WpfNT.Designer.Server/Hosting/ProjectFramework.cs).
 
 Web client and protocol types (shared/, one npm package):
 

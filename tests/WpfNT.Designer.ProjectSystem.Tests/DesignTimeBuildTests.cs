@@ -24,7 +24,7 @@ public sealed class DesignTimeBuildTests
 
         Assert.Equal("App.xaml", Path.GetFileName(info.ApplicationDefinition));
 
-        // WPF NT is a runtime reference of the project (from the package or a local prebuilt).
+        // WPF NT is a runtime reference of the project (from its IceTeaGroup.WPF-NT package).
         Assert.Contains(info.CopyLocalPaths, p => Path.GetFileName(p) == "PresentationFramework.dll");
     }
 
