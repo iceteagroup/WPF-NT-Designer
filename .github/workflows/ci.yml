@@ -227,7 +227,7 @@ jobs:
 
       - uses: microsoft/setup-msbuild@v2
 
-      # The template pack the VSIX bundles (WPF-NT.Templates): the newest on nuget.org, else packed from WPF-NT's
+      # The template pack the VSIX bundles (IceTeaGroup.WPF-NT.Templates): the newest on nuget.org, else packed from WPF-NT's
       # templates folder.
       - name: Check out WPF-NT's templates
         uses: actions/checkout@v4
@@ -262,12 +262,12 @@ jobs:
           $reader = New-Object System.IO.StreamReader(($zip.Entries | Where-Object { $_.FullName -eq 'WpfNT.Designer.VisualStudio.pkgdef' }).Open())
           $pkgdef = $reader.ReadToEnd(); $reader.Dispose()
           # The template pack, and Templates.pkgdef registering its folder with the template engine under its version.
-          $pack = $names | Where-Object { $_ -match '^ProjectTemplates/WPF-NT\.Templates\.(.+)\.nupkg$' } | Select-Object -First 1
-          if (-not $pack) { throw "The template pack (ProjectTemplates/WPF-NT.Templates.*.nupkg) is missing from $($vsix.Name)." }
-          $version = [regex]::Match($pack, '^ProjectTemplates/WPF-NT\.Templates\.(.+)\.nupkg$').Groups[1].Value
+          $pack = $names | Where-Object { $_ -match '^ProjectTemplates/IceTeaGroup\.WPF-NT\.Templates\.(.+)\.nupkg$' } | Select-Object -First 1
+          if (-not $pack) { throw "The template pack (ProjectTemplates/IceTeaGroup.WPF-NT.Templates.*.nupkg) is missing from $($vsix.Name)." }
+          $version = [regex]::Match($pack, '^ProjectTemplates/IceTeaGroup\.WPF-NT\.Templates\.(.+)\.nupkg$').Groups[1].Value
           $reader = New-Object System.IO.StreamReader(($zip.Entries | Where-Object { $_.FullName -eq 'Templates.pkgdef' }).Open())
           $templates = $reader.ReadToEnd(); $reader.Dispose(); $zip.Dispose()
-          if (-not $templates.Contains("[`$RootKey`$\TemplateEngine\Templates\WPF-NT.Templates\$version]")) { throw "Templates.pkgdef does not register WPF-NT.Templates $version." }
+          if (-not $templates.Contains("[`$RootKey`$\TemplateEngine\Templates\IceTeaGroup.WPF-NT.Templates\$version]")) { throw "Templates.pkgdef does not register IceTeaGroup.WPF-NT.Templates $version." }
           if ($pkgdef -notmatch '"CodeBase"="\$PackageFolder\$\\WpfNT.Designer.VisualStudio.dll"') { throw "The pkgdef has no CodeBase: Visual Studio could not load the package." }
           Copy-Item $vsix.FullName "$env:RUNNER_TEMP/WpfNT.Designer.VisualStudio.vsix"
 

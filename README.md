@@ -18,13 +18,14 @@ document and every decision, a web client (shared/) draws the surface, and a hos
 - **Edits are minimal text edits** on the original XAML spans; user XAML is never reformatted.
 - **Visual Basic and C# code-behind:** event handlers are created and found in either language.
 - **For control vendors:** designers in separate design assemblies on a public API, shipped as a NuGet package
-  ([below](#extending-the-designer-the-wpf-ntdesignerextensibility-package)).
+  ([below](#extending-the-designer-the-iceteagroupwpf-ntdesignerextensibility-package)).
 - **Copilot (MCP):** each designer server can serve MCP tools that read and edit the open designers.
 
-## Extending the designer: the WPF-NT.Designer.Extensibility package
+## Extending the designer: the IceTeaGroup.WPF-NT.Designer.Extensibility package
 
 Control vendors give their controls metadata, adorners, context menus, initializers, smart tag actions and property
-editors with the NuGet package `WPF-NT.Designer.Extensibility`, built from
+editors with the NuGet package `IceTeaGroup.WPF-NT.Designer.Extensibility` (formerly WPF-NT.Designer.Extensibility: the NT
+packages are published under the IceTeaGroup.* prefix on nuget.org), built from
 [src/WpfNT.Designer.Extensibility](src/WpfNT.Designer.Extensibility). The designers go in a separate design assembly (`<Name>.Design.dll`) that
 applications never ship.
 

@@ -110,15 +110,15 @@ public sealed partial class ExtensibilityRulesTests
         Assert.DoesNotMatch(ShippedInterface(), "WpfNT.Designer.Extensibility.Metadata.IProvideAttributeTable.GetTable() -> int");
     }
 
-    // The package is WPF-NT.Designer.Extensibility (the names of the three NT designers' packages agree:
-    // WinForms-NT.Designer.Extensibility, WPF-NT.Designer.Extensibility, MAUI-NT.Designer.Extensibility). It has no
-    // dependencies: WPF NT comes from the design assembly's control.
+    // The package is IceTeaGroup.WPF-NT.Designer.Extensibility (the names of the three NT designers' packages agree:
+    // IceTeaGroup.WinForms-NT.Designer.Extensibility, IceTeaGroup.WPF-NT.Designer.Extensibility,
+    // IceTeaGroup.MAUI-NT.Designer.Extensibility). It has no dependencies: WPF NT comes from the design assembly's control.
     [Fact]
     public void ThePackageIsWpfNtDesignerExtensibilityWithoutDependencies()
     {
         string project = File.ReadAllText(Path.Combine(RepoRoot, "src", "WpfNT.Designer.Extensibility", "WpfNT.Designer.Extensibility.csproj"));
         Assert.Contains("<IsPackable>true</IsPackable>", project, StringComparison.Ordinal);
-        Assert.Contains("<PackageId>WPF-NT.Designer.Extensibility</PackageId>", project, StringComparison.Ordinal);
+        Assert.Contains("<PackageId>IceTeaGroup.WPF-NT.Designer.Extensibility</PackageId>", project, StringComparison.Ordinal);
         Assert.Matches(@"<ItemDefinitionGroup>\s*<ProjectReference>\s*<PrivateAssets>all</PrivateAssets>\s*</ProjectReference>\s*<PackageReference>\s*<PrivateAssets>all</PrivateAssets>", project);
     }
 

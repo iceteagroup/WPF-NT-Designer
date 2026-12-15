@@ -21,6 +21,8 @@ class XamlGateTest {
     fun wpfNtProjectsAndOthersAre() {
         assertTrue(XamlGate.designable("<Project><PropertyGroup><UseWPF>true</UseWPF></PropertyGroup><Import Project=\"WpfNtApp.targets\"/></Project>"))
         assertTrue(XamlGate.designable("<Project><PropertyGroup><UsesWpfNt>true</UsesWpfNt></PropertyGroup></Project>"))
+        assertTrue(XamlGate.designable("<Project Sdk=\"IceTeaGroup.WPF-NT/1.0.0\"><PropertyGroup><UseWPF>true</UseWPF></PropertyGroup></Project>"))
+        assertTrue(XamlGate.designable("<Project Sdk=\"WPF-NT/1.0.0\"><PropertyGroup><UseWPF>true</UseWPF></PropertyGroup></Project>"))
         assertTrue(XamlGate.designable("<Project Sdk=\"Microsoft.NET.Sdk\"/>"))
     }
 

@@ -5,8 +5,8 @@ public API in `WpfNT.Designer.Extensibility`. The built-in designers (`src/WpfNT
 API; an architecture test enforces it. `samples/ThirdPartyControl` is a complete example.
 
 The MAUI NT designer's API (`MauiNT.Designer.Extensibility`) has the same shape on MAUI types, and the three NT
-designers ship their APIs as packages named alike: `WinForms-NT.Designer.Extensibility`,
-`WPF-NT.Designer.Extensibility` and `MAUI-NT.Designer.Extensibility`.
+designers ship their APIs as packages named alike: `IceTeaGroup.WinForms-NT.Designer.Extensibility`,
+`IceTeaGroup.WPF-NT.Designer.Extensibility` and `IceTeaGroup.MAUI-NT.Designer.Extensibility`.
 
 ## Version
 
@@ -28,11 +28,11 @@ designer's does.
 ## The package
 
 Reference the API without copying it: the designer loads its own copy, and a design assembly's copy is never used.
-The NuGet package `WPF-NT.Designer.Extensibility` (its 1.x version; a prerelease carries a suffix, e.g.
+The NuGet package `IceTeaGroup.WPF-NT.Designer.Extensibility` (its 1.x version; a prerelease carries a suffix, e.g.
 `1.0.0-preview.1`) has no dependencies: the design assembly gets WPF NT from its control's WPF NT reference.
 
 ```xml
-<PackageReference Include="WPF-NT.Designer.Extensibility" Version="1.0.*" PrivateAssets="all" ExcludeAssets="runtime" />
+<PackageReference Include="IceTeaGroup.WPF-NT.Designer.Extensibility" Version="1.0.*" PrivateAssets="all" ExcludeAssets="runtime" />
 ```
 
 or, without the package, the assembly the designer builds:

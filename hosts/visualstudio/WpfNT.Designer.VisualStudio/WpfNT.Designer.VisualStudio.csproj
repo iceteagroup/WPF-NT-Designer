@@ -72,13 +72,13 @@
   </Target>
 
   <!--
-    The template pack WPF-NT.Templates (the dotnet new templates), bundled as ProjectTemplates\ with Templates.pkgdef, which
+    The template pack IceTeaGroup.WPF-NT.Templates (the dotnet new templates), bundled as ProjectTemplates\ with Templates.pkgdef, which
     points Visual Studio's template engine at that folder: New Project and Add New Item then list the WPF NT templates
     without dotnet new install. hosts/visualstudio/fetch-templates.py puts the pack in hosts/visualstudio/templates
     (WPFNT_TEMPLATES names another folder). Without a pack, Templates.pkgdef registers nothing (the manifest lists it either way).
   -->
   <PropertyGroup>
-    <TemplatePackId>WPF-NT.Templates</TemplatePackId>
+    <TemplatePackId>IceTeaGroup.WPF-NT.Templates</TemplatePackId>
     <TemplatePackFolder Condition="'$(WPFNT_TEMPLATES)' != ''">$(WPFNT_TEMPLATES)</TemplatePackFolder>
     <TemplatePackFolder Condition="'$(TemplatePackFolder)' == ''">$(MSBuildProjectDirectory)\..\templates</TemplatePackFolder>
   </PropertyGroup>

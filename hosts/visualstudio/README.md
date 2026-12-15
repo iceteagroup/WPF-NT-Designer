@@ -39,7 +39,7 @@ CI builds the VSIX on `windows-2025` and uploads it (`wpfnt-designer-visualstudi
 
 ### Templates
 
-The VSIX bundles the template pack WPF-NT.Templates (`ProjectTemplates\`) with `Templates.pkgdef`, which registers that folder
+The VSIX bundles the template pack IceTeaGroup.WPF-NT.Templates (`ProjectTemplates\`) with `Templates.pkgdef`, which registers that folder
 with Visual Studio's template engine: File > New > Project lists the WPF NT app, class library, user and custom control libraries and UI tests; Add > New Item lists window, page, user control, custom control, resource dictionary, markup window and PDF viewer window, without `dotnet new install`.
 The templates are those of `dotnet new` (WPF-NT's `templates/README.md`), with the app's options (theme, MCP, UI,
 Android, iOS, browser) in the New Project dialog. Before building the VSIX, get the pack:

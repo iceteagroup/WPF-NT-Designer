@@ -15,7 +15,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- The NuGet package design assemblies reference (docs/EXTENSIBILITY.md). -->
     <IsPackable>true</IsPackable>
-    <PackageId>WPF-NT.Designer.Extensibility</PackageId>
+    <PackageId>IceTeaGroup.WPF-NT.Designer.Extensibility</PackageId>
     <Description>The extensibility API of the WPF NT Designer: design assemblies (metadata, adorners, context menus, initializers, property editors) for WPF NT controls.</Description>
     <Authors>Ice Tea Group</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

@@ -130,7 +130,9 @@ internal static class XamlFiles
 
     /// <summary>
     /// Whether a project uses WPF NT: it does not set UseWPF, and its project file or its restore names WPF NT (the
-    /// WpfNt packages, or WPF NT assemblies by path). The answer is kept until the project or its restore changes.
+    /// WpfNt packages, or WPF NT assemblies by path), or it is built on, or restores, the WPF-NT package: its id is
+    /// IceTeaGroup.WPF-NT, and WPF-NT, the id before it, is still accepted for projects made with it. The answer is kept
+    /// until the project or its restore changes.
     /// </summary>
     public static bool IsWpfNTProject(string project)
     {
@@ -153,5 +155,6 @@ internal static class XamlFiles
 
     public static bool IsWpfNTProjectText(string project, string? assets) =>
         !Regex.IsMatch(project, @"<UseWPF>\s*true\s*</UseWPF>", RegexOptions.IgnoreCase)
-        && (Regex.IsMatch(project, @"WpfNt", RegexOptions.IgnoreCase) || (assets?.IndexOf("\"WpfNt", StringComparison.OrdinalIgnoreCase) ?? -1) >= 0);
+        && (Regex.IsMatch(project, @"WpfNt|Sdk=""(IceTeaGroup\.)?WPF-NT[/""]", RegexOptions.IgnoreCase)
+            || (assets != null && Regex.IsMatch(assets, @"""(WpfNt|(IceTeaGroup\.)?WPF-NT/)", RegexOptions.IgnoreCase)));
 }

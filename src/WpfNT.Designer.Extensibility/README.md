@@ -1,4 +1,4 @@
-# WPF-NT.Designer.Extensibility
+# IceTeaGroup.WPF-NT.Designer.Extensibility
 
 The extensibility API of the [WPF-NT Designer](https://github.com/iceteagroup/WPF-NT-Designer), the visual XAML designer of
 [WPF-NT](https://wpf-nt.org) for Visual Studio, VS Code and Rider. Reference it from a control's **design assembly** to give
@@ -12,10 +12,11 @@ WpfNT.Designer.Extensibility). The built-in designers use the same API.
 Reference the package from the design assembly only:
 
 ```xml
-<PackageReference Include="WPF-NT.Designer.Extensibility" Version="1.*-*" PrivateAssets="all" ExcludeAssets="runtime" />
+<PackageReference Include="IceTeaGroup.WPF-NT.Designer.Extensibility" Version="1.*-*" PrivateAssets="all" ExcludeAssets="runtime" />
 ```
 
-1.\*-\* takes the newest 1.x package, previews included.
+1.\*-\* takes the newest 1.x package, previews included. The package is published under the IceTeaGroup.* prefix on
+nuget.org (formerly WPF-NT.Designer.Extensibility).
 
 The package has no dependencies: the design assembly gets WPF-NT from its control's WPF-NT reference, and the designer
 loads its own copy of the API, so nothing of it is copied or shipped.
@@ -72,6 +73,6 @@ against any 1.x loads in every later 1.x designer.
 - The guide: [docs/EXTENSIBILITY.md](https://github.com/iceteagroup/WPF-NT-Designer/blob/main/docs/EXTENSIBILITY.md)
   (XAML namespaces, adorners, context menus, property editors, fault isolation).
 - A complete sample: [samples/ThirdPartyControl](https://github.com/iceteagroup/WPF-NT-Designer/tree/main/samples/ThirdPartyControl).
-- The other NT designers have packages named alike: WinForms-NT.Designer.Extensibility and MAUI-NT.Designer.Extensibility.
+- The other NT designers have packages named alike: IceTeaGroup.WinForms-NT.Designer.Extensibility and IceTeaGroup.MAUI-NT.Designer.Extensibility.
 
 MIT license, Copyright (c) Ice Tea Group LLC.

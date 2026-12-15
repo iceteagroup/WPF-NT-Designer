@@ -13,12 +13,14 @@ import java.io.File
 object XamlGate {
     private val projectExtensions = setOf("csproj", "vbproj", "fsproj")
     private fun flag(text: String, name: String): Boolean = Regex("<$name>\\s*true\\s*</$name>", RegexOption.IGNORE_CASE).containsMatchIn(text)
+    private val wpfNtSdk = Regex("""Sdk="(IceTeaGroup\.)?WPF-NT[/"]""", RegexOption.IGNORE_CASE)
 
     /** Whether a project file's text is one whose XAML the designer can show. */
     fun designable(projectText: String): Boolean {
         if (flag(projectText, "UseMaui") || flag(projectText, "UseWinUI")) return false
-        // A stock WPF project: UseWPF, and nothing of WPF NT (its package, targets or properties).
-        if (flag(projectText, "UseWPF") && !projectText.contains("WpfNt", ignoreCase = true)) return false
+        // A stock WPF project: UseWPF, and nothing of WPF NT (its package, targets or properties, or its project SDK:
+        // IceTeaGroup.WPF-NT, or WPF-NT, the id before it).
+        if (flag(projectText, "UseWPF") && !projectText.contains("WpfNt", ignoreCase = true) && !wpfNtSdk.containsMatchIn(projectText)) return false
         return true
     }
 
