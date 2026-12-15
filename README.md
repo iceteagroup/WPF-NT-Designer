@@ -113,8 +113,8 @@ Benchmarks of the drawing engine: [SDM-Benchmarks](https://github.com/iceteagrou
 
 ## Authors
 
-Created by **Gianluca Pivato** ([Ice Tea Group](https://iceteagroup.com)), developed together with **Claude**
-(Anthropic's AI model). See [AUTHORS.md](AUTHORS.md).
+Created by **Gianluca Pivato** and **Alaa Trigui** ([Ice Tea Group](https://iceteagroup.com)), developed together with
+**Claude** (Anthropic's AI model). See [AUTHORS.md](AUTHORS.md).
 
 ## License
 
