@@ -344,7 +344,7 @@ internal static class SurfaceHostMain
 
                             if (!producers.TryGetValue(request.DocumentId!.Value, out FrameProducer? producer))
                             {
-                                producer = new FrameProducer(request.FrameDocumentId, request.Compression);
+                                producer = new FrameProducer(request.FrameDocumentId);
                                 producers[request.DocumentId.Value] = producer;
                             }
 
@@ -356,7 +356,7 @@ internal static class SurfaceHostMain
                                 surface.Design?.ShowViewport(request.Viewport);
                                 return surface.Renderer.Render(request.Viewport, reuse);
                             });
-                            byte[]? frame = producer.Produce(rendered, request.Viewport, request.Full);
+                            byte[]? frame = producer.Produce(rendered, request.Viewport, request.Full, request.Compression);
                             await channel.WriteAsync(new HostResponse { Id = request.Id, Ok = true }, frame ?? ReadOnlyMemory<byte>.Empty);
                             break;
                         case HostOperation.Layout:

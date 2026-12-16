@@ -107,6 +107,22 @@ public sealed class McpToolTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task RenderWorksWhileTheDesignerStreamsCompressedFrames()
+    {
+        // The open designer's view streams LZ4 frames from the same surface host; the agent's render asks for raw
+        // pixels and must get them (the host once kept the first request's compression for every later frame).
+        await mcp.Designer.Request("viewport/set", $$$"""{"documentId":{{{Doc}}},"zoom":1,"dpr":1,"scrollX":0,"scrollY":0,"width":1200,"height":800}""");
+        await mcp.Designer.WaitForFrame();
+        foreach ((double zoom, int width) in new[] { (1d, 400), (0.5d, 200) })
+        {
+            CallToolResult result = await mcp.CallRaw("wpf_render", new { document = Doc, zoom });
+            Assert.NotEqual(true, result.IsError);
+            byte[] png = result.Content.OfType<ImageContentBlock>().Single().DecodedData.ToArray();
+            Assert.Equal(width, System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16)));
+        }
+    }
+
+    [Fact]
     public async Task TheSourceAndTheToolboxCanBeRead()
     {
         CallToolResult source = await mcp.CallRaw("wpf_get_source", new { document = Doc });

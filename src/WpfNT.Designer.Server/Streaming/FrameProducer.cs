@@ -10,9 +10,10 @@ namespace WpfNT.Designer.Server.Streaming;
 /// Turns successive renders of one document into frames: a full frame when asked, on the first render or when the
 /// viewport changed, otherwise only the dirty tiles against the previous render. Runs in the surface host,
 /// next to the renderer, so only encoded frames cross the process boundary. The frame's sequence number
-/// is left 0 for the server's <see cref="FrameStreamer"/> to assign.
+/// is left 0 for the server's <see cref="FrameStreamer"/> to assign. Compression is chosen per frame: the designer's
+/// stream and an agent's render (MCP, which reads raw pixels) take turns on the same producer.
 /// </summary>
-internal sealed class FrameProducer(uint documentId, bool allowCompression)
+internal sealed class FrameProducer(uint documentId)
 {
     private PixelBuffer? last;
     private PixelBuffer? spare;
@@ -24,8 +25,8 @@ internal sealed class FrameProducer(uint documentId, bool allowCompression)
     /// </summary>
     public PixelBuffer? Spare => spare;
 
-    /// <summary>Produces the frame for a new render, or null when nothing changed.</summary>
-    public byte[]? Produce(PixelBuffer buffer, RenderViewport viewport, bool forceFull)
+    /// <summary>Produces the frame for a new render, or null when nothing changed; LZ4 only when allowed (and smaller).</summary>
+    public byte[]? Produce(PixelBuffer buffer, RenderViewport viewport, bool forceFull, bool allowCompression)
     {
         bool full = forceFull || last is null || !Equals(viewport, lastViewport);
         IReadOnlyList<PixelRect> rects = full

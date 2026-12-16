@@ -62,6 +62,19 @@ internal sealed class Peer(TestClient client) : IDisposable
         }
     }
 
+    /// <summary>Waits for the next binary frame (notifications received meanwhile are kept).</summary>
+    public async Task WaitForFrame()
+    {
+        int seen = Frames;
+        while (Frames == seen)
+        {
+            if (await Next() is { } message)
+            {
+                throw new InvalidOperationException($"Unexpected response while waiting for a frame: {message}");
+            }
+        }
+    }
+
     /// <summary>Sends a client notification (no answer).</summary>
     public Task Notify(string method, string parameters) =>
         client.SendAsync($$$"""{"jsonrpc":"2.0","method":"{{{method}}}","params":{{{parameters}}}}""");
