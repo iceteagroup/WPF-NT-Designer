@@ -32,7 +32,7 @@ The NuGet package `IceTeaGroup.WPF-NT.Designer.Extensibility` (its 1.x version; 
 `1.0.0-preview.1`) has no dependencies: the design assembly gets WPF NT from its control's WPF NT reference.
 
 ```xml
-<PackageReference Include="IceTeaGroup.WPF-NT.Designer.Extensibility" Version="1.0.*" PrivateAssets="all" ExcludeAssets="runtime" />
+<PackageReference Include="IceTeaGroup.WPF-NT.Designer.Extensibility" Version="1.*-*" PrivateAssets="all" ExcludeAssets="runtime" />
 ```
 
 or, without the package, the assembly the designer builds:
