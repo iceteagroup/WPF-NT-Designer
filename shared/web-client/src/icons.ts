@@ -102,7 +102,7 @@ const ICONS: Record<string, string> = {
   schedulerview: '<rect x="1.5" y="2.5" width="13" height="12" rx="1"/><path d="M1.5 5.5h13M6 5.5v9M10.5 5.5v9"/><rect class="a" x="6.5" y="7.5" width="3.5" height="3" fill="currentColor" stroke="none"/>',
   segmentedbutton: '<rect x="1.5" y="4.5" width="13" height="7" rx="1.5"/><path d="M5.8 4.5v7M10.2 4.5v7"/><rect class="a" x="6.3" y="5.5" width="3.4" height="5" fill="currentColor" stroke="none"/>',
   sparkline: '<path class="a" d="m1.5 11 3-4 3 3 3-6 3 3"/><circle cx="13.5" cy="7" r="1" fill="currentColor"/>',
-  stepper: '<circle class="a" cx="3" cy="8" r="1.8" fill="currentColor"/><circle cx="8" cy="8" r="1.8"/><circle cx="13" cy="8" r="1.8"/><path d="M4.8 8h1.4M9.8 8h1.4"/>',
+  stepper: '<path d="M4.5 8h2M9.5 8h2"/><circle class="a" cx="3" cy="8" r="1.5" fill="currentColor"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/>',
   tabbar: '<rect x="1.5" y="9.5" width="13" height="5" rx="1"/><path d="M5.8 9.5v5M10.2 9.5v5"/><path class="a" d="M2.5 13.5h2.3"/>',
   actioncardlist: '<rect x="1.5" y="1.5" width="13" height="5.5" rx="1"/><rect x="1.5" y="9" width="13" height="5.5" rx="1"/><rect class="a" x="9.5" y="3.5" width="3.5" height="1.5" rx=".5"/><path d="M3.5 3.5h4M3.5 11.5h4"/>',
   autolayout: '<rect x="1.5" y="1.5" width="13" height="13" rx="1"/><rect x="3.5" y="4.5" width="3" height="7"/><rect x="9.5" y="4.5" width="3" height="7"/><path class="a" d="M7 8h2M7.6 7.2 7 8l.6.8M8.4 7.2 9 8l-.6.8"/>',
