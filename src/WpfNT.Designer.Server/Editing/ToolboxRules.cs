@@ -42,10 +42,11 @@ internal static class ToolboxRules
     /// <summary>
     /// Whether a type is a toolbox control: public, concrete, not generic, not nested and creatable by XAML (a public
     /// parameterless constructor); a <see cref="FrameworkElement"/> or, with <paramref name="inlines"/>, an
-    /// <see cref="Inline"/> (it drops into text); not a root (a <see cref="Window"/> or <see cref="Page"/>); not hidden
-    /// from designers (<c>[Browsable(false)]</c>, <c>[EditorBrowsable(Never)]</c>, <c>[DesignTimeVisible(false)]</c>);
-    /// and a toolbox item (<see cref="IsToolboxItem"/>). What a library leaves out of the toolbox (its primitives, item
-    /// containers, presenters, base classes) it says with <c>[ToolboxItem(false)]</c>.
+    /// <see cref="Inline"/> (it drops into text); not a root (a <see cref="Window"/> or <see cref="Page"/>) unless it
+    /// declares <c>[ToolboxItem]</c> itself; not hidden from designers (<c>[Obsolete]</c>, <c>[Browsable(false)]</c>,
+    /// <c>[EditorBrowsable(Never)]</c>, <c>[DesignTimeVisible(false)]</c>); and a toolbox item
+    /// (<see cref="IsToolboxItem"/>). What a library leaves out of the toolbox (its primitives, item containers,
+    /// presenters, base classes) it says with <c>[ToolboxItem(false)]</c>.
     /// </summary>
     public static bool IsOffered(Type type, bool inlines = true)
     {
@@ -62,8 +63,7 @@ internal static class ToolboxRules
                 return false;
             }
 
-            return !typeof(Window).IsAssignableFrom(type)
-                && !typeof(Page).IsAssignableFrom(type)
+            return (!typeof(Window).IsAssignableFrom(type) && !typeof(Page).IsAssignableFrom(type) || DeclaresToolboxItem(type))
                 && !IsHidden(type)
                 && IsToolboxItem(type);
         }
@@ -104,6 +104,19 @@ internal static class ToolboxRules
         }
 
         return true;
+    }
+
+    // Whether a type itself (not a base) carries [ToolboxItem]: a root type (a Window, a Page) that does is still an item.
+    private static bool DeclaresToolboxItem(Type type)
+    {
+        try
+        {
+            return type.GetCustomAttributesData().Any(a => a.AttributeType.FullName == typeof(System.ComponentModel.ToolboxItemAttribute).FullName);
+        }
+        catch (Exception e) when (e is TypeLoadException or FileNotFoundException or FileLoadException or CustomAttributeFormatException)
+        {
+            return false;
+        }
     }
 
     /// <summary>
@@ -158,21 +171,24 @@ internal static class ToolboxRules
     public static bool IsInline(Type type) => typeof(Inline).IsAssignableFrom(type);
 
     /// <summary>
-    /// The toolbox category of a control: its <c>[Category]</c>; else, for a type of another library than WPF's own
-    /// assemblies, the library (its title, else its name); else its kind: text (inlines and text elements), items
+    /// The toolbox category of a control: its <c>[Category]</c> (inherited); else, for a type of another library than
+    /// WPF's own assemblies, the assembly's name; else its kind: text (inlines and text elements), items
     /// (items controls), containers (panels, decorators, headered and scrolling content), shapes, documents (document
     /// viewers and editors), controls, or other elements.
     /// </summary>
     public static string CategoryOf(Type type)
     {
-        if (AttributeString(type, "CategoryAttribute") is { } category)
+        for (Type? t = type; t is not null; t = t.BaseType)
         {
-            return category;
+            if (AttributeString(t, "CategoryAttribute") is { } category)
+            {
+                return category;
+            }
         }
 
         if (!Core.Contains(type.Assembly))
         {
-            return LibraryOf(type.Assembly);
+            return type.Assembly.GetName().Name ?? "Controls";
         }
 
         return KindOf(type);
@@ -320,22 +336,6 @@ internal static class ToolboxRules
         }
     }
 
-    private static string LibraryOf(Assembly assembly)
-    {
-        try
-        {
-            if (assembly.GetCustomAttribute<AssemblyTitleAttribute>()?.Title is { Length: > 0 } title)
-            {
-                return title;
-            }
-        }
-        catch (Exception e) when (e is TypeLoadException or FileNotFoundException or CustomAttributeFormatException)
-        {
-        }
-
-        return assembly.GetName().Name ?? "Controls";
-    }
-
     // Designer metadata that hides a type (read by name, so any assembly's attributes count).
     private static bool IsHidden(Type type)
     {
@@ -344,6 +344,7 @@ internal static class ToolboxRules
             object? value = a.ConstructorArguments.Count == 1 ? a.ConstructorArguments[0].Value : null;
             bool hidden = a.AttributeType.Name switch
             {
+                "ObsoleteAttribute" => true,
                 "BrowsableAttribute" or "DesignTimeVisibleAttribute" => value is false,
                 "EditorBrowsableAttribute" => value is int state && state == (int)System.ComponentModel.EditorBrowsableState.Never,
                 _ => false,
