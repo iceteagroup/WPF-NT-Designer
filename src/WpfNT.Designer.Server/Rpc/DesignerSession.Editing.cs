@@ -766,7 +766,7 @@ internal sealed partial class DesignerSession
         await document.SendFrame(frame);
     }
 
-    // The built-in controls and the project's own (listed by the surface host, which has the project's code).
+    // WPF NT's controls, the project's own and its references' (listed by the surface host, which has the project's code).
     private async Task<JsonElement> ListToolboxAsync(object parameters, CancellationToken cancellationToken)
     {
         var p = (ToolboxListParams)parameters;
@@ -784,7 +784,7 @@ internal sealed partial class DesignerSession
     }
 
     // What a document's toolbox is made of: the project's controls, the project's Choose Items selection, and the
-    // referenced controls it chose (toolbox/list and XAML completion; Phase 16f).
+    // controls of its references (its NuGet packages and referenced projects) (toolbox/list and XAML completion; Phase 16f).
     private async Task<(IEnumerable<Toolbox.Item> Project, ToolboxSelection Selection, HostToolboxType[] Referenced)> ToolboxSourcesAsync(SurfaceDocument? document, CancellationToken cancellationToken)
     {
         IEnumerable<Toolbox.Item> project = [];
@@ -794,10 +794,7 @@ internal sealed partial class DesignerSession
         {
             HostResponse response = await hosts.QueryAsync(document.Host, new HostRequest { Id = 0, Operation = HostOperation.ToolboxTypes }, cancellationToken);
             project = Toolbox.ProjectItems(response.ToolboxTypes ?? []);
-            if (selection.Added.Any(id => id.StartsWith(Toolbox.ProjectPrefix, StringComparison.Ordinal)))
-            {
-                referenced = await ReferencedToolboxTypesAsync(document, cancellationToken);
-            }
+            referenced = await ReferencedToolboxTypesAsync(document, cancellationToken);
         }
 
         return (project, selection, referenced);
@@ -827,7 +824,7 @@ internal sealed partial class DesignerSession
 
             try
             {
-                selection = server.Toolbox.Change(project, add, remove, Toolbox.IsBuiltIn);
+                selection = server.Toolbox.Change(project, add, remove, id => Toolbox.IsListedByDefault(id, referenced));
             }
             catch (ToolboxSettingsException e)
             {

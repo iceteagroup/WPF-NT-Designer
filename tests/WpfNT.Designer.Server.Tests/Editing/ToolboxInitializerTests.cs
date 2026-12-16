@@ -49,13 +49,13 @@ public sealed class ToolboxInitializerTests : IAsyncLifetime
     [Theory]
     [InlineData("Calendar", """<Calendar Canvas.Left="10" Canvas.Top="20"/>""")]
     [InlineData("DatePicker", """<DatePicker Canvas.Left="10" Canvas.Top="20"/>""")]
-    [InlineData("GridSplitter", """<GridSplitter Width="5" HorizontalAlignment="Center" Canvas.Left="10" Canvas.Top="20" Height="100"/>""")]
-    [InlineData("Polygon", """<Polygon Points="0,50 50,0 100,50" Stroke="Black" Canvas.Left="10" Canvas.Top="20" Width="100" Height="50"/>""")]
-    [InlineData("Polyline", """<Polyline Points="0,0 50,50 100,0" Stroke="Black" Canvas.Left="10" Canvas.Top="20" Width="100" Height="50"/>""")]
-    [InlineData("Path", """<Path Data="M0,0 L50,50" Stroke="Black" Canvas.Left="10" Canvas.Top="20" Width="50" Height="50"/>""")]
-    [InlineData("ScrollBar", """<ScrollBar Canvas.Left="10" Canvas.Top="20" Width="18" Height="100"/>""")]
+    [InlineData("GridSplitter", """<GridSplitter Width="5" HorizontalAlignment="Center" Canvas.Left="10" Canvas.Top="20" Height="40"/>""")]
+    [InlineData("Polygon", """<Polygon Points="0,50 50,0 100,50" Stroke="Black" Canvas.Left="10" Canvas.Top="20" Width="120" Height="100"/>""")]
+    [InlineData("Polyline", """<Polyline Points="0,0 50,50 100,0" Stroke="Black" Canvas.Left="10" Canvas.Top="20" Width="120" Height="100"/>""")]
+    [InlineData("Path", """<Path Data="M0,0 L50,50" Stroke="Black" Canvas.Left="10" Canvas.Top="20" Width="120" Height="100"/>""")]
+    [InlineData("ScrollBar", """<ScrollBar Canvas.Left="10" Canvas.Top="20" Width="24" Height="120"/>""")]
     [InlineData("RichTextBox", """
-        <RichTextBox Canvas.Left="10" Canvas.Top="20" Width="100" Height="100">
+        <RichTextBox Canvas.Left="10" Canvas.Top="20" Width="120" Height="100">
                 <FlowDocument>
                     <Paragraph>
                         <Run Text="RichTextBox"/>
@@ -64,7 +64,7 @@ public sealed class ToolboxInitializerTests : IAsyncLifetime
             </RichTextBox>
         """)]
     [InlineData("ToolBarTray", """
-        <ToolBarTray Canvas.Left="10" Canvas.Top="20" Width="200" Height="30">
+        <ToolBarTray Canvas.Left="10" Canvas.Top="20" Width="120" Height="100">
                 <ToolBar/>
             </ToolBarTray>
         """)]
@@ -75,7 +75,7 @@ public sealed class ToolboxInitializerTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("GridSplitter", 550, """<GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center"/>""")]
+    [InlineData("GridSplitter", 550, """<GridSplitter Width="5" HorizontalAlignment="Center" Grid.Column="1"/>""")]
     [InlineData("GridSplitter", 450, """<GridSplitter Width="5" HorizontalAlignment="Center"/>""")]
     [InlineData("DatePicker", 450, """<DatePicker Margin="50,30,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/>""")]
     [InlineData("Calendar", 550, """<Calendar Grid.Column="1" Margin="50,30,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/>""")]
@@ -91,7 +91,7 @@ public sealed class ToolboxInitializerTests : IAsyncLifetime
     public async Task APopupDropsAndIsSelectedAndDeletedFromTheOutline()
     {
         string xaml = await DropAsync("Popup", "e0", 10, 20);
-        Assert.Contains("""<Popup Canvas.Left="10" Canvas.Top="20" Width="100" Height="100"/>""", xaml, StringComparison.Ordinal);
+        Assert.Contains("""<Popup Canvas.Left="10" Canvas.Top="20" Width="120" Height="100"/>""", xaml, StringComparison.Ordinal);
         JsonElement popup = (await designer.Request("document/outline", $$$"""{"documentId":{{{documentId}}}}""")).GetProperty("nodes").EnumerateArray().Single(n => n.GetProperty("typeName").GetString() == "Popup");
         string id = popup.GetProperty("componentId").GetString()!;
         bool sized = popup.TryGetProperty("bounds", out JsonElement bounds) && bounds.ValueKind == JsonValueKind.Object && bounds.GetProperty("width").GetDouble() > 0;

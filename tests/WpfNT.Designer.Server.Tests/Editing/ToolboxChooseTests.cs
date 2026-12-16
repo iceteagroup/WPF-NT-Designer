@@ -9,8 +9,8 @@ namespace WpfNT.Designer.Server.Tests.Editing;
 
 /// <summary>
 /// Phase 16o: Choose Items (<c>toolbox/choose</c>). The project of samples/ThirdPartyControl references
-/// <c>Vendor.Gauge</c> from a package-shaped folder; choosing <c>Vendor.Gauge</c> adds it to the toolbox, and the
-/// choice is kept in the designer's settings, so a new server for the same project shows it too and can drop it.
+/// <c>Vendor.Gauge</c> from a package-shaped folder: its controls are in the toolbox, as the project uses them; taking
+/// <c>Vendor.Gauge</c> out is kept in the designer's settings, so a new server for the same project leaves it out too.
 /// </summary>
 public sealed class ToolboxChooseTests : IAsyncLifetime
 {
@@ -60,61 +60,58 @@ public sealed class ToolboxChooseTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ChoosingAReferencedVendorControlAddsItAndSurvivesARestart()
+    public async Task AReferencedVendorControlIsInTheToolboxAndChoosingItOutSurvivesARestart()
     {
         await using (TestServer server = await TestServer.StartAsync(project, settingsDir: settings))
         {
             using Peer designer = await Peer.ConnectAsync(server);
             int documentId = await OpenAsync(designer);
 
-            // The list: WPF NT's controls (built-ins chosen) and the referenced assembly's, not yet chosen.
+            // The list: WPF NT's controls and the referenced assembly's, both in the toolbox without choosing them.
             JsonElement[] offered = await ChoicesAsync(designer, documentId, "{}");
-            Assert.False(Choice(offered, Gauge).GetProperty("chosen").GetBoolean());
+            Assert.True(Choice(offered, Gauge).GetProperty("chosen").GetBoolean());
             Assert.Equal("Vendor.Gauge", Choice(offered, Gauge).GetProperty("assemblyName").GetString());
             Assert.Contains(offered, c => c.GetProperty("id").GetString() == "project:Vendor.Gauge:Vendor.BrokenPanel");
             Assert.True(Choice(offered, "wpf:Calendar").GetProperty("chosen").GetBoolean());
             Assert.DoesNotContain(offered, c => c.GetProperty("id").GetString() is "wpf:WebBrowser" or "wpf:ContextMenu" or "wpf:Window");
             Assert.Equal(-32602, await designer.ErrorOf("toolbox/choose", $$$"""{"documentId":{{{documentId}}},"add":["project:Nope:Nope.Gizmo"]}"""));
-            Assert.DoesNotContain(await ListAsync(designer, documentId), i => i.GetProperty("id").GetString() == Gauge);
-
-            // Add the gauge, remove a built-in.
-            JsonElement[] chosen = await ChoicesAsync(designer, documentId, $$$"""{"add":["{{{Gauge}}}"],"remove":["wpf:Calendar"]}""");
-            Assert.True(Choice(chosen, Gauge).GetProperty("chosen").GetBoolean());
-            Assert.False(Choice(chosen, "wpf:Calendar").GetProperty("chosen").GetBoolean());
-            JsonElement[] items = await ListAsync(designer, documentId);
-            JsonElement gauge = Assert.Single(items, i => i.GetProperty("id").GetString() == Gauge);
-            Assert.Equal("Chosen items", gauge.GetProperty("category").GetString());
+            JsonElement gauge = Assert.Single(await ListAsync(designer, documentId), i => i.GetProperty("id").GetString() == Gauge);
+            Assert.Equal("Vendor.Gauge", gauge.GetProperty("category").GetString());
             Assert.Equal("Vendor.Gauge", gauge.GetProperty("typeName").GetString());
             Assert.Equal("Reference (Vendor.Gauge.dll)", gauge.GetProperty("source").GetString());
-            Assert.DoesNotContain(items, i => i.GetProperty("id").GetString() == "wpf:Calendar");
-        }
 
-        Assert.True(File.Exists(Path.Combine(settings, "toolbox.json")));
-
-        // A new server for the same project: the choice is still there, and the item drops.
-        await using (TestServer server = await TestServer.StartAsync(project, settingsDir: settings))
-        {
-            using Peer designer = await Peer.ConnectAsync(server);
-            int documentId = await OpenAsync(designer);
-            JsonElement[] items = await ListAsync(designer, documentId);
-            Assert.Single(items, i => i.GetProperty("id").GetString() == Gauge);
-            Assert.DoesNotContain(items, i => i.GetProperty("id").GetString() == "wpf:Calendar");
-
+            // The gauge drops, with the vendor's XmlnsDefinition URI and XmlnsPrefix (Phase 16r), not clr-namespace.
             await designer.Request("component/add", $$$"""{"documentId":{{{documentId}}},"toolboxItemId":"{{{Gauge}}}","parentId":"e0","bounds":{"x":20,"y":30,"width":0,"height":0}}""");
             await designer.Request("document/save", $$$"""{"documentId":{{{documentId}}}}""");
             string saved = await File.ReadAllTextAsync(view);
-            // The vendor's XmlnsDefinition URI with its XmlnsPrefix (Phase 16r), not clr-namespace.
             Assert.Contains("xmlns:vg=\"urn:vendor:gauge\"", saved, StringComparison.Ordinal);
             // The surface host's reader resolves the vendor's URI: the saved file loads with nothing to report.
             Assert.Equal(0, (await designer.Request("document/open", $$$"""{"path":{{{JsonSerializer.Serialize(view)}}}}""")).GetProperty("diagnostics").GetArrayLength());
             // The vendor's initializer runs; the control keeps its own size, as in Visual Studio.
             Assert.Contains("""<vg:Gauge Value="50" Maximum="100" Canvas.Left="20" Canvas.Top="30"/>""", saved, StringComparison.Ordinal);
 
-            // Taking it out again leaves the settings of this project empty.
-            JsonElement[] reset = await ChoicesAsync(designer, documentId, $$$"""{"add":["wpf:Calendar"],"remove":["{{{Gauge}}}"]}""");
-            Assert.False(Choice(reset, Gauge).GetProperty("chosen").GetBoolean());
+            // Take the gauge and a WPF NT control out.
+            JsonElement[] chosen = await ChoicesAsync(designer, documentId, $$$"""{"remove":["{{{Gauge}}}","wpf:Calendar"]}""");
+            Assert.False(Choice(chosen, Gauge).GetProperty("chosen").GetBoolean());
+            Assert.False(Choice(chosen, "wpf:Calendar").GetProperty("chosen").GetBoolean());
+            JsonElement[] items = await ListAsync(designer, documentId);
+            Assert.DoesNotContain(items, i => i.GetProperty("id").GetString() is Gauge or "wpf:Calendar");
+        }
+
+        Assert.True(File.Exists(Path.Combine(settings, "toolbox.json")));
+
+        // A new server for the same project: the choice is still there.
+        await using (TestServer server = await TestServer.StartAsync(project, settingsDir: settings))
+        {
+            using Peer designer = await Peer.ConnectAsync(server);
+            int documentId = await OpenAsync(designer);
+            Assert.DoesNotContain(await ListAsync(designer, documentId), i => i.GetProperty("id").GetString() is Gauge or "wpf:Calendar");
+
+            // Putting them back leaves the settings of this project empty.
+            JsonElement[] reset = await ChoicesAsync(designer, documentId, $$$"""{"add":["wpf:Calendar","{{{Gauge}}}"]}""");
+            Assert.True(Choice(reset, Gauge).GetProperty("chosen").GetBoolean());
             Assert.True(Choice(reset, "wpf:Calendar").GetProperty("chosen").GetBoolean());
-            Assert.DoesNotContain(await ListAsync(designer, documentId), i => i.GetProperty("id").GetString() == Gauge);
+            Assert.Single(await ListAsync(designer, documentId), i => i.GetProperty("id").GetString() == Gauge);
         }
     }
 

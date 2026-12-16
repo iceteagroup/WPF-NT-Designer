@@ -45,6 +45,10 @@ internal static class SurfaceHostMain
             }
         }
 
+        // The WPF NT assemblies that map their controls into WPF's XAML namespace (WpfNt.Modern...): XAML finds a
+        // control in that namespace only in a loaded assembly, and the toolbox offers them with or without a project.
+        _ = Editing.ToolboxRules.FrameworkControls;
+
         using UiThread ui = UiThread.Start("Surface host UI");
         ui.UnhandledException += e => HostStderr.Write($"unhandled {e.GetType().Name} on the UI thread", e.Message);
 

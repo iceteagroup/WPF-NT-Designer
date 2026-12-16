@@ -244,7 +244,7 @@ public sealed class EditingTests : IAsyncLifetime
         string after = await SourceAfter("component/add", $$$"""{"documentId":{{{documentId}}},"toolboxItemId":"wpf:Button","parentId":"e0","bounds":{"x":300,"y":300,"width":0,"height":0}}""");
         AssertChangedOnly(after, "    </StackPanel>\n</Canvas>", """
                 </StackPanel>
-                <Button Content="Button" Canvas.Left="300" Canvas.Top="300" Width="75" Height="24"/>
+                <Button Content="Button" Canvas.Left="300" Canvas.Top="300"/>
             </Canvas>
             """.Replace("\r\n", "\n", StringComparison.Ordinal));
     }

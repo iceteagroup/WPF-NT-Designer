@@ -45,8 +45,8 @@ public sealed class ToolboxSettingsTests : IDisposable
     {
         var log = new CapturingLogger();
         var toolbox = new ToolboxSettings(settings, log);
-        toolbox.Change(ToolboxSettings.NoProject, ["wpf:AccessText"], ["wpf:Button"], Toolbox.IsBuiltIn);
-        Assert.Equal(["wpf:AccessText"], toolbox.For(ToolboxSettings.NoProject).Added);
+        toolbox.Change(ToolboxSettings.NoProject, ["wpf:UniformGrid"], ["wpf:Button"], Toolbox.IsBuiltIn);
+        Assert.Equal(["wpf:UniformGrid"], toolbox.For(ToolboxSettings.NoProject).Added);
 
         // Another process holds the file without sharing it (on Unix too: .NET locks the file).
         using (new FileStream(FilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
@@ -65,7 +65,7 @@ public sealed class ToolboxSettingsTests : IDisposable
         Assert.DoesNotContain("wpf:", message, StringComparison.Ordinal);
 
         // Nothing was lost: the file reads again once it is released.
-        Assert.Equal(["wpf:AccessText"], toolbox.For(ToolboxSettings.NoProject).Added);
+        Assert.Equal(["wpf:UniformGrid"], toolbox.For(ToolboxSettings.NoProject).Added);
     }
 
     [Fact]
@@ -107,13 +107,13 @@ public sealed class ToolboxSettingsTests : IDisposable
     public async Task ASettingsFolderThatCannotBeWrittenFailsTheChoiceWithAReason()
     {
         Directory.CreateDirectory(FilePath); // a folder where the file should be
-        Assert.Throws<ToolboxSettingsException>(() => new ToolboxSettings(settings).Change(ToolboxSettings.NoProject, ["wpf:AccessText"], [], Toolbox.IsBuiltIn));
+        Assert.Throws<ToolboxSettingsException>(() => new ToolboxSettings(settings).Change(ToolboxSettings.NoProject, ["wpf:UniformGrid"], [], Toolbox.IsBuiltIn));
 
         await using TestServer server = await TestServer.StartAsync(settingsDir: settings);
         using Peer designer = await Peer.ConnectAsync(server);
         int documentId = await OpenAsync(designer);
         InvalidOperationException e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            designer.Request("toolbox/choose", $$$"""{"documentId":{{{documentId}}},"add":["wpf:AccessText"]}"""));
+            designer.Request("toolbox/choose", $$$"""{"documentId":{{{documentId}}},"add":["wpf:UniformGrid"]}"""));
         Assert.Contains("could not be saved", e.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("See the server log", e.Message, StringComparison.Ordinal);
         Assert.Contains(await ListAsync(designer, documentId), i => i.GetProperty("id").GetString() == "wpf:Button");
@@ -126,7 +126,7 @@ public sealed class ToolboxSettingsTests : IDisposable
     public async Task AStoredChoiceThatIsNoLongerOfferedCanBeRemoved()
     {
         const string Gone = "project:Gone.Controls:Gone.Controls.Dial";
-        File.WriteAllText(FilePath, $$"""{ "projects": { "": { "added": ["{{Gone}}", "wpf:AccessText"], "removed": [] } } }""");
+        File.WriteAllText(FilePath, $$"""{ "projects": { "": { "added": ["{{Gone}}", "wpf:UniformGrid"], "removed": [] } } }""");
         await using TestServer server = await TestServer.StartAsync(settingsDir: settings);
         using Peer designer = await Peer.ConnectAsync(server);
         int documentId = await OpenAsync(designer);
@@ -144,7 +144,7 @@ public sealed class ToolboxSettingsTests : IDisposable
 
         JsonElement[] after = [.. (await designer.Request("toolbox/choose", $$$"""{"documentId":{{{documentId}}},"remove":["{{{Gone}}}"]}""")).GetProperty("controls").EnumerateArray()];
         Assert.DoesNotContain(after, c => c.GetProperty("id").GetString() == Gone);
-        Assert.Equal(["wpf:AccessText"], new ToolboxSettings(settings).For(ToolboxSettings.NoProject).Added);
+        Assert.Equal(["wpf:UniformGrid"], new ToolboxSettings(settings).For(ToolboxSettings.NoProject).Added);
     }
 
     [Fact]

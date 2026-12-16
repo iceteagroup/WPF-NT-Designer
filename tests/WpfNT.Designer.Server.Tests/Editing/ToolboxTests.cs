@@ -5,7 +5,10 @@ using System.Text.Json;
 
 namespace WpfNT.Designer.Server.Tests.Editing;
 
-/// <summary>Phase 9c: every built-in toolbox item can be dropped, and each has a category and an icon.</summary>
+/// <summary>
+/// Phase 9c: every WPF NT toolbox item (discovered from WPF NT, nothing hard-coded) can be dropped, and each has a
+/// category and an icon.
+/// </summary>
 public sealed class ToolboxTests : IAsyncLifetime
 {
     private const string View = """
@@ -48,8 +51,19 @@ public sealed class ToolboxTests : IAsyncLifetime
         });
         Assert.Contains(items, i => i.GetProperty("id").GetString() == "wpf:DockPanel" && i.GetProperty("category").GetString() == "Containers");
 
-        // An inline (Hyperlink; Phase 16r) goes into a TextBlock and is not in the outline (it is not a FrameworkElement).
-        string[] inlines = ["wpf:Hyperlink"];
+        // The standard WPF controls and WpfNt.Modern's, each by its kind or its library.
+        Assert.Contains(items, i => i.GetProperty("id").GetString() == "wpf:Button" && i.GetProperty("category").GetString() == "Controls");
+        foreach (string modern in (string[])["ChartView", "RadialGauge", "KpiPanel", "KanbanBoard", "GanttView"])
+        {
+            Assert.Contains(items, i => i.GetProperty("id").GetString() == "wpf:" + modern && i.GetProperty("category").GetString() == "WpfNt.Modern");
+        }
+
+        // Item parts, template plumbing and general base classes are left to Choose Items.
+        Assert.DoesNotContain(items, i => i.GetProperty("id").GetString() is "wpf:ListBoxItem" or "wpf:ContentPresenter" or "wpf:Control" or "wpf:FrameworkElement" or "wpf:Thumb");
+
+        // An inline (Hyperlink, Run; Phase 16r) goes into a TextBlock and is not in the outline (it is not a FrameworkElement).
+        string[] inlines = [.. WpfNT.Designer.Server.Editing.Toolbox.Items.Where(i => i.IsInline).Select(i => i.Id)];
+        Assert.Contains("wpf:Hyperlink", inlines);
         int x = 10;
         foreach (JsonElement item in items.Where(i => !inlines.Contains(i.GetProperty("id").GetString())))
         {
@@ -72,7 +86,7 @@ public sealed class ToolboxTests : IAsyncLifetime
             string name = item.GetProperty("displayName").GetString()!;
             if (inlines.Contains(item.GetProperty("id").GetString()))
             {
-                Assert.Contains($"<{name}>", text, StringComparison.Ordinal);
+                Assert.Matches($"<{name}[ />]", text);
             }
             else
             {
@@ -99,26 +113,27 @@ public sealed class ToolboxTests : IAsyncLifetime
         Assert.Equal(typeof(System.Windows.Controls.Button).Assembly.GetName().Name, button.GetProperty("assemblyName").GetString());
     }
 
-    // Phase 16o: Choose Items without a project offers WPF NT's controls; a chosen one is listed and drops, a removed
-    // built-in is not listed any more.
+    // Phase 16o: Choose Items without a project offers WPF NT's controls; a chosen one (a building block of a Primitives
+    // namespace, not listed by default) is listed and drops, a removed one is not listed any more.
     [Fact]
     public async Task ChooseItemsAddsAWpfControlAndRemovesABuiltIn()
     {
         JsonElement[] offered = [.. (await designer.Request("toolbox/choose", $$$"""{"documentId":{{{documentId}}}}""")).GetProperty("controls").EnumerateArray()];
-        JsonElement accessText = Assert.Single(offered, c => c.GetProperty("id").GetString() == "wpf:AccessText");
-        Assert.False(accessText.GetProperty("chosen").GetBoolean());
-        Assert.Equal("System.Windows.Controls.AccessText", accessText.GetProperty("typeName").GetString());
+        JsonElement uniformGrid = Assert.Single(offered, c => c.GetProperty("id").GetString() == "wpf:UniformGrid");
+        Assert.False(uniformGrid.GetProperty("chosen").GetBoolean());
+        Assert.Equal("System.Windows.Controls.Primitives.UniformGrid", uniformGrid.GetProperty("typeName").GetString());
+        Assert.True(Assert.Single(offered, c => c.GetProperty("id").GetString() == "wpf:ChartView").GetProperty("chosen").GetBoolean());
         Assert.DoesNotContain(offered, c => c.GetProperty("id").GetString()!.StartsWith("project:", StringComparison.Ordinal));
 
-        await designer.Request("toolbox/choose", $$$"""{"documentId":{{{documentId}}},"add":["wpf:AccessText"],"remove":["wpf:Button"]}""");
+        await designer.Request("toolbox/choose", $$$"""{"documentId":{{{documentId}}},"add":["wpf:UniformGrid"],"remove":["wpf:Button"]}""");
         JsonElement[] items = [.. (await designer.Request("toolbox/list", $$$"""{"documentId":{{{documentId}}}}""")).GetProperty("items").EnumerateArray()];
-        JsonElement added = Assert.Single(items, i => i.GetProperty("id").GetString() == "wpf:AccessText");
+        JsonElement added = Assert.Single(items, i => i.GetProperty("id").GetString() == "wpf:UniformGrid");
         Assert.Equal("Chosen items", added.GetProperty("category").GetString());
         Assert.Equal("WPF NT", added.GetProperty("source").GetString());
         Assert.DoesNotContain(items, i => i.GetProperty("id").GetString() == "wpf:Button");
 
-        await designer.Request("component/add", $$$"""{"documentId":{{{documentId}}},"toolboxItemId":"wpf:AccessText","parentId":"e0","bounds":{"x":10,"y":10,"width":0,"height":0}}""");
+        await designer.Request("component/add", $$$"""{"documentId":{{{documentId}}},"toolboxItemId":"wpf:UniformGrid","parentId":"e0","bounds":{"x":10,"y":10,"width":0,"height":0}}""");
         string[] types = [.. (await designer.Request("document/outline", $$$"""{"documentId":{{{documentId}}}}""")).GetProperty("nodes").EnumerateArray().Select(n => n.GetProperty("typeName").GetString()!)];
-        Assert.Contains("AccessText", types);
+        Assert.Contains("UniformGrid", types);
     }
 }

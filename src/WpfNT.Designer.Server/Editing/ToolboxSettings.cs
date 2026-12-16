@@ -9,9 +9,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace WpfNT.Designer.Server.Editing;
 
 /// <summary>
-/// What Choose Items changed in the toolbox (Phase 16o), per project: the items added (controls of the referenced
-/// assemblies or of WPF NT that the toolbox does not list by itself) and the built-in items removed. Kept in the
-/// designer's settings folder (<c>--settings-dir</c>; by default the user's local application data), in
+/// What Choose Items changed in the toolbox (Phase 16o), per project: the items added (controls of WPF NT that the
+/// toolbox does not list by itself) and the items it lists by itself (WPF NT's and the references') removed. Kept
+/// in the designer's settings folder (<c>--settings-dir</c>; by default the user's local application data), in
 /// <c>toolbox.json</c>, so the choice survives a restart of the server and is shared by every IDE on the machine.
 /// </summary>
 internal sealed class ToolboxSettings(string directory, ILogger? logger = null)

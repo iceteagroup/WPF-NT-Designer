@@ -170,8 +170,8 @@ internal sealed class ProjectAssemblies : IDisposable
     }
 
     /// <summary>
-    /// The project's own controls for the toolbox: public, concrete <see cref="System.Windows.FrameworkElement"/>s of the
-    /// main assembly with a public parameterless constructor, except windows, pages and the document's own class.
+    /// The project's own controls for the toolbox: the main assembly's types the toolbox offers
+    /// (<see cref="Editing.ToolboxRules.IsOffered"/>), except the document's own class.
     /// </summary>
     public HostToolboxType[] ToolboxTypes(string? exceptClass)
     {
@@ -189,19 +189,14 @@ internal sealed class ProjectAssemblies : IDisposable
         string assembly = name.Name ?? string.Empty;
         string? file = string.IsNullOrEmpty(Main.Location) ? null : Path.GetFileName(Main.Location);
         return [.. types
-            .Where(t => t is { IsAbstract: false, IsGenericTypeDefinition: false, IsNested: false }
-                && typeof(System.Windows.FrameworkElement).IsAssignableFrom(t)
-                && !typeof(System.Windows.Window).IsAssignableFrom(t)
-                && !typeof(System.Windows.Controls.Page).IsAssignableFrom(t)
-                && !IsOwnClass(t, exceptClass, types)
-                && t.GetConstructor(Type.EmptyTypes) is not null)
+            .Where(t => Editing.ToolboxRules.IsOffered(t, inlines: false) && !IsOwnClass(t, exceptClass, types))
             .OrderBy(t => t.FullName, StringComparer.Ordinal)
             .Select(t => new HostToolboxType(assembly, t.FullName!, name.Version?.ToString(), file, DescriptionOf(t), ToolboxIcons.For(t, DesignAssemblies())))];
     }
 
     /// <summary>
-    /// The controls of the project's referenced assemblies, for Choose Items (Phase 16o): public, concrete
-    /// <see cref="System.Windows.FrameworkElement"/>s with a public parameterless constructor, except windows and pages.
+    /// The controls of the project's referenced assemblies (its NuGet packages and the projects it references), in the
+    /// toolbox and Choose Items (Phase 16o): the types the toolbox offers (<see cref="Editing.ToolboxRules.IsOffered"/>).
     /// The main assembly's own controls are in the toolbox anyway; design assemblies are not references.
     /// </summary>
     public HostToolboxType[] ReferencedToolboxTypes()
@@ -232,12 +227,8 @@ internal sealed class ProjectAssemblies : IDisposable
 
             AssemblyName name = assembly.GetName();
             result.AddRange(types
-                .Where(t => t is { IsAbstract: false, IsGenericTypeDefinition: false, IsNested: false }
-                    && typeof(System.Windows.FrameworkElement).IsAssignableFrom(t)
-                    && !typeof(System.Windows.Window).IsAssignableFrom(t)
-                    && !typeof(System.Windows.Controls.Page).IsAssignableFrom(t)
-                    && t.GetConstructor(Type.EmptyTypes) is not null)
-                .Select(t => new HostToolboxType(name.Name ?? string.Empty, t.FullName!, name.Version?.ToString(), Path.GetFileName(assembly.Location), DescriptionOf(t))));
+                .Where(t => Editing.ToolboxRules.IsOffered(t, inlines: false))
+                .Select(t => new HostToolboxType(name.Name ?? string.Empty, t.FullName!, name.Version?.ToString(), Path.GetFileName(assembly.Location), DescriptionOf(t), ToolboxIcons.For(t, DesignAssemblies()))));
         }
 
         return [.. result.OrderBy(t => t.Assembly, StringComparer.Ordinal).ThenBy(t => t.FullName, StringComparer.Ordinal)];

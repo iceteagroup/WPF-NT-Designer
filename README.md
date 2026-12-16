@@ -13,8 +13,9 @@ document and every decision, a web client (shared/) draws the surface, and a hos
 
 - **On the surface:** select, move, resize and snap elements, edit grid rows and columns on their rails, a marquee
   selection, zoom, and a split view beside the XAML.
-- **Panels:** properties (with editors, markers and data binding), the outline, the toolbox (the project's own
-  controls too) and a resources panel.
+- **Panels:** properties (with editors, markers and data binding), the outline, the toolbox (what the project
+  uses: its WPF NT's controls, WpfNt.Modern's included, its own and those of its packages and referenced projects)
+  and a resources panel.
 - **Edits are minimal text edits** on the original XAML spans; user XAML is never reformatted.
 - **Visual Basic and C# code-behind:** event handlers are created and found in either language.
 - **For control vendors:** designers in separate design assemblies on a public API, shipped as a NuGet package

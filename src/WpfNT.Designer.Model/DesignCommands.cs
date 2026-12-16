@@ -26,12 +26,13 @@ public enum AddSizing
     /// <summary>It gets the toolbox item's default size.</summary>
     Sized,
 
-    /// <summary>It is positioned but keeps its natural size (Calendar, DatePicker): no Width or Height is written.</summary>
+    /// <summary>It is positioned but keeps its natural size, or the one its initializers give it: the placement writes no Width or Height.</summary>
     Auto,
 
     /// <summary>
     /// In a Grid it goes into the cell under the drop point and nothing else is written by the placement (its
-    /// initializers decide its size and alignment: GridSplitter); elsewhere it is <see cref="Sized"/>.
+    /// initializers decide its size and alignment); elsewhere it is <see cref="Sized"/>. Any sizing does this for an
+    /// element whose initializers give it a size or an alignment (a GridSplitter).
     /// </summary>
     Cell,
 }
@@ -44,6 +45,9 @@ public enum AddSizing
 /// </summary>
 public sealed partial class DesignCommands
 {
+    // The layout properties an initializer can give a new element as its own (Add).
+    private static readonly string[] OwnLayout = ["HorizontalAlignment", "VerticalAlignment", "Width", "Height"];
+
     private readonly XamlModelService model;
     private readonly FeatureHost features;
 
@@ -297,37 +301,48 @@ public sealed partial class DesignCommands
             });
             bool sized = box.Width > 0 && box.Height > 0;
             var bounds = new Rect(box.X, box.Y, box.Width > 0 ? box.Width : defaultSize.Width, box.Height > 0 ? box.Height : defaultSize.Height);
-            if (place && !sized && sizing == AddSizing.Cell && parent.ItemType.IsAssignableTo(typeof(System.Windows.Controls.Grid)))
+            features.CallAll<DefaultInitializer>(type, i => i.InitializeDefaults(item), Isolate, InitializerLevel(type));
+
+            // The size and alignment the initializers gave the element (a GridSplitter's): its own, kept by a drop
+            // without a size.
+            (string Name, string Text)[] own = [.. OwnLayout
+                .Where(name => item.Properties[name].IsSet && item.Properties[name].SourceText is not null)
+                .Select(name => (name, item.Properties[name].SourceText!))];
+            if (place && !sized && (sizing == AddSizing.Cell || own.Length > 0) && parent.ItemType.IsAssignableTo(typeof(System.Windows.Controls.Grid)))
             {
-                // Only the cell: the placement runs first and what it wrote besides the cell goes again, then the
-                // initializers write the element's own size and alignment.
+                // Only the cell: what the placement wrote besides the cell goes again, and the element keeps the size
+                // and alignment its initializers gave it.
                 SetPosition(parent, new PlacementRequest(item, bounds, isResize: false));
-                foreach (string name in (string[])["Margin", "HorizontalAlignment", "VerticalAlignment", "Width", "Height"])
+                foreach (string name in (string[])["Margin", .. OwnLayout])
                 {
-                    if (item.Properties[name].IsSet)
+                    if (own.Any(o => o.Name == name))
+                    {
+                        item.Properties[name].SetValue(own.First(o => o.Name == name).Text);
+                    }
+                    else if (item.Properties[name].IsSet)
                     {
                         item.Properties[name].ClearValue();
                     }
                 }
 
-                features.CallAll<DefaultInitializer>(type, i => i.InitializeDefaults(item), Isolate, InitializerLevel(type));
                 added = item;
                 return;
             }
 
-            features.CallAll<DefaultInitializer>(type, i => i.InitializeDefaults(item), Isolate, InitializerLevel(type));
             if (place)
             {
                 SetPosition(parent, new PlacementRequest(item, bounds, isResize: true));
-                if (!sized && sizing == AddSizing.Auto)
+                foreach (string name in (string[])["Width", "Height"])
                 {
-                    // Positioned only: the element keeps its natural size.
-                    foreach (string name in (string[])["Width", "Height"])
+                    if (!sized && own.Any(o => o.Name == name))
                     {
-                        if (item.Properties[name].IsSet)
-                        {
-                            item.Properties[name].ClearValue();
-                        }
+                        // A size the initializers gave the element is its own: the box gives only what they left.
+                        item.Properties[name].SetValue(own.First(o => o.Name == name).Text);
+                    }
+                    else if (!sized && sizing == AddSizing.Auto && !own.Any(o => o.Name is "Width" or "Height") && item.Properties[name].IsSet)
+                    {
+                        // Positioned only: the element keeps its natural size.
+                        item.Properties[name].ClearValue();
                     }
                 }
             }
