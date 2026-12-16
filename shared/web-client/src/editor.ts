@@ -138,6 +138,10 @@ export class Editor {
   private set selection(ids: string[]) {
     this.selectionIds = ids;
     if (this.selectAllResult !== undefined && !sameIds(ids, this.selectAllResult)) this.selectAllResult = undefined;
+    if (ids[0] !== this.toolboxContext) {
+      this.toolboxContext = ids[0];
+      this.followToolboxContext();
+    }
   }
   private press: Press | undefined;
   private drag: ActiveDrag | undefined;
@@ -494,16 +498,37 @@ export class Editor {
 
   /** Fills the toolbox; dragging an item onto the surface adds it where it is dropped. */
   async fillToolbox(list: HTMLElement): Promise<void> {
-    const { items } = await this.connection.request('toolbox/list', { documentId: this.documentId });
+    const { items } = await this.connection.request('toolbox/list', this.toolboxParams());
     this.toolboxView ??= new ToolboxView(list, {
       pointerDown: (e, button, item) => this.toolboxDown(e, button, item),
       add: item => void this.addToolboxItem(item.id),
-      refresh: async () => (await this.connection.request('toolbox/list', { documentId: this.documentId })).items,
+      refresh: async () => (await this.connection.request('toolbox/list', this.toolboxParams())).items,
       choose: chooser(this.connection, this.documentId),
     });
     this.toolboxView.setItems(items);
     const panel = list.closest('nav');
     if (panel) panel.hidden = false;
+  }
+
+  // The toolbox lists items for the selection's context: what its [ToolboxItemFilter]s do not take is disabled.
+  private toolboxParams(): { documentId: number; componentId?: string } {
+    const componentId = this.selection[0];
+    return componentId === undefined ? { documentId: this.documentId } : { documentId: this.documentId, componentId };
+  }
+
+  private toolboxContextTimer: ReturnType<typeof setTimeout> | undefined;
+  private toolboxContext: string | undefined;
+
+  // After a selection change (debounced): the items again, for the new context; an answer for an older selection is dropped.
+  private followToolboxContext(): void {
+    if (!this.toolboxView) return;
+    clearTimeout(this.toolboxContextTimer);
+    this.toolboxContextTimer = setTimeout(() => {
+      const params = this.toolboxParams();
+      void this.connection.request('toolbox/list', params).then(({ items }) => {
+        if (this.toolboxParams().componentId === params.componentId) this.toolboxView?.setItems(items);
+      }, () => undefined);
+    }, 120);
   }
 
   /**

@@ -104,7 +104,7 @@ public sealed class ToolboxInitializerTests : IAsyncLifetime
     }
 
     // Hyperlink is an inline (Phase 16r): a toolbox item that drops into a TextBlock (TextContentTests); a control still
-    // does not drop into a TextBlock, and ContextMenu and WebBrowser are still not toolbox items.
+    // does not drop into a TextBlock.
     [Fact]
     public async Task AControlDoesNotDropIntoATextBlockButHyperlinkIsAToolboxItem()
     {
@@ -113,7 +113,9 @@ public sealed class ToolboxInitializerTests : IAsyncLifetime
             .Single(n => n.GetProperty("typeName").GetString() == "TextBlock").GetProperty("componentId").GetString()!;
         Assert.Equal(-32602, await designer.ErrorOf("component/add", $$$"""{"documentId":{{{documentId}}},"toolboxItemId":"wpf:Button","parentId":"{{{textBlock}}}","bounds":{"x":12,"y":252,"width":0,"height":0}}"""));
         Assert.Contains(WpfNT.Designer.Server.Editing.Toolbox.Items, i => i.TypeName == "Hyperlink" && i.IsInline);
-        Assert.DoesNotContain(WpfNT.Designer.Server.Editing.Toolbox.Items, i => i.TypeName is "ContextMenu" or "WebBrowser");
+        // ContextMenu and WebBrowser are toolbox items exactly when WPF NT does not mark them [ToolboxItem(false)].
+        Assert.Equal(WpfNT.Designer.Server.Editing.ToolboxRules.IsToolboxItem(typeof(System.Windows.Controls.ContextMenu)), WpfNT.Designer.Server.Editing.Toolbox.Items.Any(i => i.TypeName == "ContextMenu"));
+        Assert.Equal(WpfNT.Designer.Server.Editing.ToolboxRules.IsToolboxItem(typeof(System.Windows.Controls.WebBrowser)), WpfNT.Designer.Server.Editing.Toolbox.Items.Any(i => i.TypeName == "WebBrowser"));
     }
 
     private async Task<string> DropAsync(string name, string parent, double x, double y)

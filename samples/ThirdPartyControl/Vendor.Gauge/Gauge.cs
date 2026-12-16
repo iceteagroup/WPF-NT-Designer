@@ -55,3 +55,26 @@ public class Gauge : FrameworkElement
 public class BrokenPanel : Canvas
 {
 }
+
+/// <summary>
+/// A rack of gauge ticks: its <c>[ToolboxItemFilter]</c> lets the toolbox offer the vendor's rack parts
+/// (<see cref="GaugeTick"/>) when the rack is selected, as Visual Studio matches the filters.
+/// </summary>
+[System.ComponentModel.ToolboxItemFilter("Vendor.Gauge.Rack", System.ComponentModel.ToolboxItemFilterType.Allow)]
+public class GaugeRack : StackPanel
+{
+}
+
+/// <summary>A tick of a <see cref="GaugeRack"/>: its <c>Require</c> filter makes it available only inside a rack.</summary>
+[System.ComponentModel.ToolboxItemFilter("Vendor.Gauge.Rack", System.ComponentModel.ToolboxItemFilterType.Require)]
+public class GaugeTick : FrameworkElement
+{
+    /// <inheritdoc/>
+    protected override Size MeasureOverride(Size availableSize) => new(2, 8);
+}
+
+/// <summary>A part of the gauge's template: <c>[ToolboxItem(false)]</c> keeps it out of the toolbox.</summary>
+[System.ComponentModel.ToolboxItem(false)]
+public class GaugeNeedle : FrameworkElement
+{
+}

@@ -76,11 +76,8 @@ public sealed class CompletionTests : IAsyncLifetime
     [Fact]
     public async Task AfterALessThanTheToolboxsElementsAreOfferedWithTheDocumentsPrefixes()
     {
-        // A control added with Choose Items (Phase 16o) is offered too.
-        JsonElement choices = await designer.Request("toolbox/choose", $$$"""{"documentId":{{{documentId}}}}""");
-        string chosen = choices.GetProperty("controls").EnumerateArray()
-            .First(c => !c.GetProperty("chosen").GetBoolean() && c.GetProperty("id").GetString()!.StartsWith("wpf:", StringComparison.Ordinal)).GetProperty("id").GetString()!;
-        await designer.Request("toolbox/choose", $$$"""{"documentId":{{{documentId}}},"add":["{{{chosen}}}"]}""");
+        // A control Choose Items took out of the toolbox (Phase 16o) is not offered.
+        await designer.Request("toolbox/choose", $$$"""{"documentId":{{{documentId}}},"remove":["wpf:ChartView"]}""");
 
         JsonElement[] toolbox = [.. (await designer.Request("toolbox/list", $$$"""{"documentId":{{{documentId}}}}""")).GetProperty("items").EnumerateArray()];
         string[] expected = [.. toolbox
@@ -88,7 +85,7 @@ public sealed class CompletionTests : IAsyncLifetime
             .Distinct()
             .Order(StringComparer.OrdinalIgnoreCase)];
         Assert.Contains("local:Badge", expected);
-        Assert.Contains(chosen[4..], expected);
+        Assert.DoesNotContain("ChartView", expected);
         Assert.Contains("Calendar", expected); // one of 16o's new built-in items
 
         (Item[] items, int start, int length, string text) = await Complete(View.Replace("<Button Content=\"OK\"/>", "<Bu|", StringComparison.Ordinal));

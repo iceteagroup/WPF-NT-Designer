@@ -53,12 +53,12 @@ internal static class Toolbox
         ToolboxRules.FrameworkControls.ToDictionary(t => t.Name, StringComparer.Ordinal));
 
     private static readonly Lazy<Item[]> Listed = new(() =>
-        [.. ToolboxRules.FrameworkControls.Where(ToolboxRules.IsListed).Select(t => WpfItem(t, ToolboxRules.CategoryOf(t)))]);
+        [.. ToolboxRules.FrameworkControls.Select(t => WpfItem(t, ToolboxRules.CategoryOf(t)))]);
 
     /// <summary>
-    /// Gets the WPF NT controls in the toolbox without Choose Items, discovered from the project's WPF NT
-    /// (<see cref="ToolboxRules"/>): the WPF controls, and those of WpfNt.Modern and of any other assembly of the
-    /// package that maps its controls into WPF's XAML namespace.
+    /// Gets the WPF NT controls in the toolbox, discovered from the project's WPF NT (<see cref="ToolboxRules"/>): the
+    /// WPF controls, and those of WpfNt.Modern and of any other assembly of the package that maps its controls into
+    /// WPF's XAML namespace, that their <c>[ToolboxItem]</c> does not leave out.
     /// </summary>
     public static IReadOnlyList<Item> Items => Listed.Value;
 

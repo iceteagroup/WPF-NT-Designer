@@ -583,6 +583,31 @@ internal sealed class HostDesign
 
     public DesignCommands Commands { get; }
 
+    /// <summary>
+    /// Whether the element at <paramref name="index"/> takes each toolbox item: the items' <c>[ToolboxItemFilter]</c>s
+    /// against the element's (ToolboxRules.Supports); where a <c>Custom</c> filter leaves it to the designer, the
+    /// element's parent adapter answers. A type that does not resolve is not refused here.
+    /// </summary>
+    public bool[] ToolboxSupport(int index, HostTypeRef[] types)
+    {
+        XamlModelItem context = Model.ItemAt(Math.Clamp(index, 0, Model.Document.Elements.Count - 1));
+        System.ComponentModel.ToolboxItemFilterAttribute[] designer = Editing.ToolboxRules.FiltersOf(context.ItemType);
+        return [.. types.Select(t =>
+        {
+            Type type;
+            try
+            {
+                type = ResolveType(t.Namespace, t.Name);
+            }
+            catch (ArgumentException)
+            {
+                return true;
+            }
+
+            return Editing.ToolboxRules.Supports(designer, Editing.ToolboxRules.FiltersOf(type)) ?? Commands.CanParent(context, type);
+        })];
+    }
+
     /// <summary>Gets the text the live tree was loaded from (the model moves on with edits until the next reload).</summary>
     public XamlDocument LoadedDocument => document;
 

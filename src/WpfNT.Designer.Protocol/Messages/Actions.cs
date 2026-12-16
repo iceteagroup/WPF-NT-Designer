@@ -82,6 +82,13 @@ public sealed record ToolboxListParams
 {
     /// <summary>Gets the document whose project supplies the toolbox, or null for the default toolbox.</summary>
     public int? DocumentId { get; init; }
+
+    /// <summary>
+    /// Gets the selected component, whose context decides which items are available (their
+    /// <c>[ToolboxItemFilter]</c>s against those of the element items would be added to: the selected element when it
+    /// takes children or text, else the nearest one around it); null for the document's root.
+    /// </summary>
+    public string? ComponentId { get; init; }
 }
 
 /// <summary>One toolbox item.</summary>
@@ -116,6 +123,12 @@ public sealed record ToolboxItem
 
     /// <summary>Gets where the item comes from: <c>WPF NT</c> for the built-in controls, <c>Project (file)</c> for the project's own.</summary>
     public string? Source { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the item is not available in the context of the selection (its
+    /// <c>[ToolboxItemFilter]</c>s do not match the context's, as in Visual Studio): shown, but not added or dragged.
+    /// </summary>
+    public bool? Disabled { get; init; }
 }
 
 /// <summary>Result of <c>toolbox/list</c>.</summary>

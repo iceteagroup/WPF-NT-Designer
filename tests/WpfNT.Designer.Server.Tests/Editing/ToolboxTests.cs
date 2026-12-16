@@ -51,15 +51,17 @@ public sealed class ToolboxTests : IAsyncLifetime
         });
         Assert.Contains(items, i => i.GetProperty("id").GetString() == "wpf:DockPanel" && i.GetProperty("category").GetString() == "Containers");
 
-        // The standard WPF controls and WpfNt.Modern's, each by its kind or its library.
+        // The standard WPF controls and WpfNt.Modern's: by kind, or by their [Category] (Modern), else their library.
         Assert.Contains(items, i => i.GetProperty("id").GetString() == "wpf:Button" && i.GetProperty("category").GetString() == "Controls");
         foreach (string modern in (string[])["ChartView", "RadialGauge", "KpiPanel", "KanbanBoard", "GanttView"])
         {
-            Assert.Contains(items, i => i.GetProperty("id").GetString() == "wpf:" + modern && i.GetProperty("category").GetString() == "WpfNt.Modern");
+            Type type = WpfNT.Designer.Server.Editing.Toolbox.WpfChoices.Single(t => t.Name == modern);
+            string expected = WpfNT.Designer.Server.Editing.ToolboxRules.AttributeString(type, "CategoryAttribute") ?? "WpfNt.Modern";
+            Assert.Contains(items, i => i.GetProperty("id").GetString() == "wpf:" + modern && i.GetProperty("category").GetString() == expected);
         }
 
-        // Item parts, template plumbing and general base classes are left to Choose Items.
-        Assert.DoesNotContain(items, i => i.GetProperty("id").GetString() is "wpf:ListBoxItem" or "wpf:ContentPresenter" or "wpf:Control" or "wpf:FrameworkElement" or "wpf:Thumb");
+        // What WPF NT marks [ToolboxItem(false)] (its primitives, item containers, presenters, base classes) is not listed.
+        Assert.All(items, i => Assert.True(WpfNT.Designer.Server.Editing.ToolboxRules.IsToolboxItem(WpfNT.Designer.Server.Editing.Toolbox.WpfChoices.Single(t => "wpf:" + t.Name == i.GetProperty("id").GetString()))));
 
         // An inline (Hyperlink, Run; Phase 16r) goes into a TextBlock and is not in the outline (it is not a FrameworkElement).
         string[] inlines = [.. WpfNT.Designer.Server.Editing.Toolbox.Items.Where(i => i.IsInline).Select(i => i.Id)];
@@ -113,27 +115,43 @@ public sealed class ToolboxTests : IAsyncLifetime
         Assert.Equal(typeof(System.Windows.Controls.Button).Assembly.GetName().Name, button.GetProperty("assemblyName").GetString());
     }
 
-    // Phase 16o: Choose Items without a project offers WPF NT's controls; a chosen one (a building block of a Primitives
-    // namespace, not listed by default) is listed and drops, a removed one is not listed any more.
+    // Phase 16o: Choose Items without a project offers WPF NT's controls, all in the toolbox; a removed one is not
+    // listed any more, and comes back when it is chosen again.
     [Fact]
-    public async Task ChooseItemsAddsAWpfControlAndRemovesABuiltIn()
+    public async Task ChooseItemsRemovesAWpfControlAndBringsItBack()
     {
         JsonElement[] offered = [.. (await designer.Request("toolbox/choose", $$$"""{"documentId":{{{documentId}}}}""")).GetProperty("controls").EnumerateArray()];
-        JsonElement uniformGrid = Assert.Single(offered, c => c.GetProperty("id").GetString() == "wpf:UniformGrid");
-        Assert.False(uniformGrid.GetProperty("chosen").GetBoolean());
-        Assert.Equal("System.Windows.Controls.Primitives.UniformGrid", uniformGrid.GetProperty("typeName").GetString());
+        JsonElement button = Assert.Single(offered, c => c.GetProperty("id").GetString() == "wpf:Button");
+        Assert.True(button.GetProperty("chosen").GetBoolean());
+        Assert.Equal("System.Windows.Controls.Button", button.GetProperty("typeName").GetString());
         Assert.True(Assert.Single(offered, c => c.GetProperty("id").GetString() == "wpf:ChartView").GetProperty("chosen").GetBoolean());
         Assert.DoesNotContain(offered, c => c.GetProperty("id").GetString()!.StartsWith("project:", StringComparison.Ordinal));
 
-        await designer.Request("toolbox/choose", $$$"""{"documentId":{{{documentId}}},"add":["wpf:UniformGrid"],"remove":["wpf:Button"]}""");
+        await designer.Request("toolbox/choose", $$$"""{"documentId":{{{documentId}}},"remove":["wpf:Button"]}""");
         JsonElement[] items = [.. (await designer.Request("toolbox/list", $$$"""{"documentId":{{{documentId}}}}""")).GetProperty("items").EnumerateArray()];
-        JsonElement added = Assert.Single(items, i => i.GetProperty("id").GetString() == "wpf:UniformGrid");
-        Assert.Equal("Chosen items", added.GetProperty("category").GetString());
-        Assert.Equal("WPF NT", added.GetProperty("source").GetString());
         Assert.DoesNotContain(items, i => i.GetProperty("id").GetString() == "wpf:Button");
 
-        await designer.Request("component/add", $$$"""{"documentId":{{{documentId}}},"toolboxItemId":"wpf:UniformGrid","parentId":"e0","bounds":{"x":10,"y":10,"width":0,"height":0}}""");
-        string[] types = [.. (await designer.Request("document/outline", $$$"""{"documentId":{{{documentId}}}}""")).GetProperty("nodes").EnumerateArray().Select(n => n.GetProperty("typeName").GetString()!)];
-        Assert.Contains("UniformGrid", types);
+        await designer.Request("toolbox/choose", $$$"""{"documentId":{{{documentId}}},"add":["wpf:Button"]}""");
+        items = [.. (await designer.Request("toolbox/list", $$$"""{"documentId":{{{documentId}}}}""")).GetProperty("items").EnumerateArray()];
+        Assert.Equal("Controls", Assert.Single(items, i => i.GetProperty("id").GetString() == "wpf:Button").GetProperty("category").GetString());
     }
+
+    // [ToolboxItemFilter] matching, as Visual Studio does it: Require on either side needs the same filter string on the
+    // other, Prevent on either side refuses it, Allow only matches, Custom leaves it to the designer (null).
+    [Theory]
+    [InlineData("", "", true)]
+    [InlineData("", "x:Require", false)]
+    [InlineData("x:Allow", "x:Require", true)]
+    [InlineData("x:Require", "", false)]
+    [InlineData("x:Require", "x:Allow", true)]
+    [InlineData("x:Prevent", "x:Allow", false)]
+    [InlineData("x:Allow", "x:Prevent", false)]
+    [InlineData("y:Allow", "x:Prevent", true)]
+    [InlineData("", "x:Custom", null)]
+    [InlineData("x:Custom", "y:Require", false)]
+    public void ToolboxItemFiltersMatchAsVisualStudioDoes(string designer, string item, bool? expected) =>
+        Assert.Equal(expected, WpfNT.Designer.Server.Editing.ToolboxRules.Supports(Filters(designer), Filters(item)));
+
+    private static System.ComponentModel.ToolboxItemFilterAttribute[] Filters(string text) =>
+        [.. text.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(f => f.Split(':')).Select(f => new System.ComponentModel.ToolboxItemFilterAttribute(f[0], Enum.Parse<System.ComponentModel.ToolboxItemFilterType>(f[1])))];
 }

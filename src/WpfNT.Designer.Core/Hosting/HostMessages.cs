@@ -65,6 +65,13 @@ public enum HostOperation
     ToolboxTypes,
 
     /// <summary>
+    /// Which toolbox items an element takes (<see cref="HostResponse.Supported"/>, one per type of
+    /// <see cref="HostRequest.Types"/>): their <c>[ToolboxItemFilter]</c>s against the element's (the first of
+    /// <see cref="HostRequest.Indexes"/>), a <c>Custom</c> filter answered by its parent adapter.
+    /// </summary>
+    ToolboxSupport,
+
+    /// <summary>
     /// Data binding queries (Phase 9d, <see cref="HostResponse.Binding"/>): Text <c>members</c> lists the members at a
     /// path (Name) of the data context of an element (Index), or of the element's own type when Indexes names a
     /// source element; Text <c>types</c> lists the project's data types; Text <c>resources</c> lists the keyed resources in
@@ -305,7 +312,7 @@ public sealed record HostRequest
     /// <summary>Gets how far to scroll (<see cref="HostOperation.Scroll"/>).</summary>
     public HostScroll? Scroll { get; init; }
 
-    /// <summary>Gets the toolbox's controls (<see cref="HostOperation.EditorTypes"/>).</summary>
+    /// <summary>Gets the toolbox's controls (<see cref="HostOperation.EditorTypes"/>, <see cref="HostOperation.ToolboxSupport"/>).</summary>
     public HostTypeRef[]? Types { get; init; }
 
     /// <summary>
@@ -348,6 +355,9 @@ public sealed record HostResponse
 
     /// <summary>Gets the project's controls (<see cref="HostOperation.ToolboxTypes"/>).</summary>
     public HostToolboxType[]? ToolboxTypes { get; init; }
+
+    /// <summary>Gets whether the element takes each toolbox item (<see cref="HostOperation.ToolboxSupport"/>).</summary>
+    public bool[]? Supported { get; init; }
 
     /// <summary>Gets the answer to a data binding query (<see cref="HostOperation.Binding"/>).</summary>
     public HostBindingResult? Binding { get; init; }

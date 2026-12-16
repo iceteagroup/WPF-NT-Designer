@@ -780,7 +780,41 @@ internal sealed partial class DesignerSession
         }
 
         (IEnumerable<Toolbox.Item> project, ToolboxSelection selection, HostToolboxType[] referenced) = await ToolboxSourcesAsync(document, cancellationToken);
-        return JsonSerializer.SerializeToElement(Toolbox.List(project, selection, referenced), ProtocolJsonContext.Default.ToolboxListResult);
+        ToolboxListResult result = Toolbox.List(project, selection, referenced);
+        if (document?.Editor is { } editor && result.Items.Length > 0)
+        {
+            // What the selection's context takes (Visual Studio's [ToolboxItemFilter] matching): the rest is disabled.
+            Toolbox.Item[] entries = [.. Toolbox.Entries(project, selection, referenced)];
+            HostResponse support = await hosts.QueryAsync(document.Host, new HostRequest
+            {
+                Id = 0,
+                Operation = HostOperation.ToolboxSupport,
+                Indexes = [ToolboxContext(editor, p.ComponentId)],
+                Types = [.. entries.Select(Toolbox.TypeRef)],
+            }, cancellationToken);
+            if (support.Supported is { } supported && supported.Length == result.Items.Length)
+            {
+                result = result with { Items = [.. result.Items.Select((item, i) => supported[i] ? item : item with { Disabled = true })] };
+            }
+        }
+
+        return JsonSerializer.SerializeToElement(result, ProtocolJsonContext.Default.ToolboxListResult);
+    }
+
+    // The element toolbox items would be added to for a selection: the selected element when it takes children or
+    // text, else the nearest one around it; the root without a selection.
+    private static int ToolboxContext(DocumentEditor editor, string? componentId)
+    {
+        int start = componentId is null ? -1 : ComponentIds.Parse(componentId);
+        for (int i = start; i >= 0 && editor.Layout[i] is { } element; i = element.ParentIndex)
+        {
+            if (element.AcceptsChildren || element.AcceptsInlines)
+            {
+                return i;
+            }
+        }
+
+        return editor.Layout.Root?.Index ?? 0;
     }
 
     // What a document's toolbox is made of: the project's controls, the project's Choose Items selection, and the

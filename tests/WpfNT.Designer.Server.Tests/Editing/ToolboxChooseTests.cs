@@ -73,7 +73,7 @@ public sealed class ToolboxChooseTests : IAsyncLifetime
             Assert.Equal("Vendor.Gauge", Choice(offered, Gauge).GetProperty("assemblyName").GetString());
             Assert.Contains(offered, c => c.GetProperty("id").GetString() == "project:Vendor.Gauge:Vendor.BrokenPanel");
             Assert.True(Choice(offered, "wpf:Calendar").GetProperty("chosen").GetBoolean());
-            Assert.DoesNotContain(offered, c => c.GetProperty("id").GetString() is "wpf:WebBrowser" or "wpf:ContextMenu" or "wpf:Window");
+            Assert.DoesNotContain(offered, c => c.GetProperty("id").GetString() is "wpf:Window" or "wpf:Page");
             Assert.Equal(-32602, await designer.ErrorOf("toolbox/choose", $$$"""{"documentId":{{{documentId}}},"add":["project:Nope:Nope.Gizmo"]}"""));
             JsonElement gauge = Assert.Single(await ListAsync(designer, documentId), i => i.GetProperty("id").GetString() == Gauge);
             Assert.Equal("Vendor.Gauge", gauge.GetProperty("category").GetString());
@@ -114,6 +114,40 @@ public sealed class ToolboxChooseTests : IAsyncLifetime
             Assert.Single(await ListAsync(designer, documentId), i => i.GetProperty("id").GetString() == Gauge);
         }
     }
+
+    // [ToolboxItem(false)] keeps a vendor type out; [ToolboxItemFilter] decides what the selection's context takes, as
+    // Visual Studio matches the filters: a GaugeTick (Require "Vendor.Gauge.Rack") is available only in a GaugeRack
+    // (Allow "Vendor.Gauge.Rack"), and the rack still takes any control.
+    [Fact]
+    public async Task ToolboxItemAndToolboxItemFilterDecideWhatIsShownAndAvailable()
+    {
+        const string Rack = "project:Vendor.Gauge:Vendor.GaugeRack";
+        const string Tick = "project:Vendor.Gauge:Vendor.GaugeTick";
+        await using TestServer server = await TestServer.StartAsync(project, settingsDir: settings);
+        using Peer designer = await Peer.ConnectAsync(server);
+        int documentId = await OpenAsync(designer);
+
+        JsonElement[] items = await ListAsync(designer, documentId);
+        Assert.DoesNotContain(items, i => i.GetProperty("id").GetString() == "project:Vendor.Gauge:Vendor.GaugeNeedle");
+        Assert.DoesNotContain(await ChoicesAsync(designer, documentId, "{}"), c => c.GetProperty("id").GetString() == "project:Vendor.Gauge:Vendor.GaugeNeedle");
+        Assert.True(Disabled(items, Tick));
+        Assert.False(Disabled(items, Rack));
+        Assert.False(Disabled(items, "wpf:Button"));
+
+        await designer.Request("component/add", $$$"""{"documentId":{{{documentId}}},"toolboxItemId":"{{{Rack}}}","parentId":"e0","bounds":{"x":20,"y":30,"width":0,"height":0}}""");
+        string rack = (await designer.Request("document/outline", $$$"""{"documentId":{{{documentId}}}}""")).GetProperty("nodes").EnumerateArray()
+            .Single(n => n.GetProperty("typeName").GetString()!.EndsWith("GaugeRack", StringComparison.Ordinal)).GetProperty("componentId").GetString()!;
+        JsonElement[] inRack = [.. (await designer.Request("toolbox/list", $$$"""{"documentId":{{{documentId}}},"componentId":"{{{rack}}}"}""")).GetProperty("items").EnumerateArray()];
+        Assert.False(Disabled(inRack, Tick));
+        Assert.False(Disabled(inRack, "wpf:Button"));
+
+        // The root again (another element selected that is not in a rack): the tick is not available.
+        JsonElement[] atRoot = [.. (await designer.Request("toolbox/list", $$$"""{"documentId":{{{documentId}}},"componentId":"e0"}""")).GetProperty("items").EnumerateArray()];
+        Assert.True(Disabled(atRoot, Tick));
+    }
+
+    private static bool Disabled(JsonElement[] items, string id) =>
+        Assert.Single(items, i => i.GetProperty("id").GetString() == id).TryGetProperty("disabled", out JsonElement disabled) && disabled.GetBoolean();
 
     private static JsonElement Choice(JsonElement[] choices, string id) => Assert.Single(choices, c => c.GetProperty("id").GetString() == id);
 

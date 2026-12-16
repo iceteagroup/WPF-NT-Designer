@@ -334,6 +334,16 @@ main {
   background: var(--hover);
 }
 
+/* Not available where the selection is ([ToolboxItemFilter]): greyed, as in Visual Studio. */
+.toolbox-item.unavailable {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.toolbox-item.unavailable:hover {
+  background: none;
+}
+
 #outline {
   flex: none;
   width: 200px;

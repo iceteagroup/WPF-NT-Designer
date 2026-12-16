@@ -4,7 +4,9 @@ A control as a vendor ships it, and its designer as a separate design assembly, 
 (docs/EXTENSIBILITY.md):
 
 - `Vendor.Gauge` — the runtime assembly: `Vendor.Gauge` (a bar gauge) and `Vendor.BrokenPanel` (a panel whose designer
-  fails on purpose, to show fault isolation). It references only WPF NT; it carries no designer code.
+  fails on purpose, to show fault isolation); `GaugeRack` and `GaugeTick` show toolbox filters
+  (`[ToolboxItemFilter]`: a tick is available only when a rack is selected), and `GaugeNeedle` a type kept out of the
+  toolbox (`[ToolboxItem(false)]`). It references only WPF NT; it carries no designer code.
 - `Vendor.Gauge.Design` — the design assembly. It references the runtime assembly and `WpfNT.Designer.Extensibility`
   only, and attaches through an attribute table (`[assembly: ProvideMetadata]`):
   - a default initializer (a dropped gauge starts at 50 of 100),

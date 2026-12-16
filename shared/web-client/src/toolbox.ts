@@ -342,6 +342,12 @@ export class ToolboxView {
     button.className = 'toolbox-item';
     button.dataset.item = item.id;
     button.title = toolboxTooltip(item);
+    if (item.disabled) {
+      // Not available where the selection is (its [ToolboxItemFilter]s, as in Visual Studio): shown greyed, not added or dragged.
+      button.disabled = true;
+      button.classList.add('unavailable');
+      button.title += '\nNot available here.';
+    }
     button.setAttribute('aria-label', item.displayName);
     if (item.iconUri) {
       // The control's own icon (its [ToolboxBitmap] or embedded Type.Icon.png), from its assembly.
@@ -368,7 +374,7 @@ export class ToolboxView {
         this.options.add!(item);
       });
     }
-    if (this.options.draggable) {
+    if (this.options.draggable && !item.disabled) {
       button.draggable = true;
       button.addEventListener('dragstart', e => {
         e.dataTransfer?.setData(TOOLBOX_MIME, item.id);

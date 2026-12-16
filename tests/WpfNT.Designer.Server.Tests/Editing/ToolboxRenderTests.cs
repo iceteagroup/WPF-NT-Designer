@@ -210,7 +210,8 @@ public sealed class ToolboxRenderTests : IAsyncLifetime
         (JsonElement opened, _) = await RenderAsync("AfterWebBrowser", "<Button Content=\"OK\"/>");
         Assert.Equal(0, opened.GetProperty("diagnostics").GetArrayLength());
 
-        Assert.DoesNotContain(WpfNT.Designer.Server.Editing.Toolbox.Items, i => i.TypeName == "WebBrowser");
+        // WebBrowser is a toolbox item exactly when WPF NT does not mark it [ToolboxItem(false)].
+        Assert.Equal(WpfNT.Designer.Server.Editing.ToolboxRules.IsToolboxItem(typeof(System.Windows.Controls.WebBrowser)), WpfNT.Designer.Server.Editing.Toolbox.Items.Any(i => i.TypeName == "WebBrowser"));
     }
 
     // The changed (not background) pixels inside the box at the top left corner and outside it, and the distinct

@@ -205,6 +205,14 @@ internal static class SurfaceHostMain
                             HostToolboxType[] toolboxTypes = await ui.InvokeAsync(() => project?.ToolboxTypes(ownClass) ?? []);
                             await channel.WriteAsync(new HostResponse { Id = request.Id, Ok = true, ToolboxTypes = toolboxTypes }, default);
                             break;
+                        case HostOperation.ToolboxSupport:
+                            HostTypeRef[] candidates = request.Types ?? [];
+                            bool[] supported = await ui.InvokeAsync(() =>
+                                documents.TryGetValue(request.DocumentId ?? 0, out HostSurface? context) && context.Design is { } contextDesign
+                                    ? contextDesign.ToolboxSupport(request.Indexes is [int at, ..] ? at : 0, candidates)
+                                    : [.. candidates.Select(_ => true)]);
+                            await channel.WriteAsync(new HostResponse { Id = request.Id, Ok = true, Supported = supported }, default);
+                            break;
                         case HostOperation.Binding when request.Text == "types":
                             HostToolboxType[] dataTypes = await ui.InvokeAsync(() => project?.DataTypes() ?? []);
                             await channel.WriteAsync(new HostResponse { Id = request.Id, Ok = true, Binding = new HostBindingResult { Types = dataTypes } }, default);

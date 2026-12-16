@@ -8,5 +8,6 @@
   "typeName": "typeName-7",
   "assemblyName": "assemblyName-8",
   "assemblyVersion": "assemblyVersion-9",
-  "source": "source-10"
+  "source": "source-10",
+  "disabled": true
 }

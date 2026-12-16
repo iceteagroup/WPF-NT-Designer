@@ -10,7 +10,8 @@
       "typeName": "typeName-9",
       "assemblyName": "assemblyName-10",
       "assemblyVersion": "assemblyVersion-11",
-      "source": "source-12"
+      "source": "source-12",
+      "disabled": true
     }
   ]
 }

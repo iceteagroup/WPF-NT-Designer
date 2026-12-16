@@ -24,8 +24,6 @@ internal static class ToolboxRules
     /// <summary>WPF's XAML namespace.</summary>
     public const string Presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
 
-    private const BindingFlags Instance = BindingFlags.Public | BindingFlags.Instance;
-
     // The assemblies whose types are WPF's own (PresentationCore and PresentationFramework): they are grouped by kind,
     // another library's by the library.
     private static readonly Assembly[] Core = [typeof(UIElement).Assembly, typeof(FrameworkElement).Assembly];
@@ -33,22 +31,21 @@ internal static class ToolboxRules
     // The order of the kind categories; a library's category comes after them.
     private static readonly string[] Kinds = ["Controls", "Text", "Items", "Containers", "Shapes", "Documents", "Elements"];
 
-    private static readonly Lazy<(Type[] Controls, HashSet<Type> Parts, HashSet<Type> Bases)> Framework = new(Discover);
+    private static readonly Lazy<Type[]> Framework = new(Discover);
 
     /// <summary>
     /// Gets the controls of the project's WPF NT that XAML creates in WPF's namespace, ordered by category and name:
     /// the ones <see cref="IsOffered"/> accepts, one per name (the name is what XAML resolves).
     /// </summary>
-    public static IReadOnlyList<Type> FrameworkControls => Framework.Value.Controls;
+    public static IReadOnlyList<Type> FrameworkControls => Framework.Value;
 
     /// <summary>
-    /// Whether a type is a control the toolbox can offer: public, concrete, not generic, not nested and creatable by
-    /// XAML (a public parameterless constructor); a <see cref="FrameworkElement"/> or, with
-    /// <paramref name="inlines"/>, an <see cref="Inline"/> (it drops into text). Not a root (a <see cref="Window"/> or
-    /// <see cref="Page"/>), not a host of a native window (<see cref="System.Windows.Interop.HwndHost"/>: it cannot
-    /// run in the designer), not a popup (it has a <c>PlacementTarget</c>: a ContextMenu, a ToolTip: a control that opens in a
-    /// popup of its own is a property value, not a child; a Popup is a child), and not hidden from designers (<c>[Browsable(false)]</c>,
-    /// <c>[EditorBrowsable(Never)]</c>, <c>[DesignTimeVisible(false)]</c>, <c>[ToolboxItem(false)]</c>).
+    /// Whether a type is a toolbox control: public, concrete, not generic, not nested and creatable by XAML (a public
+    /// parameterless constructor); a <see cref="FrameworkElement"/> or, with <paramref name="inlines"/>, an
+    /// <see cref="Inline"/> (it drops into text); not a root (a <see cref="Window"/> or <see cref="Page"/>); not hidden
+    /// from designers (<c>[Browsable(false)]</c>, <c>[EditorBrowsable(Never)]</c>, <c>[DesignTimeVisible(false)]</c>);
+    /// and a toolbox item (<see cref="IsToolboxItem"/>). What a library leaves out of the toolbox (its primitives, item
+    /// containers, presenters, base classes) it says with <c>[ToolboxItem(false)]</c>.
     /// </summary>
     public static bool IsOffered(Type type, bool inlines = true)
     {
@@ -67,9 +64,8 @@ internal static class ToolboxRules
 
             return !typeof(Window).IsAssignableFrom(type)
                 && !typeof(Page).IsAssignableFrom(type)
-                && !typeof(System.Windows.Interop.HwndHost).IsAssignableFrom(type)
-                && !(typeof(Control).IsAssignableFrom(type) && type.GetProperty("PlacementTarget", Instance) is not null)
-                && !IsHidden(type);
+                && !IsHidden(type)
+                && IsToolboxItem(type);
         }
         catch (Exception e) when (e is TypeLoadException or FileNotFoundException or FileLoadException or BadImageFormatException or AmbiguousMatchException)
         {
@@ -78,21 +74,85 @@ internal static class ToolboxRules
     }
 
     /// <summary>
-    /// Whether an offered WPF NT control is in the toolbox without Choose Items, which offers the rest. Not listed: a
-    /// building block of other controls (a type of a <c>Primitives</c> namespace); a part a control makes for itself
-    /// (an item container type a control styles through a <see cref="StyleTypedPropertyAttribute"/>: a ListBoxItem, a
-    /// TabItem, a MenuItem); a template's plumbing (by the WPF convention, a <c>...Presenter</c> or
-    /// <c>...Placeholder</c>); fixed-document content (a type of a <c>Documents</c> namespace that is not an inline);
-    /// a general base class (three or more types of its assembly derive from it directly: Control, ContentControl,
-    /// ItemsControl, Decorator).
+    /// Whether <see cref="System.ComponentModel.ToolboxItemAttribute"/> lets a type into the toolbox, read with
+    /// inheritance as Visual Studio does: the nearest declaration on the type or a base type decides;
+    /// <c>[ToolboxItem(false)]</c> hides it, <c>[ToolboxItem(true)]</c> (or a toolbox item type) or no attribute shows
+    /// it. A <c>[ToolboxItem(false)]</c> inherited from another assembly does not hide: a library that hides its base
+    /// classes (WPF NT's Control, ContentControl, UserControl) does not hide the controls others derive from them.
     /// </summary>
-    public static bool IsListed(Type type) =>
-        type.Namespace?.EndsWith(".Primitives", StringComparison.Ordinal) != true
-        && !(type.Namespace?.EndsWith(".Documents", StringComparison.Ordinal) == true && !IsInline(type))
-        && !type.Name.EndsWith("Presenter", StringComparison.Ordinal)
-        && !type.Name.EndsWith("Placeholder", StringComparison.Ordinal)
-        && !Framework.Value.Parts.Contains(type)
-        && !Framework.Value.Bases.Contains(type);
+    public static bool IsToolboxItem(Type type)
+    {
+        for (Type? t = type; t is not null; t = t.BaseType)
+        {
+            CustomAttributeData? attribute;
+            try
+            {
+                attribute = t.GetCustomAttributesData().FirstOrDefault(a => a.AttributeType.FullName == typeof(System.ComponentModel.ToolboxItemAttribute).FullName);
+            }
+            catch (Exception e) when (e is TypeLoadException or FileNotFoundException or FileLoadException or CustomAttributeFormatException)
+            {
+                return true;
+            }
+
+            if (attribute is null)
+            {
+                continue;
+            }
+
+            bool hidden = attribute.ConstructorArguments is [{ Value: false }];
+            return !hidden || (t != type && t.Assembly != type.Assembly);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// The <see cref="System.ComponentModel.ToolboxItemFilterAttribute"/>s of a type, its base types' included (the
+    /// attribute is inherited), one per filter string and type.
+    /// </summary>
+    public static System.ComponentModel.ToolboxItemFilterAttribute[] FiltersOf(Type type)
+    {
+        try
+        {
+            return [.. type.GetCustomAttributes<System.ComponentModel.ToolboxItemFilterAttribute>(inherit: true).DistinctBy(f => (f.FilterString, f.FilterType))];
+        }
+        catch (Exception e) when (e is TypeLoadException or FileNotFoundException or FileLoadException or CustomAttributeFormatException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>
+    /// Whether an item is supported where the designer's filters apply, as Visual Studio matches
+    /// <see cref="System.ComponentModel.ToolboxItemFilterAttribute"/>s (filters match by their string): a
+    /// <c>Require</c> filter on either side needs a filter with the same string on the other, a <c>Prevent</c> filter
+    /// on either side refuses one, <c>Allow</c> only matches. Null when a <c>Custom</c> filter on either side leaves it
+    /// to the designer (and nothing refused the item first).
+    /// </summary>
+    /// <param name="designer">The filters of the designer: here, of the element items would be added to.</param>
+    /// <param name="item">The item's filters.</param>
+    public static bool? Supports(IReadOnlyCollection<System.ComponentModel.ToolboxItemFilterAttribute> designer, IReadOnlyCollection<System.ComponentModel.ToolboxItemFilterAttribute> item)
+    {
+        bool custom = false;
+        foreach ((IReadOnlyCollection<System.ComponentModel.ToolboxItemFilterAttribute> own, IReadOnlyCollection<System.ComponentModel.ToolboxItemFilterAttribute> other) in new[] { (designer, item), (item, designer) })
+        {
+            foreach (System.ComponentModel.ToolboxItemFilterAttribute filter in own)
+            {
+                bool matched = other.Any(o => o.FilterString == filter.FilterString);
+                switch (filter.FilterType)
+                {
+                    case System.ComponentModel.ToolboxItemFilterType.Require when !matched:
+                    case System.ComponentModel.ToolboxItemFilterType.Prevent when matched:
+                        return false;
+                    case System.ComponentModel.ToolboxItemFilterType.Custom:
+                        custom = true;
+                        break;
+                }
+            }
+        }
+
+        return custom ? null : true;
+    }
 
     /// <summary>Whether an element drops into text (an <see cref="Inline"/>: a Hyperlink, a Run).</summary>
     public static bool IsInline(Type type) => typeof(Inline).IsAssignableFrom(type);
@@ -285,7 +345,6 @@ internal static class ToolboxRules
             bool hidden = a.AttributeType.Name switch
             {
                 "BrowsableAttribute" or "DesignTimeVisibleAttribute" => value is false,
-                "ToolboxItemAttribute" => value is false,
                 "EditorBrowsableAttribute" => value is int state && state == (int)System.ComponentModel.EditorBrowsableState.Never,
                 _ => false,
             };
@@ -298,33 +357,9 @@ internal static class ToolboxRules
         return false;
     }
 
-    // The types a control styles through a [StyleTypedProperty] that are not the control's own kind (its item
-    // containers): FrameworkElement's FocusVisualStyle (a Control) does not make Control a part.
-    private static IEnumerable<Type> PartsOf(Type type)
-    {
-        IEnumerable<StyleTypedPropertyAttribute> attributes;
-        try
-        {
-            attributes = [.. type.GetCustomAttributes<StyleTypedPropertyAttribute>(inherit: false)];
-        }
-        catch (Exception e) when (e is TypeLoadException or FileNotFoundException or CustomAttributeFormatException)
-        {
-            yield break;
-        }
-
-        foreach (StyleTypedPropertyAttribute attribute in attributes)
-        {
-            if (attribute.StyleTargetType is { } target && !target.IsAssignableFrom(type) && !type.IsAssignableFrom(target))
-            {
-                yield return target;
-            }
-        }
-    }
-
     // The WPF NT assemblies that map CLR namespaces into WPF's XAML namespace, from the folder WPF NT is loaded from (the
-    // project's package, or the server's own build), their offered controls in those namespaces, the parts their types
-    // style and the general base classes among them.
-    private static (Type[] Controls, HashSet<Type> Parts, HashSet<Type> Bases) Discover()
+    // project's package, or the server's own build), and their offered controls in those namespaces.
+    private static Type[] Discover()
     {
         var assemblies = new List<Assembly>();
         string? folder = Path.GetDirectoryName(typeof(FrameworkElement).Assembly.Location);
@@ -346,8 +381,6 @@ internal static class ToolboxRules
         }
 
         var byName = new Dictionary<string, Type>(StringComparer.Ordinal);
-        var parts = new HashSet<Type>();
-        var bases = new HashSet<Type>();
         foreach (Assembly assembly in assemblies)
         {
             HashSet<string> namespaces;
@@ -369,17 +402,13 @@ internal static class ToolboxRules
                 continue;
             }
 
-            parts.UnionWith(types.SelectMany(PartsOf));
-            bases.UnionWith(types.Where(t => t.IsClass).Select(t => t.BaseType).OfType<Type>().Where(b => b.Assembly == assembly)
-                .GroupBy(b => b).Where(g => g.Count() >= 3).Select(g => g.Key));
             foreach (Type type in types.Where(t => t.Namespace is { } ns && namespaces.Contains(ns) && IsOffered(t)))
             {
                 byName.TryAdd(type.Name, type);
             }
         }
 
-        Type[] controls = [.. byName.Values.OrderBy(t => RankOf(CategoryOf(t))).ThenBy(CategoryOf, StringComparer.Ordinal).ThenBy(t => t.Name, StringComparer.Ordinal)];
-        return (controls, parts, bases);
+        return [.. byName.Values.OrderBy(t => RankOf(CategoryOf(t))).ThenBy(CategoryOf, StringComparer.Ordinal).ThenBy(t => t.Name, StringComparer.Ordinal)];
     }
 
     // Whether an assembly file maps a CLR namespace into WPF's XAML namespace, read from its metadata without loading it

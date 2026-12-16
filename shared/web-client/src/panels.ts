@@ -205,7 +205,9 @@ export class PanelClient {
   }
 
   private setSelection(ids: readonly string[]): void {
+    const contextChanged = ids[0] !== this.selection[0];
     this.selection = ids;
+    if (contextChanged) this.followToolboxContext();
     this.outline?.setSelection(ids);
     this.properties?.setSelection(ids);
     void this.data?.setScope(ids[0]);
@@ -239,10 +241,32 @@ export class PanelClient {
   // A click adds the control into the selected control when it takes children, otherwise into the root; items can
   // also be dragged onto the designer (HTML drag and drop, which works between an IDE's views).
   private async fillToolbox(list: HTMLElement): Promise<void> {
-    const { items } = await this.connection.request('toolbox/list', { documentId: this.documentId });
-    const refresh = async (): Promise<readonly ToolboxItem[]> => (await this.connection.request('toolbox/list', { documentId: this.documentId })).items;
+    const { items } = await this.connection.request('toolbox/list', this.toolboxParams());
+    const refresh = async (): Promise<readonly ToolboxItem[]> => (await this.connection.request('toolbox/list', this.toolboxParams())).items;
     const dragStarted = this.callbacks.toolDragStarted;
-    new ToolboxView(list, { activate: item => void this.add(item), draggable: true, refresh, choose: chooser(this.connection, this.documentId), ...(dragStarted ? { dragStarted } : {}) }).setItems(items);
+    this.toolboxView = new ToolboxView(list, { activate: item => void this.add(item), draggable: true, refresh, choose: chooser(this.connection, this.documentId), ...(dragStarted ? { dragStarted } : {}) });
+    this.toolboxView.setItems(items);
+  }
+
+  private toolboxView: ToolboxView | undefined;
+  private toolboxContextTimer: ReturnType<typeof setTimeout> | undefined;
+
+  // The toolbox lists items for the selection's context: what its [ToolboxItemFilter]s do not take is disabled.
+  private toolboxParams(): { documentId: number; componentId?: string } {
+    const componentId = this.selection[0];
+    return componentId === undefined ? { documentId: this.documentId } : { documentId: this.documentId, componentId };
+  }
+
+  // After a selection change (debounced): the items again, for the new context; an answer for an older selection is dropped.
+  private followToolboxContext(): void {
+    if (!this.toolboxView) return;
+    clearTimeout(this.toolboxContextTimer);
+    this.toolboxContextTimer = setTimeout(() => {
+      const params = this.toolboxParams();
+      void this.connection.request('toolbox/list', params).then(({ items }) => {
+        if (this.toolboxParams().componentId === params.componentId) this.toolboxView?.setItems(items);
+      }, () => undefined);
+    }, 120);
   }
 
   // A click on a tool-window toolbox item (Visual Studio's double-click): into the selected container, at its top-left
