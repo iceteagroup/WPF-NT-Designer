@@ -619,6 +619,44 @@ internal sealed class HostDesign
     /// surface while <paramref name="show"/> is true (the default), and get their source value otherwise. Only the live
     /// view changes; the source and the property grid keep the written value. Returns whether anything changed.
     /// </summary>
+    // The elements a move hides (transparent) while it lasts, with the Opacity each had set locally (unset: none).
+    private readonly Dictionary<FrameworkElement, object> dragHidden = [];
+
+    /// <summary>
+    /// Makes the elements a move drags transparent while it lasts, so they are not seen in their places as well as where
+    /// the client draws them (Opacity, not Visibility: the layout stays as it is); first draws again those hidden before.
+    /// An element whose Opacity is bound is left as it is. Returns whether the view changed.
+    /// </summary>
+    public bool HideForDrag(IReadOnlyList<int> indexes)
+    {
+        bool changed = dragHidden.Count > 0;
+        foreach ((FrameworkElement element, object local) in dragHidden)
+        {
+            if (local == DependencyProperty.UnsetValue)
+            {
+                element.ClearValue(UIElement.OpacityProperty);
+            }
+            else
+            {
+                element.SetValue(UIElement.OpacityProperty, local);
+            }
+        }
+
+        dragHidden.Clear();
+        foreach (int index in indexes)
+        {
+            if (live.TryGetValue(index, out FrameworkElement? element) && !dragHidden.ContainsKey(element)
+                && element.ReadLocalValue(UIElement.OpacityProperty) is var local && local is not Expression)
+            {
+                dragHidden[element] = local;
+                element.Opacity = 0;
+                changed = true;
+            }
+        }
+
+        return changed;
+    }
+
     public bool ShowHidden(bool show)
     {
         bool changed = false;

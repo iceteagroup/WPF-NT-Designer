@@ -138,6 +138,14 @@ internal static class SurfaceHostMain
                                 break;
                             }
 
+                            if (request.DragHidden is { } dragged)
+                            {
+                                // A move's elements, not drawn in their places while it lasts (or drawn again).
+                                bool hiddenChanged = await ui.InvokeAsync(() => viewed.Design?.HideForDrag(dragged) ?? false);
+                                await channel.WriteAsync(new HostResponse { Id = request.Id, Ok = true, ViewChanged = hiddenChanged }, default);
+                                break;
+                            }
+
                             if (request.Selection is not null || request.SetsTool)
                             {
                                 // The context items of extensions (Phase 16r): the selection and the tool.

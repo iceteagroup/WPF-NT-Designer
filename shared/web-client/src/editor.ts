@@ -117,6 +117,8 @@ interface ActiveDrag {
   /** The modifier keys held now (Phase 16l): Shift locks the axis or the aspect ratio, Alt turns snapping off. */
   shift?: boolean;
   alt?: boolean;
+  /** A move's copy of the frame as it began: the server stops drawing the moved elements in their places. */
+  image?: CanvasImageSource;
 }
 
 /**
@@ -1036,6 +1038,8 @@ export class Editor {
 
   private async beginDrag(drag: ActiveDrag): Promise<void> {
     try {
+      // Before the server hides the moved elements: their pictures come from the frame as it is now.
+      if (drag.kind === 'move') drag.image = this.overlay.frameCopy();
       drag.package = await this.connection.request('drag/begin', {
         documentId: this.documentId,
         kind: drag.kind,
@@ -1160,6 +1164,9 @@ export class Editor {
       // The target Grid's columns and rows, as Visual Studio shows them during a drag.
       gridLines,
       crop: drag.kind !== 'create',
+      image: drag.image,
+      // A Ctrl-drag copies: the elements stay where they are, so their pictures stay there too.
+      copy: drag.kind === 'move' && this.surface.dataset.dragCopy === 'true',
     });
     if (drag.kind !== 'create') this.emitGeometry({ ids: drag.componentIds, boxes: drag.to });
     this.stats.dragMoves++;

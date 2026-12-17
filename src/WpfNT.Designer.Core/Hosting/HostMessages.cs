@@ -227,6 +227,12 @@ public sealed record HostRequest
     public bool? ShowHidden { get; init; }
 
     /// <summary>
+    /// Gets the elements a move drags (<see cref="HostOperation.ViewOptions"/>): they are not drawn in their places while the
+    /// drag lasts, as the client draws their pictures where they go. Empty: those hidden before are drawn again.
+    /// </summary>
+    public int[]? DragHidden { get; init; }
+
+    /// <summary>
     /// Gets whether effects are drawn on every surface of the host (<see cref="HostOperation.ViewOptions"/>, Phase 16p);
     /// set, it needs no document and changes nothing else.
     /// </summary>

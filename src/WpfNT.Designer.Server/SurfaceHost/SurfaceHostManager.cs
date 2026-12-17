@@ -327,6 +327,16 @@ internal sealed partial class SurfaceHostManager : IAsyncDisposable
     }
 
     /// <summary>
+    /// Hides the elements a move drags while it lasts (they are drawn where the client draws them), or with none draws
+    /// again those hidden before; returns whether the view changed.
+    /// </summary>
+    public async Task<bool> HideForDragAsync(HostDocument document, int[] indexes, CancellationToken cancellationToken = default)
+    {
+        HostResponse response = await QueryAsync(document, new HostRequest { Id = 0, Operation = HostOperation.ViewOptions, DragHidden = indexes }, cancellationToken);
+        return response.ViewChanged;
+    }
+
+    /// <summary>
     /// Enters a Control's template (Phase 15g) or, with -1, returns to the document. Returns the host's refusal for people,
     /// or null.
     /// </summary>

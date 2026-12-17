@@ -41,6 +41,13 @@ export interface DragVisual {
   gridLines?: { bounds: Rect; columns: number[]; rows: number[] };
   /** Whether the preview is a crop of the frame (move/resize) or an outline only (create). */
   crop: boolean;
+  /**
+   * What a crop is taken from: a copy of the frame as a move began (the server no longer draws the moved elements in
+   * their places during it); the frame itself without one.
+   */
+  image?: CanvasImageSource;
+  /** Whether the drop copies: the elements' pictures are drawn in their places too, as they stay there. */
+  copy?: boolean;
 }
 
 /** The snapping grid drawn on the artboard ("Show snapping grid", Phase 16b): lines every `size` design units in `area`. */
@@ -118,6 +125,18 @@ export class Overlay {
   setGlyphs(glyphs: Glyph[]): void {
     this.glyphs = glyphs;
     this.invalidate();
+  }
+
+  /** A copy of the frame canvas as it is now, for a move's pictures (see DragVisual.image). */
+  frameCopy(): HTMLCanvasElement | undefined {
+    if (this.frame.width === 0 || this.frame.height === 0) return undefined;
+    const copy = document.createElement('canvas');
+    copy.width = this.frame.width;
+    copy.height = this.frame.height;
+    const context = copy.getContext('2d');
+    if (context === null) return undefined;
+    context.drawImage(this.frame, 0, 0);
+    return copy;
   }
 
   setDrag(drag: DragVisual | undefined): void {
@@ -359,15 +378,24 @@ export class Overlay {
         c.lineCap = 'butt';
       }
 
+      const source = drag.image ?? this.frame;
+      if (drag.copy && drag.image) {
+        // The copied elements stay: their pictures are drawn in their places, as they are.
+        for (const from of drag.from) {
+          if (from.width <= 0 || from.height <= 0) continue;
+          c.drawImage(source, (from.x - this.view.scrollX) * s, (from.y - this.view.scrollY) * s, from.width * s, from.height * s, from.x, from.y, from.width, from.height);
+        }
+      }
+
       for (let i = 0; i < drag.to.length; i++) {
         const to = drag.to[i]!;
         const from = drag.from[i];
         if (drag.crop && from && from.width > 0 && from.height > 0 && this.frame.width > 0) {
-          // The preview is the component's pixels in the last frame (preview.frameSeq 0: the client crops).
+          // The preview is the component's pixels in the frame (preview.frameSeq 0: the client crops), as the drag began.
           c.globalAlpha = 0.75;
           const fx = (from.x - this.view.scrollX) * s;
           const fy = (from.y - this.view.scrollY) * s;
-          c.drawImage(this.frame, fx, fy, from.width * s, from.height * s, to.x, to.y, to.width, to.height);
+          c.drawImage(source, fx, fy, from.width * s, from.height * s, to.x, to.y, to.width, to.height);
           c.globalAlpha = 1;
         }
 
