@@ -61,7 +61,11 @@ internal sealed class DesignerPane : WindowPane, Microsoft.VisualStudio.OLE.Inte
         view.ShowMessage("Starting the designer…");
         view.MessageReceived += OnMessage;
         view.Log = package.Log;
-        view.GotFocus += (_, _) => Active();
+        view.GotFocus += (_, _) =>
+        {
+            Active();
+            RefreshCommands();
+        };
         package.JoinableTaskFactory.RunAsync(StartAsync).FileAndForget("WpfNT.Designer/StartDesigner");
     }
 
@@ -74,6 +78,11 @@ internal sealed class DesignerPane : WindowPane, Microsoft.VisualStudio.OLE.Inte
         if (disposing)
         {
             sync?.Dispose();
+            if (undoBuffer is not null)
+            {
+                undoBuffer.Changed -= OnBufferChanged;
+            }
+
             snapping?.Dispose();
             package.ErrorList?.Remove(path);
             view.Dispose();
@@ -123,6 +132,7 @@ internal sealed class DesignerPane : WindowPane, Microsoft.VisualStudio.OLE.Inte
         {
             case "opened" when message["documentId"]?.Value<int>() is int id && sync is null && Server is { } server:
                 DocumentId = id;
+                RefreshCommands();
                 package.JoinableTaskFactory.RunAsync(() => AttachAsync(server, id)).FileAndForget("WpfNT.Designer/Attach");
                 break;
             case "command":
@@ -244,6 +254,8 @@ internal sealed class DesignerPane : WindowPane, Microsoft.VisualStudio.OLE.Inte
         await package.JoinableTaskFactory.SwitchToMainThreadAsync();
         ITextBuffer buffer = Adapters().GetDocumentBuffer(textLines) ?? throw new InvalidOperationException("The text buffer is not loaded.");
         sync = new BufferSync(package.JoinableTaskFactory, buffer, rpc, documentId, path, package);
+        undoBuffer = buffer;
+        buffer.Changed += OnBufferChanged;
         await sync.StartAsync();
         Active();
         await package.ShowPanelsAsync();
@@ -286,6 +298,28 @@ internal sealed class DesignerPane : WindowPane, Microsoft.VisualStudio.OLE.Inte
     }
 
     private void Active() => package.SetActiveDesigner(this);
+
+    /// <summary>The document's buffer, watched for <see cref="OnBufferChanged"/>.</summary>
+    private ITextBuffer? undoBuffer;
+
+    // An edit, an undo or a redo changes what Undo and Redo can do.
+    private void OnBufferChanged(object sender, TextContentChangedEventArgs e) => RefreshCommands();
+
+    /// <summary>
+    /// Has Visual Studio ask the pane again which of its commands are enabled (Undo, Redo, the Layout toolbar). Visual
+    /// Studio asks when its own window has input; clicks and keys in the page go to WebView2's process, so the
+    /// buttons stayed as they were when the document opened (greyed out: the document had not opened in the page yet,
+    /// nothing to undo) however long the designer was used. The WinForms designer does the same on each change of its
+    /// commands' states.
+    /// </summary>
+    private void RefreshCommands()
+    {
+        package.JoinableTaskFactory.RunAsync(async () =>
+        {
+            await package.JoinableTaskFactory.SwitchToMainThreadAsync();
+            (GetService(typeof(SVsUIShell)) as IVsUIShell)?.UpdateCommandUI(0);
+        }).FileAndForget("WpfNT.Designer/UpdateCommandUI");
+    }
 
     // Visual Studio's Undo and Redo (the Edit menu, the standard toolbar's buttons) on the document's undo history, as the
     // page's Ctrl+Z and Ctrl+Y do, and the Layout toolbar's and Format menu's commands on the surface. Other commands
