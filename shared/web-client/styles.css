@@ -1217,22 +1217,63 @@ body[data-panel] .toolbox-item[draggable="true"] {
   background: Canvas;
 }
 
-/* The brush editor: wide enough for its tab labels and the system brush names on one line. */
-.color-picker.brush-picker {
+/* The brush and Transform editors: wide enough for their tab labels (and the system brush names) on one line. */
+.color-picker.brush-picker, .color-picker.transform-editor {
   width: 360px;
   max-width: calc(100vw - 24px);
   box-sizing: border-box;
 }
 
 /* In a panel too narrow for one row, whole labels go on a second row instead of breaking. */
-.brush-picker .brush-tabs {
+.color-picker .brush-tabs {
   flex-wrap: wrap;
 }
 
-.brush-picker .brush-tab {
+.color-picker .brush-tab {
   flex: 1 0 auto;
   padding: 0 6px;
   white-space: nowrap;
+}
+
+/* The popups' own buttons, text boxes and lists take the panel's theme instead of the browser's light grey controls.
+   :where() keeps this at no specificity, so every control styled by its own class (tabs, swatches, list rows) keeps
+   that style. */
+:where(.color-picker) :where(button, select, input:not([type="color"], [type="range"], [type="checkbox"], [type="radio"])) {
+  box-sizing: border-box;
+  min-height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 2px;
+  background: var(--control-background);
+  color: inherit;
+  font: inherit;
+}
+
+:where(.color-picker) :where(input:not([type="color"], [type="range"], [type="checkbox"], [type="radio"])) {
+  padding: 0 4px;
+}
+
+:where(.color-picker) :where(button) {
+  cursor: pointer;
+}
+
+:where(.color-picker) :where(button:hover:not(:disabled)) {
+  background: var(--hover);
+}
+
+.transform-body {
+  align-items: center;
+}
+
+.transform-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.transform-close {
+  display: block;
+  margin-left: auto;
 }
 
 .color-filter, .color-hex {
