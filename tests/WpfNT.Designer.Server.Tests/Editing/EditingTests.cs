@@ -103,9 +103,13 @@ public sealed class EditingTests : IAsyncLifetime
         var (hit, _, _) = await Request("selection/hitTest", $$$"""{"documentId":{{{documentId}}},"position":{"x":70,"y":50}}""");
         Assert.Equal("e1", hit.GetProperty("componentId").GetString());
         var (_, _, notifications) = await Request("selection/set", $$$"""{"documentId":{{{documentId}}},"componentIds":["e1"],"primaryId":"e1"}""");
-        JsonElement glyphs = notifications.Single(n => n.Method == "glyphs/update").Params.GetProperty("glyphs");
-        Assert.Equal(10, glyphs.GetArrayLength()); // border + 8 handles + the smart tag (built-in layout actions)
-        JsonElement smartTag = glyphs.EnumerateArray().Single(g => g.GetProperty("kind").GetString() == "smartTag");
+        JsonElement all = notifications.Single(n => n.Method == "glyphs/update").Params.GetProperty("glyphs");
+        // The design borders of the borderless panels come first, selected or not; then the selection's glyphs.
+        JsonElement[] designBorders = [.. all.EnumerateArray().Where(g => g.GetProperty("kind").GetString() == "designBorder")];
+        Assert.NotEmpty(designBorders);
+        JsonElement[] glyphs = [.. all.EnumerateArray().Skip(designBorders.Length)];
+        Assert.Equal(10, glyphs.Length); // border + 8 handles + the smart tag (built-in layout actions)
+        JsonElement smartTag = glyphs.Single(g => g.GetProperty("kind").GetString() == "smartTag");
         Assert.Equal((120.0, 20.0), (smartTag.GetProperty("rect").GetProperty("x").GetDouble(), smartTag.GetProperty("rect").GetProperty("y").GetDouble()));
         JsonElement border = glyphs[0];
         Assert.Equal("selectionBorder", border.GetProperty("kind").GetString());

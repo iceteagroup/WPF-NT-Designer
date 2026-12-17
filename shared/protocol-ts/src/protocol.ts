@@ -36,8 +36,8 @@ export const DiagnosticSeverityValues = ['error', 'warning', 'info'] as const;
 export type DragKind = 'move' | 'resize' | 'create';
 export const DragKindValues = ['move', 'resize', 'create'] as const;
 
-export type GlyphKind = 'selectionBorder' | 'grabHandle' | 'smartTag' | 'alignmentPin' | 'containerMove' | 'lock';
-export const GlyphKindValues = ['selectionBorder', 'grabHandle', 'smartTag', 'alignmentPin', 'containerMove', 'lock'] as const;
+export type GlyphKind = 'selectionBorder' | 'grabHandle' | 'smartTag' | 'alignmentPin' | 'containerMove' | 'lock' | 'designBorder';
+export const GlyphKindValues = ['selectionBorder', 'grabHandle', 'smartTag', 'alignmentPin', 'containerMove', 'lock', 'designBorder'] as const;
 
 export type GridTrackAction = 'insert' | 'remove' | 'resize' | 'setKind' | 'insertBefore' | 'insertAfter' | 'moveBefore' | 'moveAfter' | 'delete';
 export const GridTrackActionValues = ['insert', 'remove', 'resize', 'setKind', 'insertBefore', 'insertAfter', 'moveBefore', 'moveAfter', 'delete'] as const;

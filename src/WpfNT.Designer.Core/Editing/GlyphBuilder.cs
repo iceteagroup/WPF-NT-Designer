@@ -35,6 +35,16 @@ public static class GlyphBuilder
     public static Glyph[] Build(LayoutSnapshot layout, IReadOnlyList<int> selection, Func<int, bool>? isLocked)
     {
         var glyphs = new List<Glyph>();
+        // The design borders first, under everything: every borderless container but the root has one, selected or not.
+        foreach (HostElementLayout e in layout.Elements)
+        {
+            if (e.ShowsDesignBorder && e.ParentIndex >= 0 && e.Width > 0 && e.Height > 0)
+            {
+                string id = ComponentIds.Of(e.Index);
+                glyphs.Add(new Glyph { Id = $"{id}/designBorder", Kind = GlyphKind.DesignBorder, Rect = new Rect { X = e.X, Y = e.Y, Width = e.Width, Height = e.Height }, Cursor = "default", ComponentId = id, IsPrimary = false });
+            }
+        }
+
         for (int i = 0; i < selection.Count; i++)
         {
             if (layout[selection[i]] is not { } e)

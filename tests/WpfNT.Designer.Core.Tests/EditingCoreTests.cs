@@ -112,6 +112,20 @@ public sealed class EditingCoreTests
     }
 
     [Fact]
+    public void BorderlessContainersHaveADesignBorder_SelectedOrNot_ButNotTheRoot()
+    {
+        LayoutSnapshot layout = new(
+        [
+            new HostElementLayout { Index = 0, ParentIndex = -1, TypeName = "Grid", X = 0, Y = 0, Width = 400, Height = 300, Margin = [0, 0, 0, 0], Container = HostContainerKind.Panel, ShowsDesignBorder = true },
+            new HostElementLayout { Index = 1, ParentIndex = 0, TypeName = "StackPanel", X = 20, Y = 30, Width = 100, Height = 80, Margin = [0, 0, 0, 0], Container = HostContainerKind.Panel, ShowsDesignBorder = true },
+            new HostElementLayout { Index = 2, ParentIndex = 0, TypeName = "Button", X = 150, Y = 30, Width = 80, Height = 24, Margin = [0, 0, 0, 0], Container = HostContainerKind.None },
+        ]);
+        Glyph border = Assert.Single(GlyphBuilder.Build(layout, [2]), g => g.Kind == GlyphKind.DesignBorder);
+        Assert.Equal(("e1", false, 20.0, 30.0, 100.0, 80.0), (border.ComponentId, border.IsPrimary, border.Rect.X, border.Rect.Y, border.Rect.Width, border.Rect.Height));
+        Assert.Single(GlyphBuilder.Build(layout, []), g => g.Kind == GlyphKind.DesignBorder);
+    }
+
+    [Fact]
     public void TheRootOnlyResizesRightAndDown()
     {
         Glyph[] handles = [.. GlyphBuilder.Build(Layout(), [0]).Where(g => g.Kind == GlyphKind.GrabHandle)];

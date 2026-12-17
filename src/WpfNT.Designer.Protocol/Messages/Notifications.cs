@@ -31,6 +31,13 @@ public enum GlyphKind
     /// <summary>Lock indicator.</summary>
     [JsonStringEnumMemberName("lock")]
     Lock,
+
+    /// <summary>
+    /// The dotted design-time outline of a container that draws no border of its own (a Panel, a Border without one), so
+    /// it can be seen on the surface whether it is selected or not.
+    /// </summary>
+    [JsonStringEnumMemberName("designBorder")]
+    DesignBorder,
 }
 
 /// <summary>A glyph the client draws and hit-tests locally.</summary>

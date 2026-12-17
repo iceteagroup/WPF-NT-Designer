@@ -157,12 +157,22 @@ internal static class LayoutCapture
                 MaxHeight = unscaled && double.IsFinite(element.MaxHeight) ? element.MaxHeight : null,
                 DefaultEvent = design?.DefaultEvent(index),
                 IsPanel = element is Panel,
+                ShowsDesignBorder = !menu && HasNoBorder(element),
                 InMenu = menu,
             });
         }
 
         return [.. result];
     }
+
+    // A container that draws no border of its own: a Panel (Grid, StackPanel, Canvas ...), and a Border without a visible
+    // one (no brush, or a zero thickness). The designer outlines it, as Visual Studio does a borderless Panel.
+    internal static bool HasNoBorder(FrameworkElement element) => element switch
+    {
+        Panel => true,
+        Border border => border.BorderBrush is null || border.BorderThickness is { Left: 0, Top: 0, Right: 0, Bottom: 0 },
+        _ => false,
+    };
 
     // The rectangle an element is aligned in: its Grid cell (with spans), or the content box of a single-child
     // container; null on Canvas and in flow panels, where alignment pins do not apply.

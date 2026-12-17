@@ -21,6 +21,9 @@ export const SMART_TAG_GAP = 4;
 /** The panel move handle's distance right of the element's left edge, in screen pixels (clear of the corner handle). */
 export const MOVE_GLYPH_OFFSET = 8;
 
+/** The dashed mid-gray of a borderless container's design border: readable on light and dark surfaces. */
+export const DESIGN_BORDER = '#808080';
+
 /** What the overlay shows during a drag. */
 export interface DragVisual {
   /** Where the dragged components were when the drag began (design units). */
@@ -299,7 +302,20 @@ export class Overlay {
       c.setLineDash([]);
     }
 
+    // The dotted design borders of the containers that draw none of their own (Panels, Borders without one), under
+    // everything; during a drag, not those of the dragged elements or inside them (they are not where they were).
     const drag = this.drag;
+    const inside = (r: Rect, o: Rect): boolean => r.x >= o.x && r.y >= o.y && r.x + r.width <= o.x + o.width && r.y + r.height <= o.y + o.height;
+    c.strokeStyle = DESIGN_BORDER;
+    c.lineWidth = px;
+    c.setLineDash([2 * px, 2 * px]);
+    for (const g of this.glyphs) {
+      if (g.kind === 'designBorder' && !(drag?.crop && drag.from.some(f => inside(g.rect, f)))) {
+        c.strokeRect(g.rect.x + px / 2, g.rect.y + px / 2, Math.max(0, g.rect.width - px), Math.max(0, g.rect.height - px));
+      }
+    }
+
+    c.setLineDash([]);
     if (drag) {
       if (drag.target) {
         c.fillStyle = this.colors.dropFill;
