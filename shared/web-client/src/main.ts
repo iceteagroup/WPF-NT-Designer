@@ -448,7 +448,8 @@ async function openDocument(connection: DesignerConnection, file: string, connec
       // A drag from VS Code's toolbox view ended somewhere on the screen: dropped here when that is on the surface.
       const points = new ScreenPoints(window);
       onHostToolScreenDrop((itemId, screenX, screenY) => void points.pagePoint(screenX, screenY).then(at => {
-        if (at) editor.dropToolboxAt(itemId, at.x, at.y);
+        // A drop the page's own drag and drop placed already (VS Code on Windows passes the drag too) is not placed twice.
+        if (at && !editor.droppedNatively(itemId)) editor.dropToolboxAt(itemId, at.x, at.y);
       }));
     }
     await attachShell(connection, documentId, editor);

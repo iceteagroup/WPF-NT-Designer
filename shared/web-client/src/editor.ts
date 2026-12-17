@@ -227,6 +227,7 @@ export class Editor {
       const id = e.dataTransfer?.getData(TOOLBOX_MIME);
       if (!id) return;
       e.preventDefault();
+      this.nativeDrop = { itemId: id, time: performance.now() };
       const r = surface.getBoundingClientRect();
       void this.dropToolboxItem(id, this.view.toDesign(e.clientX - r.left, e.clientY - r.top));
     });
@@ -539,6 +540,18 @@ export class Editor {
    * An item the host dropped at a page point (CSS pixels from the viewport), for hosts that carry drags between views
    * themselves. Returns whether the point is on the surface.
    */
+  /**
+   * The toolbox item the browser's own drop last placed, and when. VS Code passes a drag from its Toolbox view to the
+   * designer's webview on some systems (Windows), and the view also reports where that drag ended (toolboxDrop): the
+   * report of a drop placed here a moment ago is the same drop, not a second one.
+   */
+  private nativeDrop: { itemId: string; time: number } | undefined;
+
+  /** Whether the browser's drop placed this toolbox item in the last `within` milliseconds. */
+  droppedNatively(itemId: string, within = 2000): boolean {
+    return this.nativeDrop !== undefined && this.nativeDrop.itemId === itemId && performance.now() - this.nativeDrop.time <= within;
+  }
+
   dropToolboxAt(itemId: string, clientX: number, clientY: number): boolean {
     const r = this.surface.getBoundingClientRect();
     if (clientX < r.left || clientY < r.top || clientX >= r.right || clientY >= r.bottom) return false;
