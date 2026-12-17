@@ -188,6 +188,12 @@ export class DesignerEditorProvider implements vscode.CustomTextEditorProvider {
 
   constructor(private readonly clientRoot: vscode.Uri, private readonly servers: ServerManager, private readonly log: Pick<vscode.OutputChannel, 'appendLine'>, private readonly snapping?: SnapMirror, private readonly problems?: vscode.DiagnosticCollection) {}
 
+  /**
+   * The toolbar's toolbox, outline and properties buttons: the view opens, or closes when it is on screen. Set by the
+   * extension, which has the views.
+   */
+  toggleView?: (kind: 'toolbox' | 'outline' | 'properties') => Promise<void>;
+
   get active(): Designer | undefined {
     return this.activeDesigner;
   }
@@ -249,6 +255,9 @@ export class DesignerEditorProvider implements vscode.CustomTextEditorProvider {
     } else if (message.type === 'command' && (message as { name?: string }).name === 'showSource') {
       // The toolbar's XAML button: the text editor beside the designer.
       await vscode.window.showTextDocument(document, { viewColumn: vscode.ViewColumn.Beside, preview: false });
+    } else if (message.type === 'command' && ['toggleToolbox', 'toggleOutline', 'toggleProperties'].includes((message as { name?: string }).name ?? '')) {
+      const name = (message as { name: string }).name;
+      await this.toggleView?.(name === 'toggleToolbox' ? 'toolbox' : name === 'toggleOutline' ? 'outline' : 'properties');
     } else if (message.type === 'command' && (message as { name?: string }).name === 'properties') {
       // F4 in the designer: the Properties view.
       await vscode.commands.executeCommand('wpfntDesigner.properties.focus');

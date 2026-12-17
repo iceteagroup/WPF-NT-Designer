@@ -23,8 +23,27 @@ namespace WpfNT.Designer.VisualStudio;
 /// Running Document Table, dirty state, save and undo stay Visual Studio's; <see cref="BufferSync"/> keeps the server's
 /// copy equal once the client opened the document.
 /// </summary>
-internal sealed class DesignerPane : WindowPane
+internal sealed class DesignerPane : WindowPane, Microsoft.VisualStudio.OLE.Interop.IOleCommandTarget
 {
+    /// <summary>
+    /// Visual Studio's Layout toolbar and Format menu while the designer is the active document: the surface's commands
+    /// of the same names (its context menu's Align, Make Same Size and Order).
+    /// </summary>
+    private static readonly Dictionary<uint, string> LayoutCommands = new()
+    {
+        [(uint)VSConstants.VSStd97CmdID.AlignLeft] = "align:left",
+        [(uint)VSConstants.VSStd97CmdID.AlignVerticalCenters] = "align:center",
+        [(uint)VSConstants.VSStd97CmdID.AlignRight] = "align:right",
+        [(uint)VSConstants.VSStd97CmdID.AlignTop] = "align:top",
+        [(uint)VSConstants.VSStd97CmdID.AlignHorizontalCenters] = "align:middle",
+        [(uint)VSConstants.VSStd97CmdID.AlignBottom] = "align:bottom",
+        [(uint)VSConstants.VSStd97CmdID.SizeToControlWidth] = "size:width",
+        [(uint)VSConstants.VSStd97CmdID.SizeToControlHeight] = "size:height",
+        [(uint)VSConstants.VSStd97CmdID.SizeToControl] = "size:both",
+        [(uint)VSConstants.VSStd97CmdID.BringToFront] = "order:front",
+        [(uint)VSConstants.VSStd97CmdID.SendToBack] = "order:back",
+    };
+
     private readonly DesignerPackage package;
     private readonly string path;
     private readonly IVsTextLines textLines;
@@ -268,6 +287,73 @@ internal sealed class DesignerPane : WindowPane
 
     private void Active() => package.SetActiveDesigner(this);
 
+    // Visual Studio's Undo and Redo (the Edit menu, the standard toolbar's buttons) on the document's undo history, as the
+    // page's Ctrl+Z and Ctrl+Y do, and the Layout toolbar's and Format menu's commands on the surface. Other commands
+    // go to the pane's menu commands.
+    int Microsoft.VisualStudio.OLE.Interop.IOleCommandTarget.QueryStatus(ref Guid group, uint count, Microsoft.VisualStudio.OLE.Interop.OLECMD[] commands, IntPtr text)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (group == VSConstants.GUID_VSStandardCommandSet97 && commands.Take((int)count).All(c => DesignerCommand(c.cmdID) is not null))
+        {
+            ITextUndoHistory? history = UndoHistory();
+            for (int i = 0; i < count; i++)
+            {
+                string name = DesignerCommand(commands[i].cmdID)!;
+                bool enabled = name switch
+                {
+                    "undo" => history?.CanUndo == true,
+                    "redo" => history?.CanRedo == true,
+                    _ => DocumentId is not null,
+                };
+                commands[i].cmdf = (uint)(Microsoft.VisualStudio.OLE.Interop.OLECMDF.OLECMDF_SUPPORTED | (enabled ? Microsoft.VisualStudio.OLE.Interop.OLECMDF.OLECMDF_ENABLED : 0));
+            }
+
+            return VSConstants.S_OK;
+        }
+
+        return GetService(typeof(System.ComponentModel.Design.IMenuCommandService)) is Microsoft.VisualStudio.OLE.Interop.IOleCommandTarget menus
+            ? menus.QueryStatus(ref group, count, commands, text)
+            : (int)Microsoft.VisualStudio.OLE.Interop.Constants.OLECMDERR_E_UNKNOWNGROUP;
+    }
+
+    int Microsoft.VisualStudio.OLE.Interop.IOleCommandTarget.Exec(ref Guid group, uint id, uint options, IntPtr input, IntPtr output)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (group == VSConstants.GUID_VSStandardCommandSet97 && DesignerCommand(id) is string name)
+        {
+            if (name is "undo" or "redo")
+            {
+                RunCommand(name);
+            }
+            else
+            {
+                view.RunCommand(name);
+            }
+
+            return VSConstants.S_OK;
+        }
+
+        return GetService(typeof(System.ComponentModel.Design.IMenuCommandService)) is Microsoft.VisualStudio.OLE.Interop.IOleCommandTarget menus
+            ? menus.Exec(ref group, id, options, input, output)
+            : (int)Microsoft.VisualStudio.OLE.Interop.Constants.OLECMDERR_E_UNKNOWNGROUP;
+    }
+
+    /// <summary>The designer's command for a command of Visual Studio's standard set, or null.</summary>
+    private static string? DesignerCommand(uint id) => id switch
+    {
+        (uint)VSConstants.VSStd97CmdID.Undo or (uint)VSConstants.VSStd97CmdID.MultiLevelUndo => "undo",
+        (uint)VSConstants.VSStd97CmdID.Redo or (uint)VSConstants.VSStd97CmdID.MultiLevelRedo => "redo",
+        _ => LayoutCommands.TryGetValue(id, out string? command) ? command : null,
+    };
+
+    private ITextUndoHistory? UndoHistory()
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        return Adapters().GetDocumentBuffer(textLines) is ITextBuffer buffer && GetService(typeof(SComponentModel)) is IComponentModel componentModel
+            ? componentModel.GetService<ITextBufferUndoManagerProvider>().GetTextBufferUndoManager(buffer).TextBufferUndoHistory
+            : null;
+    }
+
     // Undo, redo and save pressed in the designer (WebView2 keeps the keys): the buffer's undo history and the RDT save.
     private void RunCommand(string? name)
     {
@@ -275,6 +361,14 @@ internal sealed class DesignerPane : WindowPane
         ITextBuffer? buffer = Adapters().GetDocumentBuffer(textLines);
         if (buffer is null)
         {
+            return;
+        }
+
+        if (name is "toggleToolbox" or "toggleOutline" or "toggleProperties")
+        {
+            // The toolbar's panel buttons: the tool window opens or closes.
+            Type window = name == "toggleToolbox" ? typeof(ToolboxToolWindow) : name == "toggleOutline" ? typeof(OutlineToolWindow) : typeof(PropertiesToolWindow);
+            package.JoinableTaskFactory.RunAsync(() => package.ToggleToolWindowAsync(window)).FileAndForget("WpfNT.Designer/ToggleToolWindow");
             return;
         }
 

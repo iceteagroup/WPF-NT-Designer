@@ -28,7 +28,7 @@ export type HostMessage =
   | { type: 'attached'; documentId: number; panel: string }
   | { type: 'error'; message: string }
   /** Undo, redo, save, View Code or F4 (properties) pressed in the designer, for hosts whose webview does not pass these keys to the IDE. */
-  | { type: 'command'; name: 'undo' | 'redo' | 'save' | 'showSource' | 'properties' }
+  | { type: 'command'; name: 'undo' | 'redo' | 'save' | 'showSource' | 'properties' | 'toggleToolbox' | 'toggleOutline' | 'toggleProperties' }
   /** Open a file at a location (Phase 9f): the XAML of a problem, or the line of the user's code that threw. */
   | { type: 'reveal'; path: string; line?: number; column?: number }
   /**
@@ -194,7 +194,7 @@ interface HostGlobals {
   chrome?: { webview?: { postMessage(message: unknown): void; addEventListener?(type: 'message', listener: (e: { data: unknown }) => void): void } };
   designerHostBridge?: (message: HostMessage) => void;
   designerHostQueue?: HostMessage[];
-  designerHostApi?: { setTheme(theme: ThemeKind, colors?: HostColors | string): void; dropTool(itemId: string, x: number, y: number): boolean; enterTemplate(key: string): void; chooseToolboxItems(): void };
+  designerHostApi?: { setTheme(theme: ThemeKind, colors?: HostColors | string): void; dropTool(itemId: string, x: number, y: number): boolean; enterTemplate(key: string): void; chooseToolboxItems(): void; runCommand(command: string): void };
 }
 
 const globals = globalThis as HostGlobals;
@@ -268,6 +268,24 @@ export function onHostChooseToolboxItems(listener: () => void): void {
   chooseListener = listener;
 }
 
+let commandListener: ((command: string) => void) | undefined;
+
+/**
+ * The IDE's own commands for the designer (Visual Studio's Layout toolbar and Format menu): the host calls
+ * `designerHostApi.runCommand(command)` with a command of the surface's context menu (`align:left`, `size:width`,
+ * `order:front`, ...).
+ */
+export function onHostCommand(listener: (command: string) => void): void {
+  commandListener = listener;
+}
+
+/** The surface commands the IDE may run (HOST_COMMANDS): alignment, same size and order. */
+export const HOST_COMMANDS: readonly string[] = [
+  'align:left', 'align:center', 'align:right', 'align:top', 'align:middle', 'align:bottom',
+  'size:width', 'size:height', 'size:both',
+  'order:front', 'order:forward', 'order:backward', 'order:back',
+];
+
 type ScreenDropListener = (itemId: string, screenX: number, screenY: number) => void;
 let screenDropListener: ScreenDropListener | undefined;
 
@@ -310,6 +328,9 @@ globals.designerHostApi = {
     typeof itemId === 'string' && Number.isFinite(x) && Number.isFinite(y) && (toolDropListener?.(itemId, x, y) ?? false),
   enterTemplate: key => hostMessage({ type: 'enterTemplate', templateKey: key }),
   chooseToolboxItems: () => hostMessage({ type: 'chooseToolboxItems' }),
+  runCommand: command => {
+    if (typeof command === 'string' && HOST_COMMANDS.includes(command)) commandListener?.(command);
+  },
 };
 
 /** The theme a VS Code webview shows, from the classes VS Code puts on the body; undefined elsewhere. */

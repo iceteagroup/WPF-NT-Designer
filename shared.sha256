@@ -399,7 +399,7 @@ b026549766feea4c267af552b0180462a34954342506563f060c2e1d0870f6b1  shared/web-cli
 a99466258cecc62513aadbea60b7d36e601d0727e63b830ece7c51f7c67487e2  shared/web-client/e2e/golden/tabs.input.xaml
 24bc0e4a11275d960f82ea60b7e985aa8b95816fb961c5965f6c3c2196a8e4e4  shared/web-client/e2e/golden/zoom.input.xaml
 6393862f98df42365753c773d6a90ad374a54f51abb60ae87bfda8e37bc3ec49  shared/web-client/e2e/golden/zoom.moved.xaml
-6d1ceac12904ab321811566dc799326fb82256b11bc1dfec192b7651ad83035b  shared/web-client/e2e/idehost.spec.ts
+e11935089d1db659d887ec502ca91f1298ac60763c975e4c7600368b46691683  shared/web-client/e2e/idehost.spec.ts
 69f9f00faa0f7e9c1c2aea3b6f5aeb53be7c789283115fc4f9192632f3a130fa  shared/web-client/e2e/images.spec.ts
 41cbb7ed3813de32bf9273f475c903bbf35cbc57a570cfdef7b460b23881bb92  shared/web-client/e2e/outline.spec.ts
 8d8eedfb5be7c741fe450f4abd6b98d3249d844b0e175f0f19be0672c1470959  shared/web-client/e2e/panels.spec.ts
@@ -443,10 +443,10 @@ acb261dcb0a322f34343a9804577296fe859395ed3d060bebd048f40e03d6aef  shared/web-cli
 bde96e1d33eb8f99be3c62e2e64273be1473078836e39824de4235c3d58e3a53  shared/web-client/src/frameroutes.ts
 ebb8b6729b1e151f067b39a0ef9f84164597846b47df762ed3ad100f5dd1c450  shared/web-client/src/gradient.ts
 15370e4a0e3cf70a38424ea186dd3f0935b4b6f870e551e1cf6a2fa93fb18b82  shared/web-client/src/gridrails.ts
-b0fab1dcefd3e40cededef4ac4000519811603d0f8a57d861fea0a0b38608d8e  shared/web-client/src/host.ts
+92ac467ab3a5c13d9fcad035716b991e5aef7a7c8fda9a3692bebfa17f232ca4  shared/web-client/src/host.ts
 5b99579ceb50a0fe7a37a25c9dfb09602666c5c6aea81d8882161032be0e57ad  shared/web-client/src/icons.ts
 fed4227aaaec075fa4c85409718dde81ac2d1cb263b46d2428dde7e976a38a56  shared/web-client/src/inlineeditors.ts
-09cb2cc9a90cd48d0f2c426898711f3ad8ad7b0ca76ce1f7c83aa9a208c93f88  shared/web-client/src/main.ts
+981b951e88c5722808fdf1146f2b516aaa5252d4a2c59288151d367c3d79094e  shared/web-client/src/main.ts
 fee9ec09adfe75749dec93563247f6994d9220f4a22b2ba7de1c9924e7badb32  shared/web-client/src/outline.ts
 2a2b8c32e3e26d689e8678ab2423881eea709e385df73ab14e899d7603bc4991  shared/web-client/src/overlay.ts
 8a2326a2db886344919b53548e7a3b23564a650d2ebe6d32a483fee4e1ac106f  shared/web-client/src/panels.ts
@@ -477,7 +477,7 @@ bfa6851a8380cc86b7af8e53ca7c8b6ef5e5a40dffc8be71bb2e6719729726c5  shared/web-cli
 136e199f706787cd53033e4633f9bca19790595c8b2b787cb93d6c93c0d064ba  shared/web-client/test/editors.test.ts
 eed7384c09a720de6093da207ae9df019b96edc4aea093b9b2a35391389118ab  shared/web-client/test/framedecoder.test.ts
 1f20a6d1c19f5afcb5090c5d6d8e28f5a9ac013bc559ee6993964784322c43ef  shared/web-client/test/gradient.test.ts
-60c2928076f51c2f1975e599b146168d42e4baf15064b7cd4317dda400f4b605  shared/web-client/test/host.test.ts
+89aa2a28eb13dbf61bf2fe6ee7863b2208b79c5dfb7aa30c2236495f68e6d500  shared/web-client/test/host.test.ts
 ea7229f11100c5e05598a442c1d2609ca40cc7e79ed252e6b640cb97974fec91  shared/web-client/test/icons.test.ts
 59cc03f9a3cf73efb4ce3f8139d352081c33c71903c2b2abb273492aae678b34  shared/web-client/test/outline.test.ts
 933b4ad329825d279088b4d4094c30576233fa134a13a0f78dc6cde3676fe962  shared/web-client/test/overlay.test.ts

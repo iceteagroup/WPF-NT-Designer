@@ -2,7 +2,7 @@
 // Licensed under the MIT license.
 
 import { describe, expect, it } from 'vitest';
-import { currentHostTheme, handlerLocation, hostFromQuery, hostDropsAtScreenPoint, hostPassesDrags, hostReceivesKeys, ideOwnsHistory, onHostEnterTemplate, onHostToolDrop, openCode, openCodeMessage, postToHost, readHostConfig, vscodeTheme, type HostMessage } from '../src/host';
+import { currentHostTheme, handlerLocation, hostFromQuery, hostDropsAtScreenPoint, hostPassesDrags, hostReceivesKeys, ideOwnsHistory, onHostCommand, onHostEnterTemplate, onHostToolDrop, openCode, openCodeMessage, postToHost, readHostConfig, vscodeTheme, type HostMessage } from '../src/host';
 import { viewCode } from '../src/code';
 import type { DesignerConnection } from '../src/connection';
 
@@ -99,6 +99,14 @@ describe('hosts that load the client from the server (Rider)', () => {
     expect(hostDropsAtScreenPoint('vscode')).toBe(true);
     expect(hostDropsAtScreenPoint('rider')).toBe(false);
     expect(hostDropsAtScreenPoint('vs')).toBe(false);
+  });
+
+  it('run the IDE\'s layout commands through designerHostApi.runCommand, only the surface\'s alignment, size and order', () => {
+    const api = (globalThis as { designerHostApi?: { runCommand(command: unknown): void } }).designerHostApi!;
+    const run: string[] = [];
+    onHostCommand(command => run.push(command));
+    for (const command of ['align:left', 'size:both', 'order:front', 'delete', 'selectAll', 3, 'align:']) api.runCommand(command);
+    expect(run).toEqual(['align:left', 'size:both', 'order:front']);
   });
 
   it('take toolbox drops through designerHostApi.dropTool', () => {

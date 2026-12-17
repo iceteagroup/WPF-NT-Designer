@@ -92,6 +92,23 @@ public sealed class DesignerPackage : AsyncPackage
     }
 
     /// <summary>Shows and activates the WPF NT Properties tool window (F4 in the designer).</summary>
+    /// <summary>
+    /// The designer toolbar's toolbox, outline and properties buttons: the tool window is hidden when it is on screen, and
+    /// shown otherwise.
+    /// </summary>
+    internal async Task ToggleToolWindowAsync(Type type)
+    {
+        await JoinableTaskFactory.SwitchToMainThreadAsync();
+        if (FindToolWindow(type, 0, false)?.Frame is IVsWindowFrame frame
+            && ErrorHandler.Succeeded(frame.IsOnScreen(out int onScreen)) && onScreen != 0)
+        {
+            frame.Hide();
+            return;
+        }
+
+        await ShowToolWindowAsync(type, 0, create: true, DisposalToken);
+    }
+
     internal async Task ShowPropertiesAsync()
     {
         await JoinableTaskFactory.SwitchToMainThreadAsync();

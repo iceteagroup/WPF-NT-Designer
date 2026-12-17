@@ -84,10 +84,17 @@ test('leaves undo, redo and save to the IDE', async ({ page }) => {
   expect(readFileSync(file, 'utf8')).toBe(VIEW);
 });
 
-test('leaves the toolbox, outline and properties to VS Code\'s views: no panels or buttons for them in the page', async ({ page }) => {
-  for (const id of ['#tb-toolbox', '#tb-outline', '#tb-properties']) await expect(page.locator(id)).toHaveCount(0);
+test('leaves the toolbox, outline and properties to VS Code\'s views: the toolbar\'s buttons open and close those', async ({ page }) => {
   for (const id of ['#toolbox', '#outline', '#properties']) await expect(page.locator(id)).toBeHidden();
   await expect(page.locator('#tb-data')).toBeVisible();
+  for (const [id, name] of [['#tb-toolbox', 'toggleToolbox'], ['#tb-outline', 'toggleOutline'], ['#tb-properties', 'toggleProperties']] as const) {
+    // From the overflow menu when the window is narrow.
+    if (await page.locator(`#toolbar-menu ${id}`).count() > 0) await page.click('#toolbar-more');
+    await page.click(id);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { hostMessages: unknown[] }).hostMessages)).toContainEqual({ type: 'command', name });
+  }
+  // The page's own panels stay hidden.
+  for (const id of ['#toolbox', '#outline', '#properties']) await expect(page.locator(id)).toBeHidden();
 });
 
 test('drops a toolbox item at the screen point where a drag from VS Code\'s toolbox view ended (VS Code passes no drags between webviews)', async ({ page }) => {

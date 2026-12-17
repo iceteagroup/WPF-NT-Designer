@@ -25,7 +25,7 @@ import { OutlinePanel, scopedNodes, templateScope } from './outline';
 import { isPanelKind, PanelClient, type PanelKind } from './panels';
 import { DataPanel } from './datapanel';
 import { ResourcesPanel } from './resourcespanel';
-import { handlerLocation, hostDropsAtScreenPoint, hostFromQuery, hostPassesDrags, hostReceivesKeys, ideOwnsHistory, onHostEnterTemplate, onHostToolDrop, onHostToolScreenDrop, openCode, postToHost, readHostConfig, setHostTheme, type CodeLocation } from './host';
+import { handlerLocation, hostDropsAtScreenPoint, hostFromQuery, hostPassesDrags, hostReceivesKeys, ideOwnsHistory, onHostEnterTemplate, onHostToolDrop, onHostToolScreenDrop, openCode, postToHost, readHostConfig, setHostTheme, type CodeLocation, onHostCommand } from './host';
 import { showTextDialog, viewCode } from './code';
 import { PropertiesPanel } from './properties';
 import { ScreenPoints } from './screenpoint';
@@ -779,6 +779,14 @@ async function attachShell(connection: DesignerConnection, documentId: number, e
   const toggle = (buttonId: string, panelId: string): void => {
     const button = element<HTMLButtonElement>(buttonId);
     const panel = element(panelId);
+    if (hostKind !== 'standalone' && (panelId === 'toolbox' || panelId === 'outline' || panelId === 'properties')) {
+      // In an IDE the toolbox, the document outline and the property grid are its own tool windows: the button opens or
+      // closes the tool window (the page shows none of them).
+      const name = panelId === 'toolbox' ? 'toggleToolbox' : panelId === 'outline' ? 'toggleOutline' : 'toggleProperties';
+      button.removeAttribute('aria-pressed');
+      button.addEventListener('click', () => postToHost({ type: 'command', name }));
+      return;
+    }
     button.setAttribute('aria-pressed', String(!panel.hidden));
     button.addEventListener('click', () => {
       panel.hidden = !panel.hidden;
@@ -1018,6 +1026,8 @@ async function attachShell(connection: DesignerConnection, documentId: number, e
     menu.open(surfaceMenu({ selection, nodes, canPaste: editor.hasClipboard, hasProperties: true, extensions, underPointer }), x, y, onCommand);
   };
   editor.onContextMenu((at, underPointer) => void openMenu(at.x, at.y, menuCommand, underPointer));
+  // The IDE's Layout toolbar and Format menu (Visual Studio): the same commands as the menu's.
+  onHostCommand(menuCommand);
   // The document outline has the same menu, for the row under the pointer (selected first unless it already is).
   // Its Select All selects every row (every element but the root).
   element('outline-tree').addEventListener('contextmenu', e => {
@@ -1055,9 +1065,6 @@ async function attachShell(connection: DesignerConnection, documentId: number, e
 
   // The artboard menu (Phase 16p): checkerboard background, Disable project code, Reload designer.
   new ArtboardMenu(connection, element<HTMLButtonElement>('tb-artboard'), element('surface'), () => reloadDesigner(connection, documentId), message => setState('error', message));
-  // Every IDE has the toolbox, the document outline and the property grid as tool windows of its own, which the user
-  // docks and sizes: the page shows none of them, and the toolbar has no buttons for them.
-  if (hostKind !== 'standalone') for (const id of ['tb-toolbox', 'tb-outline', 'tb-properties']) element(id).remove();
   new Toolbar(toolbarElement, element('toolbar-commands'), element<HTMLButtonElement>('toolbar-more'), element('toolbar-menu'));
   showInfo();
   await refreshOutline();

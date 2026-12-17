@@ -143,6 +143,9 @@ internal sealed class DesignerView : Border, IDisposable
         // in before EnsureCoreWebView2Async, which otherwise never completes (Phase 15d).
         Child = webView;
         await webView.EnsureCoreWebView2Async(environment);
+        // No Inspect in the page's context menu (the XAML pane's and the text boxes'), and no F12: the developer tools are
+        // the browser's, not the designer's.
+        webView.CoreWebView2.Settings.AreDevToolsEnabled = false;
         Log?.Invoke("WebView2 ready.");
         webView.CoreWebView2.WebMessageReceived += (_, e) =>
         {
@@ -161,6 +164,19 @@ internal sealed class DesignerView : Border, IDisposable
                 MessageReceived?.Invoke(m);
             }
         };
+    }
+
+    /// <summary>
+    /// Runs a surface command of the page (Visual Studio's Layout toolbar and Format menu): <c>align:left</c>,
+    /// <c>size:width</c>, <c>order:front</c>, ...
+    /// </summary>
+    public void RunCommand(string command)
+    {
+        if (webView.CoreWebView2 is { } core)
+        {
+            string json = Newtonsoft.Json.JsonConvert.ToString(command);
+            _ = core.ExecuteScriptAsync($"window.designerHostApi && window.designerHostApi.runCommand && window.designerHostApi.runCommand({json})");
+        }
     }
 
     /// <summary>Enters one of the document's templates (its key; Phase 15h), when another designer found it here.</summary>
@@ -197,7 +213,8 @@ internal sealed class DesignerView : Border, IDisposable
         /// Home, End, Page Up and Page Down (alone, with Shift or with Ctrl) stay the page's. WebView2 hands them to WPF
         /// as accelerator keys, and Visual Studio ran them as its own commands (End showed the Toolbox and put the focus
         /// in its search box) instead of the XAML pane or a text box moving its caret. Raising no KeyDown leaves the key
-        /// unhandled, so the browser takes it.
+        /// unhandled, so the browser takes it. Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z too: the page sends undo and redo to the
+        /// host itself, and Visual Studio's Undo (the pane's command target) would undo a second time.
         /// </summary>
         protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
         {
@@ -217,8 +234,16 @@ internal sealed class DesignerView : Border, IDisposable
         }
 
         private static bool PageKey(System.Windows.Input.KeyEventArgs e)
-            => e.Key is System.Windows.Input.Key.Home or System.Windows.Input.Key.End or System.Windows.Input.Key.PageUp or System.Windows.Input.Key.PageDown
-                && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Alt) == 0;
+        {
+            System.Windows.Input.ModifierKeys modifiers = System.Windows.Input.Keyboard.Modifiers;
+            if ((modifiers & System.Windows.Input.ModifierKeys.Alt) != 0)
+            {
+                return false;
+            }
+
+            return e.Key is System.Windows.Input.Key.Home or System.Windows.Input.Key.End or System.Windows.Input.Key.PageUp or System.Windows.Input.Key.PageDown
+                || ((modifiers & System.Windows.Input.ModifierKeys.Control) != 0 && e.Key is System.Windows.Input.Key.Z or System.Windows.Input.Key.Y);
+        }
 
         protected override HandleRef BuildWindowCore(HandleRef hwndParent)
         {

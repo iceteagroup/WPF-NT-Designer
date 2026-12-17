@@ -114,6 +114,16 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
     panels.set(kind, provider);
     context.subscriptions.push(vscode.window.registerWebviewViewProvider(`wpfntDesigner.${kind}`, provider, { webviewOptions: { retainContextWhenHidden: true } }));
   }
+  // The designer toolbar's panel buttons: a view on screen is hidden (as its Hide command does), another one opened, with
+  // the focus left in the designer.
+  designers.toggleView = async kind => {
+    if (panels.get(kind)!.visible) {
+      await vscode.commands.executeCommand(`wpfntDesigner.${kind}.removeView`);
+    } else {
+      await vscode.commands.executeCommand(`wpfntDesigner.${kind}.focus`);
+      await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
+    }
+  };
 
   // The WPF NT views (Properties, Outline, Toolbox, Data, Resources) show only while a WPF NT designer, or the XAML text
   // of one, is the active editor: with another product's designer active they are not on screen beside its own.

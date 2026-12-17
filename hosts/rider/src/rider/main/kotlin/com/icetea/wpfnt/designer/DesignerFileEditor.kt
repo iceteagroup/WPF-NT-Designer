@@ -129,6 +129,11 @@ class DesignerFileEditor(private val project: Project, private val file: Virtual
             }
             // F4 and the context menu's Properties: the Properties tool window (the page has no grid of its own).
             "properties" -> com.intellij.openapi.wm.ToolWindowManager.getInstance(project).getToolWindow("WPF NT Properties")?.activate(null)
+            // The toolbar's panel buttons: the tool window opens, or hides when it is on screen.
+            "toggleToolbox", "toggleOutline", "toggleProperties" -> {
+                val title = mapOf("toggleToolbox" to "WPF NT Toolbox", "toggleOutline" to "WPF NT Outline", "toggleProperties" to "WPF NT Properties")[name]!!
+                com.intellij.openapi.wm.ToolWindowManager.getInstance(project).getToolWindow(title)?.let { if (it.isVisible) it.hide() else it.activate(null) }
+            }
             "undo", "redo" -> {
                 val textEditor = FileEditorManager.getInstance(project).getEditors(file).firstOrNull { it is TextEditor }
                 val undo = UndoManager.getInstance(project)
