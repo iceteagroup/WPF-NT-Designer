@@ -191,7 +191,7 @@ internal sealed class ProjectAssemblies : IDisposable
         return [.. types
             .Where(t => Editing.ToolboxRules.IsOffered(t, inlines: false) && !IsOwnClass(t, exceptClass, types))
             .OrderBy(t => t.FullName, StringComparer.Ordinal)
-            .Select(t => new HostToolboxType(assembly, t.FullName!, name.Version?.ToString(), file, DescriptionOf(t), ToolboxIcons.For(t, DesignAssemblies())))];
+            .Select(t => new HostToolboxType(assembly, t.FullName!, VersionOf(Main), file, DescriptionOf(t), ToolboxIcons.For(t, DesignAssemblies())))];
     }
 
     /// <summary>
@@ -228,7 +228,7 @@ internal sealed class ProjectAssemblies : IDisposable
             AssemblyName name = assembly.GetName();
             result.AddRange(types
                 .Where(t => Editing.ToolboxRules.IsOffered(t, inlines: false))
-                .Select(t => new HostToolboxType(name.Name ?? string.Empty, t.FullName!, name.Version?.ToString(), Path.GetFileName(assembly.Location), DescriptionOf(t), ToolboxIcons.For(t, DesignAssemblies()))));
+                .Select(t => new HostToolboxType(name.Name ?? string.Empty, t.FullName!, VersionOf(assembly), Path.GetFileName(assembly.Location), DescriptionOf(t), ToolboxIcons.For(t, DesignAssemblies()))));
         }
 
         return [.. result.OrderBy(t => t.Assembly, StringComparer.Ordinal).ThenBy(t => t.FullName, StringComparer.Ordinal)];
@@ -237,6 +237,23 @@ internal sealed class ProjectAssemblies : IDisposable
     // The design assemblies already loaded for the project (the feature host loads them at start).
     private IEnumerable<Assembly> DesignAssemblies() =>
         AppDomain.CurrentDomain.GetAssemblies().Where(a => !a.IsDynamic && DesignAssemblyPaths.Contains(a.Location, StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// The version a toolbox item shows for its assembly: the product version (<c>[AssemblyInformationalVersion]</c>,
+    /// without its <c>+</c> build metadata), which is the package's version (WPF NT's assemblies carry it; the WPF
+    /// assemblies keep upstream's 10.0.0.0 assembly version), else the assembly version.
+    /// </summary>
+    internal static string? VersionOf(Assembly assembly)
+    {
+        string? product = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (!string.IsNullOrWhiteSpace(product))
+        {
+            int metadata = product.IndexOf('+', StringComparison.Ordinal);
+            return metadata > 0 ? product[..metadata] : product;
+        }
+
+        return assembly.GetName().Version?.ToString();
+    }
 
     /// <summary>
     /// The project's data types (Phase 9d): public classes that are not elements, applications, attributes,
@@ -266,7 +283,7 @@ internal sealed class ProjectAssemblies : IDisposable
                 && !typeof(Exception).IsAssignableFrom(t)
                 && !typeof(Delegate).IsAssignableFrom(t))
             .OrderBy(t => t.FullName, StringComparer.Ordinal)
-            .Select(t => new HostToolboxType(assembly, t.FullName!, name.Version?.ToString(), null, DescriptionOf(t)))];
+            .Select(t => new HostToolboxType(assembly, t.FullName!, VersionOf(Main), null, DescriptionOf(t)))];
     }
 
     /// <summary>

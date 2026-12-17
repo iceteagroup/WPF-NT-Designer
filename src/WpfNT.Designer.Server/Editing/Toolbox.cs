@@ -185,7 +185,7 @@ internal static class Toolbox
                 DisplayName = t.Name,
                 TypeName = t.FullName!,
                 AssemblyName = name.Name ?? string.Empty,
-                AssemblyVersion = name.Version?.ToString(),
+                AssemblyVersion = SurfaceHost.ProjectAssemblies.VersionOf(t.Assembly),
                 Chosen = IsBuiltIn(id) ? !selection.Removed.Contains(id) : selection.Added.Contains(id),
             };
         });
@@ -249,7 +249,7 @@ internal static class Toolbox
     private static Provenance OriginOf(Type type, string source)
     {
         AssemblyName name = type.Assembly.GetName();
-        return new Provenance(type.FullName!, name.Name ?? string.Empty, name.Version?.ToString(), source);
+        return new Provenance(type.FullName!, name.Name ?? string.Empty, SurfaceHost.ProjectAssemblies.VersionOf(type.Assembly), source);
     }
 
     private static ToolboxItem Describe(Item i)
