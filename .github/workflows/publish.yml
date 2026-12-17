@@ -1,4 +1,56 @@
-# Copyright (c) Ice Tea Group LLC.      - name: Pack IceTeaGroup.WPF-NT.Designer.Extensibility
+# Copyright (c) Ice Tea Group LLC.
+# Licensed under the MIT license.
+#
+# Publish: packs the designer's extensibility API, the NuGet package IceTeaGroup.WPF-NT.Designer.Extensibility
+# (docs/EXTENSIBILITY.md), and pushes it to nuget.org with trusted publishing: no API key, the NuGet/login action
+# trades the run's OIDC token for a short-lived key. nuget.org's trusted publishing policy for this repository names
+# this workflow file (publish.yml) and the environment "nuget"; the repository variable NUGET_USER is the nuget.org
+# account that owns the policy. The WinForms NT and MAUI NT designers publish their packages
+# (IceTeaGroup.WinForms-NT.Designer.Extensibility, IceTeaGroup.MAUI-NT.Designer.Extensibility) with a publish.yml of the same shape.
+#
+# Runs by hand (Actions > Publish > Run workflow) or on a pushed version tag; branch pushes start nothing. A tag push
+# packs with the tag's prerelease part as the suffix (v1.0.0-preview.2: preview.2; v1.0.0: none) and pushes; the base
+# version is still the project's. "Pack only" (manual runs) builds and uploads the package as an artifact without pushing it.
+name: Publish
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version-suffix:
+        description: Prerelease suffix (e.g. preview.1 for 1.0.0-preview.1); empty for the release version
+        required: false
+        default: ''
+      pack-only:
+        description: Pack only (upload the package as an artifact, push nothing)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+jobs:
+  pack:
+    name: Pack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Pack IceTeaGroup.WPF-NT.Designer.Extensibility
         env:
           VERSION_SUFFIX: ${{ inputs.version-suffix }}
           TAG: ${{ github.event_name == 'push' && github.ref_name || '' }}
