@@ -193,6 +193,33 @@ internal sealed class DesignerView : Border, IDisposable
         private const int GwlStyle = -16;
         private const int WsClipSiblings = 0x04000000;
 
+        /// <summary>
+        /// Home, End, Page Up and Page Down (alone, with Shift or with Ctrl) stay the page's. WebView2 hands them to WPF
+        /// as accelerator keys, and Visual Studio ran them as its own commands (End showed the Toolbox and put the focus
+        /// in its search box) instead of the XAML pane or a text box moving its caret. Raising no KeyDown leaves the key
+        /// unhandled, so the browser takes it.
+        /// </summary>
+        protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
+        {
+            if (!PageKey(e))
+            {
+                base.OnPreviewKeyDown(e);
+            }
+        }
+
+        /// <summary>See <see cref="OnPreviewKeyDown"/>.</summary>
+        protected override void OnPreviewKeyUp(System.Windows.Input.KeyEventArgs e)
+        {
+            if (!PageKey(e))
+            {
+                base.OnPreviewKeyUp(e);
+            }
+        }
+
+        private static bool PageKey(System.Windows.Input.KeyEventArgs e)
+            => e.Key is System.Windows.Input.Key.Home or System.Windows.Input.Key.End or System.Windows.Input.Key.PageUp or System.Windows.Input.Key.PageDown
+                && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Alt) == 0;
+
         protected override HandleRef BuildWindowCore(HandleRef hwndParent)
         {
             HandleRef window = base.BuildWindowCore(hwndParent);
