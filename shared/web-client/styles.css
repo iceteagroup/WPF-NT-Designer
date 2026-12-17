@@ -1309,6 +1309,35 @@ body[data-panel] .toolbox-item[draggable="true"] {
   align-items: center;
 }
 
+/* The colour well fits its 32px column (the browser's default is wider, under the alpha slider), and the slider fills
+   the rest of the row. */
+.color-well {
+  box-sizing: border-box;
+  width: 32px;
+  height: 22px;
+  padding: 1px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 2px;
+  background: var(--control-background);
+  cursor: pointer;
+}
+
+.color-well::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.color-well::-webkit-color-swatch {
+  border: none;
+  border-radius: 1px;
+}
+
+.color-alpha {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
 .color-custom .color-hex, .color-custom .color-apply {
   grid-column: 1 / -1;
 }
