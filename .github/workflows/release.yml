@@ -1,68 +1,189 @@
 # Copyright (c) Ice Tea Group LLC.
 # Licensed under the MIT license.
 #
-# Release: attaches the IDE extensions a CI run built (ci.yml) to a GitHub Release v<version>, under fixed names, so
+# Release: builds the IDE extensions and attaches them to a GitHub Release v<version>, under fixed names, so
 # https://github.com/<this repository>/releases/latest/download/<name> always serves the newest:
 #   wpf-nt-designer-visualstudio.vsix   Visual Studio
 #   wpf-nt-designer-vscode.vsix         VS Code
 #   wpf-nt-designer-rider.zip           Rider
-# Manual runs (Actions > Release > Run workflow): run CI first, then this with its run id (empty: the newest
-# successful CI run on main). Pushing a tag v<version> does both: CI runs on the tag, and when it succeeds this runs on
-# its workflow_run event with version = the tag without the v and that CI run's extensions (the existing tag is used).
+# Runs on a pushed tag v<version> (the release is that tag) or by hand with a version (the tag is made on the commit
+# the run builds). It builds and packs only: no tests run here. The tests are CI (ci.yml), which runs by hand.
 # The release is made the latest, also for a -preview version, so the links above find it.
 name: Release
 
 on:
-  # Only CI runs started by a v* tag push release (the job's if:); others, manual ones included, end here skipped.
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       version:
         description: Version (the release and tag v<version>, e.g. 1.0.0-preview.1)
         required: true
-      ci-run:
-        description: CI run id whose extensions to release (empty for the newest successful CI run on main)
-        required: false
-        default: ''
 
 permissions:
   contents: write
-  actions: read
 
 concurrency:
   group: release
   cancel-in-progress: false
 
+env:
+  DOTNET_NOLOGO: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
 jobs:
+  # The designer server with its web client (eng/publish-server.sh), which every IDE package bundles, and the VS Code
+  # extension.
+  server:
+    name: Server and VS Code extension
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Web client
+        working-directory: shared
+        run: |
+          npm ci
+          npm run build
+
+      - name: Publish the designer server
+        run: eng/publish-server.sh ${{ runner.temp }}/designer-server
+
+      - name: Upload the published server
+        uses: actions/upload-artifact@v4
+        with:
+          name: designer-server
+          path: ${{ runner.temp }}/designer-server
+          if-no-files-found: error
+
+      - name: VS Code extension
+        working-directory: hosts/vscode
+        env:
+          WPFNT_SERVER_PUBLISH: ${{ runner.temp }}/designer-server
+        run: |
+          npm ci
+          # The template pack the extension installs (templates/, src/templates.ts): the newest on nuget.org.
+          python3 ../visualstudio/fetch-templates.py --out templates
+          npm run package
+
+      - name: Upload the VS Code extension
+        uses: actions/upload-artifact@v4
+        with:
+          name: wpfnt-designer-vscode
+          path: hosts/vscode/wpfnt-designer.vsix
+          if-no-files-found: error
+
+  rider:
+    name: Rider plugin
+    needs: server
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the published server
+        uses: actions/download-artifact@v4
+        with:
+          name: designer-server
+          path: ${{ runner.temp }}/designer-server
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
+          df -h /
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Build the plugin, with the server bundled
+        working-directory: hosts/rider
+        env:
+          WPFNT_SERVER_PUBLISH: ${{ runner.temp }}/designer-server
+        run: |
+          # The template pack the plugin installs (templates/, Templates.kt): the newest on nuget.org.
+          python3 ../visualstudio/fetch-templates.py --out templates
+          ./gradlew buildPlugin --no-daemon --console=plain
+
+      - name: Upload the plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: wpfnt-designer-rider
+          path: hosts/rider/build/distributions/*.zip
+          if-no-files-found: error
+
+  # The VSIX (pkgdef, .vsct) needs Microsoft.VSSDK.BuildTools on Windows.
+  visualstudio:
+    name: Visual Studio extension
+    needs: server
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the published server
+        uses: actions/download-artifact@v4
+        with:
+          name: designer-server
+          path: ${{ runner.temp }}/designer-server
+
+      - uses: microsoft/setup-msbuild@v2
+
+      # The template pack the VSIX bundles (IceTeaGroup.WPF-NT.Templates): the newest on nuget.org, else packed from
+      # WPF-NT's templates folder.
+      - name: Check out WPF-NT's templates
+        uses: actions/checkout@v4
+        with:
+          repository: iceteagroup/WPF-NT
+          path: wpf-nt
+          sparse-checkout: templates
+
+      - name: Get the template pack
+        run: python hosts/visualstudio/fetch-templates.py --pack-from wpf-nt
+
+      - name: Build the VSIX, with the server and the templates bundled
+        env:
+          WPFNT_SERVER_PUBLISH: ${{ runner.temp }}\designer-server
+        run: msbuild hosts/visualstudio/WpfNT.Designer.VisualStudio/WpfNT.Designer.VisualStudio.csproj /restore /p:Configuration=Release /p:DeployExtension=false /p:RequireTemplatePack=true /v:minimal
+
+      - name: Take the VSIX
+        shell: pwsh
+        run: |
+          $vsix = Get-ChildItem hosts/visualstudio/WpfNT.Designer.VisualStudio/bin/Release -Filter *.vsix -Recurse | Select-Object -First 1
+          if (-not $vsix) { throw "No .vsix was built." }
+          Copy-Item $vsix.FullName "$env:RUNNER_TEMP/WpfNT.Designer.VisualStudio.vsix"
+
+      - name: Upload the VSIX
+        uses: actions/upload-artifact@v4
+        with:
+          name: wpfnt-designer-visualstudio
+          path: ${{ runner.temp }}/WpfNT.Designer.VisualStudio.vsix
+          if-no-files-found: error
+
   release:
     name: GitHub Release
-    if: >-
-      ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v')) }}
+    needs: [server, rider, visualstudio]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - name: The CI run
-        id: run
-        env:
-          # On workflow_run: the CI run that triggered this one (its headSha below is the tag's commit).
-          RUN: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.ci-run }}
-        run: |
-          if [ -z "$RUN" ]; then
-            RUN="$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')"
-          fi
-          if [ -z "$RUN" ]; then echo "::error::No successful CI run on main: run CI first."; exit 1; fi
-          echo "id=$RUN" >> "$GITHUB_OUTPUT"
-          echo "sha=$(gh run view "$RUN" -R "$GITHUB_REPOSITORY" --json headSha -q .headSha)" >> "$GITHUB_OUTPUT"
-
       - uses: actions/download-artifact@v4
         with:
-          run-id: ${{ steps.run.outputs.id }}
-          github-token: ${{ github.token }}
           path: artifacts
 
       - name: The release's files
@@ -75,17 +196,14 @@ jobs:
 
       - name: Create the release
         env:
-          # On workflow_run: the tag (a tag push's head_branch), its v stripped below.
-          VERSION: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || inputs.version }}
-          RUN: ${{ steps.run.outputs.id }}
-          SHA: ${{ steps.run.outputs.sha }}
+          # A tag push: the tag, its v stripped below. A manual run: the version given.
+          VERSION: ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
         run: |
           VERSION="${VERSION#v}"
-          notes="Built by CI run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN from $SHA.
+          notes="Built by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID from $GITHUB_SHA.
 
           - \`wpf-nt-designer-visualstudio.vsix\`: Visual Studio (double-click, or VSIXInstaller)
           - \`wpf-nt-designer-vscode.vsix\`: VS Code (Extensions > ... > Install from VSIX)
           - \`wpf-nt-designer-rider.zip\`: Rider (Settings > Plugins > Install Plugin from Disk)"
-          gh release create "v$VERSION" release/* -R "$GITHUB_REPOSITORY" --target "$SHA" --latest \
+          gh release create "v$VERSION" release/* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
             --title "WPF NT Designer $VERSION" --notes "$notes"
-
