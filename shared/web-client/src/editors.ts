@@ -303,9 +303,27 @@ function colorEditor(value: string, id: string, commit: Commit, placeholder: str
       });
     }
     wrap.append(picker);
+    keepInside(picker);
   });
   wrap.append(swatch, text);
   return { element: wrap, focus: text };
+}
+
+/**
+ * Moves a popup opened in a property row to the left as far as it needs to end inside the panel that scrolls it (or
+ * the window), and no wider than that panel, so a popup wider than the value column is not cut off at its right edge.
+ */
+function keepInside(popup: HTMLElement): void {
+  let panel = popup.parentElement;
+  while (panel && getComputedStyle(panel).overflowX === 'visible') panel = panel.parentElement;
+  const bounds = (panel ?? document.documentElement).getBoundingClientRect();
+  const right = Math.min(bounds.right, document.documentElement.clientWidth) - 6;
+  const style = getComputedStyle(popup);
+  const chrome = style.boxSizing === 'border-box' ? 0 : popup.offsetWidth - parseFloat(style.width);
+  popup.style.maxWidth = `${Math.max(160, right - bounds.left - 4 - chrome)}px`;
+  const box = popup.getBoundingClientRect();
+  const shift = Math.min(box.right - right, box.left - (bounds.left + 4));
+  if (shift > 0) popup.style.left = `${popup.offsetLeft - shift}px`;
 }
 
 function colorPicker(value: string, pick: (text: string) => void, close: () => void): HTMLElement {
@@ -557,6 +575,7 @@ export function resourceReference(resource: ResourceInfo): string {
 // shows a preview; No brush writes {x:Null}; Brush Resources lists the brushes in scope and the system brushes.
 function addGradientTabs(picker: HTMLElement, current: GradientSpec | undefined, solid: string, apply: (markup: string) => void, close: () => void, brush: BrushTabs): void {
   const solidPane = [...picker.children] as HTMLElement[];
+  picker.classList.add('brush-picker');
   const tabs = document.createElement('div');
   tabs.className = 'brush-tabs';
   tabs.setAttribute('role', 'tablist');

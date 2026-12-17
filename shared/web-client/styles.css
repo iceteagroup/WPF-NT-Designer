@@ -1194,8 +1194,33 @@ body[data-panel] .toolbox-item[draggable="true"] {
   padding: 6px;
   border: 1px solid var(--chrome-border);
   border-radius: 4px;
+  /* Opaque and a shade off the panel, so the popup reads as lying over the rows instead of showing through to them. */
   background: var(--chrome-background);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  background: color-mix(in srgb, var(--chrome-background) 92%, var(--foreground));
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  isolation: isolate;
+}
+
+:root[data-theme="high-contrast"] .color-picker {
+  background: Canvas;
+}
+
+/* The brush editor: wide enough for its tab labels and the system brush names on one line. */
+.color-picker.brush-picker {
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+}
+
+/* In a panel too narrow for one row, whole labels go on a second row instead of breaking. */
+.brush-picker .brush-tabs {
+  flex-wrap: wrap;
+}
+
+.brush-picker .brush-tab {
+  flex: 1 0 auto;
+  padding: 0 6px;
+  white-space: nowrap;
 }
 
 .color-filter, .color-hex {
@@ -3608,6 +3633,17 @@ a.error-location:hover, a.problems-link:hover, a.frame-link:hover {
   flex-direction: column;
   max-height: 200px;
   overflow-y: auto;
+}
+
+.brush-resources {
+  overflow-x: hidden;
+}
+
+.brush-resource {
+  flex: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .new-type, .brush-resource {
