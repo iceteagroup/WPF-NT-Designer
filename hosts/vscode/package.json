@@ -18,7 +18,10 @@
     "workspace"
   ],
   "activationEvents": [
-    "workspaceContains:**/*.xaml"
+    "workspaceContains:**/*.xaml",
+    "onDebugResolve:wpf-nt",
+    "onDebugDynamicConfigurations:wpf-nt",
+    "onDebugInitialConfigurations"
   ],
   "contributes": {
     "colors": [
@@ -90,6 +93,16 @@
       {
         "command": "wpfnt.designer.templates.install",
         "title": "Install Templates",
+        "category": "WPF NT"
+      },
+      {
+        "command": "wpfnt.designer.debug.start",
+        "title": "Start Debugging the Application",
+        "category": "WPF NT"
+      },
+      {
+        "command": "wpfnt.designer.debug.run",
+        "title": "Run the Application Without Debugging",
         "category": "WPF NT"
       }
     ],
@@ -259,7 +272,141 @@
       "explorer.fileNesting.patterns": {
         "*.xaml": "${capture}.xaml.cs"
       }
-    }
+    },
+    "debuggers": [
+      {
+        "type": "wpf-nt",
+        "label": "WPF NT",
+        "languages": [
+          "csharp",
+          "vb",
+          "xaml"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "properties": {
+              "target": {
+                "type": "string",
+                "enum": [
+                  "windows",
+                  "linux",
+                  "wsl",
+                  "browser",
+                  "headless",
+                  "macos"
+                ],
+                "enumDescriptions": [
+                  "The Windows desktop.",
+                  "The Linux desktop (X11 or Wayland).",
+                  "The Linux desktop through WSL 2 and WSLg, from Windows.",
+                  "The remote backend: the application in a browser page.",
+                  "No display: automated tests and AI agents (MCP on).",
+                  "The macOS desktop."
+                ],
+                "description": "Where the application runs.",
+                "default": "windows"
+              },
+              "project": {
+                "type": "string",
+                "description": "The .csproj or .vbproj to run. None: the active designer's or editor's project, else the workspace's application."
+              },
+              "mcp": {
+                "type": "boolean",
+                "description": "Whether the application's MCP server is on (on by default for headless)."
+              },
+              "env": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "More environment variables for the application."
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The application's arguments."
+              }
+            }
+          }
+        },
+        "configurationSnippets": [
+          {
+            "label": "WPF NT: Windows",
+            "description": "Run the WPF NT application: Windows.",
+            "body": {
+              "type": "wpf-nt",
+              "request": "launch",
+              "name": "WPF NT: Windows",
+              "target": "windows"
+            }
+          },
+          {
+            "label": "WPF NT: Linux",
+            "description": "Run the WPF NT application: Linux.",
+            "body": {
+              "type": "wpf-nt",
+              "request": "launch",
+              "name": "WPF NT: Linux",
+              "target": "linux"
+            }
+          },
+          {
+            "label": "WPF NT: Linux (WSL)",
+            "description": "Run the WPF NT application: Linux (WSL).",
+            "body": {
+              "type": "wpf-nt",
+              "request": "launch",
+              "name": "WPF NT: Linux (WSL)",
+              "target": "wsl"
+            }
+          },
+          {
+            "label": "WPF NT: Browser",
+            "description": "Run the WPF NT application: Browser.",
+            "body": {
+              "type": "wpf-nt",
+              "request": "launch",
+              "name": "WPF NT: Browser",
+              "target": "browser"
+            }
+          },
+          {
+            "label": "WPF NT: Headless",
+            "description": "Run the WPF NT application: Headless.",
+            "body": {
+              "type": "wpf-nt",
+              "request": "launch",
+              "name": "WPF NT: Headless",
+              "target": "headless"
+            }
+          },
+          {
+            "label": "WPF NT: macOS",
+            "description": "Run the WPF NT application: macOS.",
+            "body": {
+              "type": "wpf-nt",
+              "request": "launch",
+              "name": "WPF NT: macOS",
+              "target": "macos"
+            }
+          }
+        ]
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "wpfnt.designer.debug.start",
+        "key": "f5",
+        "when": "activeCustomEditorId == 'wpfnt.designer' && !inDebugMode"
+      },
+      {
+        "command": "wpfnt.designer.debug.run",
+        "key": "ctrl+f5",
+        "when": "activeCustomEditorId == 'wpfnt.designer' && !inDebugMode"
+      }
+    ]
   },
   "scripts": {
     "build": "node build.mjs",
