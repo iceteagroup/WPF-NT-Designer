@@ -20,28 +20,34 @@ export interface TestApi {
   /** Keeps the snapping settings and the servers' options in step (Phase 16b). */
   readonly snapping: SnapMirror;
   /** The MCP server definitions Copilot gets now. */
-  mcpDefinitions(): vscode.McpStdioServerDefinition[];
+  mcpDefinitions(): vscode.McpServerDefinition[];
   /** The lines written to the "WPF NT Designer" output channel (Phase 16r: the server's log arrives there). */
   readonly logLines: readonly string[];
   /** What the designer page's problem links do (a `reveal` message). */
   revealSource(path: string, line?: number, column?: number): Promise<vscode.TextEditor | undefined>;
 }
 
+/** The WPF NT documentation's MCP server (search and read the docs), which Copilot gets with the designer's tools. */
+export const DOCS_MCP_URL = 'https://wpf-nt.org/mcp';
+
 /**
- * The MCP server definition Copilot gets (wpfNT.designer.mcp, on by default): the designer's MCP launcher
- * (wpf-nt-designer-mcp, next to the server) as a stdio server. The launcher finds the running designer servers through
- * their discovery files and forwards each request to the one the user works in, so the definition never changes and
- * holds no port or token (VS Code does not pass an extension's secrets to Copilot's native harness). With no server
- * running it still answers.
+ * The MCP server definitions Copilot gets (wpfNT.designer.mcp, on by default): the designer's MCP launcher
+ * (wpf-nt-designer-mcp, next to the server) as a stdio server, and the WPF NT docs' MCP server over HTTP. The launcher
+ * finds the running designer servers through their discovery files and forwards each request to the one the user works
+ * in, so the definition never changes and holds no port or token (VS Code does not pass an extension's secrets to
+ * Copilot's native harness). With no server running it still answers.
  */
-export function mcpDefinitions(enabled: boolean, dotnet: string, serverPath: string): vscode.McpStdioServerDefinition[] {
+export function mcpDefinitions(enabled: boolean, dotnet: string, serverPath: string): vscode.McpServerDefinition[] {
   if (!enabled) return [];
   const launcher = join(dirname(serverPath), 'wpf-nt-designer-mcp.dll');
-  return [new vscode.McpStdioServerDefinition('WPF NT Designer', dotnet, [launcher], {})];
+  return [
+    new vscode.McpStdioServerDefinition('WPF NT Designer', dotnet, [launcher], {}),
+    new vscode.McpHttpServerDefinition('WPF NT Docs', vscode.Uri.parse(DOCS_MCP_URL)),
+  ];
 }
 
 /** The definitions for the current settings (none when the server is not found). */
-function currentMcpDefinitions(extensionPath: string): vscode.McpStdioServerDefinition[] {
+function currentMcpDefinitions(extensionPath: string): vscode.McpServerDefinition[] {
   try {
     return mcpDefinitions(
       vscode.workspace.getConfiguration('wpfNT.designer').get<boolean>('mcp', true),

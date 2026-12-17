@@ -709,12 +709,15 @@ describe('WPF NT Designer for VS Code', () => {
     }
   });
 
-  it('offers the designer\'s MCP launcher to Copilot when wpfNT.designer.mcp is on', async () => {
-    // One stdio definition: the launcher next to the server, with no port or token.
+  it('offers the designer\'s MCP launcher and the WPF NT docs\' MCP server to Copilot when wpfNT.designer.mcp is on', async () => {
+    // A stdio definition, the launcher next to the server with no port or token, and the docs' server over HTTP.
     const definitions = api.mcpDefinitions();
-    assert.equal(definitions.length, 1);
-    const definition = definitions[0]!;
+    assert.equal(definitions.length, 2);
+    const definition = definitions[0] as vscode.McpStdioServerDefinition;
     assert.match(definition.args[0]!, /wpf-nt-designer-mcp\.dll$/);
+    const docs = definitions[1] as vscode.McpHttpServerDefinition;
+    assert.equal(docs.label, 'WPF NT Docs');
+    assert.equal(docs.uri.toString(), 'https://wpf-nt.org/mcp');
     assert.equal(JSON.stringify(definition).includes(designer.server.token), false);
 
     // The server's endpoint the launcher forwards to answers with the token, and only with it.
