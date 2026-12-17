@@ -1,6 +1,6 @@
 ---
 name: wpf-nt
-description: Build, change, run and fix WPF NT apps (WPF on Windows, macOS, Linux, Android, iOS and the browser). Use for projects that reference IceTeaGroup.WPF-NT, the wpf-nt dotnet new templates, XAML windows open in the WPF NT designer, themes, modern controls, fluent markup and the wpf_ designer tools.
+description: Build, change, run and fix WPF NT apps (WPF on Windows, macOS, Linux, Android, iOS and the browser). Use for projects that reference IceTeaGroup.WPF-NT, the wpf-nt dotnet new templates, XAML windows open in the WPF NT designer, themes, modern controls, fluent markup and the wpf_ designer tools. Rule: do not edit the project's .xaml files with your file editing tools; change them with the wpf_ designer MCP tools (wpf_apply, or wpf_write_source for markup, then wpf_save).
 ---
 
 <!-- Installed by the WPF NT designer, which replaces this file when it changes. To keep your own edits, copy the folder under another name. -->
@@ -62,9 +62,13 @@ Sdk line to `IceTeaGroup.WPF-NT/<version>`. A class library with XAML that uses 
 
 ## The designer's files
 
-- The designer owns the XAML of the documents open in it. While a document is open, change it with the `wpf_*`
-  tools, not by editing the .xaml file: the designer checks each edit against the live element tree and writes
-  minimal text edits; an edit to the file races the designer's.
+- The designer owns the XAML of the project's windows, pages, user controls and resource dictionaries. Change a
+  .xaml file with the `wpf_*` tools, not with your file editing tools, not even a one-line change: the designer checks
+  each edit against the live element tree and writes the XAML itself; an edit to the file races the designer's and is
+  overwritten on its next save.
+- A .xaml file that is not open: open it with `wpf_open_document`, then change it. When the tools say no designer is
+  running, ask the user to open the file in the WPF NT designer; do not fall back to editing the file. A new XAML file
+  comes from the item templates (`dotnet new`), then opens in the designer.
 - Call `wpf_get_context` first when the user says "this", "here" or "the selected element". Elements are named by
   `x:Name` or outline id (`e3`); values are XAML attribute text.
 - Build a layout with `wpf_apply` (many operations, one undo step, `$refs` to added elements), or `wpf_write_source`

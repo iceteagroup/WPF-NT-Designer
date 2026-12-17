@@ -135,6 +135,12 @@ await using (server)
                 {
                     logger.LogInformation("MCP: {Line}", line);
                 }
+
+                // The rule that the XAML files change through the tools, for the agents with path-scoped user rules.
+                foreach (string line in WpfNT.Designer.McpLauncher.AgentRules.Apply(WpfNT.Designer.McpLauncher.AgentRules.Known(home, localAppData), remove: false))
+                {
+                    logger.LogInformation("MCP: {Line}", line);
+                }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {

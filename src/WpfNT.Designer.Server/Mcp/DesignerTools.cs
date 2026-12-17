@@ -23,11 +23,11 @@ internal sealed class DesignerTools(DesignerBridge bridge)
     /// <summary>What the server tells the model about its tools (the MCP initialize result's instructions).</summary>
     public const string Instructions =
         "These tools are the WPF NT designer: they see and change the XAML documents the user has open in it. "
-        + "Change a document (add, remove, move controls, set properties, wire events) with these tools, not by editing the .xaml file: "
-        + "the designer checks every edit against the live element tree, writes the XAML itself and shows it at once; an edit to the file by hand races the designer's. "
+        + "Rule: change a document (add, remove, move controls, set properties, wire events, styles and resources) with these tools, never with your file editing tools on its .xaml file, not even for a one-line change: "
+        + "the designer checks every edit against the live element tree, writes the XAML itself and shows it at once; an edit to the file by hand races the designer's and is overwritten on its next save. "
         + "Leave out document to act on the document the user is working in now: it follows the user when they switch to another document mid-conversation, and every result names the document it acted on. "
         + "When the user says this, these, here or the selected element, call wpf_get_context first: it gives the active document and the selection. "
-        + "To work on a XAML file that is not open, open it with wpf_open_document. "
+        + "To work on a XAML file that is not open, open it with wpf_open_document (not a file edit). "
         + "If other NT designers (winforms_, wpf_, maui_) are connected too, the user is in the one whose get_context reports the latest activeAt. "
         + "Elements are named by x:Name or outline id (e3); values are XAML attribute text. Every write is one undo step and is applied whole or not at all; wpf_invoke_command undo takes it back. "
         + "Build or change a layout with wpf_apply (a list of operations in one call and one undo step, with $refs to the elements it adds), "
@@ -44,7 +44,7 @@ internal sealed class DesignerTools(DesignerBridge bridge)
     public Task<string> GetContext(CancellationToken cancellationToken) => bridge.GetContextAsync(cancellationToken);
 
     [McpServerTool(Name = "wpf_open_document", Title = "Open a XAML file in the designer", Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Opens a .xaml file in the designer and makes it the active document, so the other tools act on it. With an IDE designer open it opens in the IDE (the user sees it); otherwise the designer server opens it on its own (headless: the tools see and change it, render shows it, save writes it). An open document is just made active. Returns its document id.")]
+    [Description("Opens a .xaml file in the designer and makes it the active document, so the other tools act on it (use it instead of editing the .xaml file). With an IDE designer open it opens in the IDE (the user sees it); otherwise the designer server opens it on its own (headless: the tools see and change it, render shows it, save writes it). An open document is just made active. Returns its document id.")]
     public Task<string> OpenDocument(
         [Description("The full path of the .xaml file.")] string path,
         CancellationToken cancellationToken = default) =>
@@ -185,7 +185,7 @@ internal sealed class DesignerTools(DesignerBridge bridge)
         bridge.InvokeCommandAsync(bridge.Resolve(document), command, elements, cancellationToken);
 
     [McpServerTool(Name = "wpf_apply", Title = "Apply edits in one step", Destructive = true, OpenWorld = false)]
-    [Description("Applies a list of operations to a document as ONE undo step, in order, all or nothing: the main way to build or change a layout. "
+    [Description("Applies a list of operations to a document as ONE undo step, in order, all or nothing: the main way to build or change a layout, instead of editing the .xaml file. "
         + "Each operation is an object with \"op\": "
         + "add {type, parent?, placement?, ref?, values?} (placement as in wpf_add_component; values are set on the new element), "
         + "set {element, values} (null resets a property), move {element, to} (as wpf_move), resize {element, size}, delete {elements}, "

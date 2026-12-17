@@ -21,7 +21,21 @@ internal sealed class StdioProxy(TextReader input, TextWriter output, string roo
     public const string FallbackProtocolVersion = "2025-06-18";
 
     public const string NotRunning =
-        "No WPF NT designer is running. Ask the user to open a XAML file in the WPF NT designer (Visual Studio, VS Code or Rider), then call the tool again.";
+        "No WPF NT designer is running. Ask the user to open a XAML file in the WPF NT designer (Visual Studio, VS Code or Rider), then call the tool again. "
+        + "Do not change the XAML by editing the .xaml file instead: the designer writes that file.";
+
+    /// <summary>
+    ///  The instructions the launcher gives when it answers the initialize request itself (no designer running then).
+    ///  Agents keep the instructions of the initialize result for the whole session, so they hold the same rule as the
+    ///  designer's own (DesignerTools.Instructions): XAML changes through the tools, never by editing the files.
+    /// </summary>
+    public const string Instructions =
+        "These tools are the WPF NT designer: they see and change the XAML documents the user has open in it. "
+        + "Rule: change a document (add, remove, move controls, set properties, wire events, styles and resources) with these wpf_ tools, never with your file editing tools on its .xaml file, not even for a one-line change: "
+        + "the designer checks every edit against the live element tree, writes the XAML itself and overwrites a hand edit on its next save. "
+        + "Build or change a layout with wpf_apply (many operations, one undo step), or wpf_write_source when markup is simpler; fix what wpf_check reports, look with wpf_render, then wpf_save; event handler bodies go in the code-behind. "
+        + "When the user says this, here or the selected element, call wpf_get_context first; open a XAML file that is not open with wpf_open_document. "
+        + "When a tool answers that no designer is running, ask the user to open the XAML file in the WPF NT designer (Visual Studio, VS Code or Rider), then call it again; do not edit the .xaml file instead.";
 
     private readonly HttpClient http = new(handler ?? new SocketsHttpHandler { UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
     private readonly SemaphoreSlim writeGate = new(1, 1);
@@ -273,7 +287,7 @@ internal sealed class StdioProxy(TextReader input, TextWriter output, string roo
             ["protocolVersion"] = protocolVersion,
             ["capabilities"] = new JsonObject { ["tools"] = new JsonObject { ["listChanged"] = true } },
             ["serverInfo"] = new JsonObject { ["name"] = Discovery.ServerName, ["version"] = typeof(StdioProxy).Assembly.GetName().Version?.ToString(3) },
-            ["instructions"] = "These tools are the WPF NT designer. No designer is running yet: when the user opens a XAML file in it, the tools work on that XAML document.",
+            ["instructions"] = Instructions,
         };
     }
 
