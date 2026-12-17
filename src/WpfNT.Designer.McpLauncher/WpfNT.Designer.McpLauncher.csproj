@@ -11,6 +11,10 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The agent skill the install writes beside the MCP entries (AgentSkills.cs). -->
+    <EmbeddedResource Include="../../skills/wpf-nt/SKILL.md" LogicalName="SKILL.md" Link="skills/SKILL.md" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="WpfNT.Designer.Server" />
     <InternalsVisibleTo Include="WpfNT.Designer.Server.Tests" />
   </ItemGroup>

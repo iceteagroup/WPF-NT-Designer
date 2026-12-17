@@ -17,7 +17,7 @@ internal sealed class DesignerOptions : DialogPage
     /// </summary>
     [Category("MCP")]
     [DisplayName("Enable MCP endpoint")]
-    [Description("Lets Copilot and other agents read and edit the open designers through the designer's own edit operations. The designer server adds its MCP launcher (wpf-nt-designer-mcp) to %USERPROFILE%\\.mcp.json, which Copilot in Visual Studio reads for every solution, and to the user config of the other agents found (Claude Code, Copilot CLI, Cursor, Gemini CLI, Codex). Applies to designer servers started after the change.")]
+    [Description("Lets Copilot and other agents read and edit the open designers through the designer's own edit operations. The designer server adds its MCP launcher (wpf-nt-designer-mcp) to %USERPROFILE%\\.mcp.json, which Copilot in Visual Studio reads for every solution, and to the user config of the other agents found (Claude Code, Copilot CLI, Cursor, Gemini CLI, Codex). It also installs the wpf-nt agent skill (how to build WPF NT apps) in the user skills folders of Claude Code, Copilot and the other agents found. Applies to designer servers started after the change.")]
     [DefaultValue(true)]
     public bool Mcp { get; set; } = true;
 

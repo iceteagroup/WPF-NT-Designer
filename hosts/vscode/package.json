@@ -202,7 +202,7 @@
         "wpfNT.designer.mcp": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Serve the designer's MCP tools, so Copilot and other agents can read and edit the XAML documents open in the designer (through the designer's own edit operations; nothing is saved without `wpf_save`). VS Code gets the designer's MCP launcher and the WPF NT docs' MCP server (`https://wpf-nt.org/mcp`), and the designer server adds it to the user config of the other agents it finds (Claude Code, Copilot CLI, Cursor, Gemini CLI, Codex). On by default. Applies to designers opened after the change.",
+          "markdownDescription": "Serve the designer's MCP tools, so Copilot and other agents can read and edit the XAML documents open in the designer (through the designer's own edit operations; nothing is saved without `wpf_save`). VS Code gets the designer's MCP launcher and the WPF NT docs' MCP server (`https://wpf-nt.org/mcp`), and the designer server adds it to the user config of the other agents it finds (Claude Code, Copilot CLI, Cursor, Gemini CLI, Codex). It also installs the wpf-nt agent skill (how to build WPF NT apps) in the user skills folders of Claude Code, Copilot and the other agents found. On by default. Applies to designers opened after the change.",
           "scope": "window"
         },
         "wpfNT.designer.snapToGrid": {

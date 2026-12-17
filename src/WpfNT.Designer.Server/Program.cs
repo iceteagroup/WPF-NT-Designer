@@ -129,6 +129,12 @@ await using (server)
                 {
                     logger.LogInformation("MCP: {Line}", line);
                 }
+
+                // The WPF NT agent skill in the agents' user skills folders, beside the MCP entries.
+                foreach (string line in WpfNT.Designer.McpLauncher.AgentSkills.Apply(WpfNT.Designer.McpLauncher.AgentSkills.Known(home, localAppData), WpfNT.Designer.McpLauncher.AgentSkills.Content(), remove: false))
+                {
+                    logger.LogInformation("MCP: {Line}", line);
+                }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
