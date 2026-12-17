@@ -70,6 +70,20 @@ test('selection made in the designer, the outline page or the property page reac
   await expect(properties.locator('#prop-target')).toHaveText('grid (Grid)');
 });
 
+test('a brush picker left open in the property page does not keep it on the element shown before', async ({ page }) => {
+  const outline = await openPanel(page, 'outline');
+  const properties = await openPanel(page, 'properties');
+  await outline.locator('.outline-row[data-id="e2"]').click();
+  await expect(properties.locator('#prop-target')).toHaveText('ok (Button)');
+  await properties.locator('.prop-swatch').first().click();
+  await expect(properties.locator('.color-picker')).toHaveCount(1);
+
+  // Another element selected (here in the outline page, in the IDE on the surface): the picker closes, the grid follows.
+  await outline.locator('.outline-row[data-id="e1"]').click();
+  await expect(properties.locator('#prop-target')).toHaveText('grid (Grid)');
+  await expect(properties.locator('.color-picker')).toHaveCount(0);
+});
+
 test('a property set in the separate grid changes the source and the designer', async ({ page }) => {
   const properties = await openPanel(page, 'properties');
   const outline = await openPanel(page, 'outline');

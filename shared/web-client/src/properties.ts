@@ -262,6 +262,9 @@ export class PropertiesPanel {
       this.subRows = new Map();
       // An extended editor's drop-down stays open for the next element only when pinned (Phase 16d).
       for (const name of [...this.extendedOpen]) if (!this.extendedPinned.has(name)) this.extendedOpen.delete(name);
+      // A colour, brush or other picker still open belongs to the element shown before: it closes, since an open one
+      // holds the redraw back and the grid would keep showing that element whatever is selected.
+      for (const picker of this.panel.querySelectorAll('.color-picker')) picker.remove();
     }
 
     this.selection = ids;
