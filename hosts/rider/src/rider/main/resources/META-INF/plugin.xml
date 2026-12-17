@@ -35,6 +35,8 @@ Outline and Toolbox tool windows.</p>
     <notificationGroup id="WPF NT Designer" displayType="BALLOON"/>
     <applicationConfigurable parentId="tools" instance="com.icetea.wpfnt.designer.DesignerConfigurable"
                              id="com.icetea.wpfnt.designer.settings" displayName="WPF NT Designer"/>
+    <!-- The WPF NT templates (dotnet new): the bundled pack, installed when missing or older (Templates.kt). -->
+    <postStartupActivity implementation="com.icetea.wpfnt.designer.TemplateInstallActivity"/>
   </extensions>
 
   <actions>
@@ -44,6 +46,8 @@ Outline and Toolbox tool windows.</p>
               text="Enable MCP Endpoint" description="Lets MCP clients (Copilot, AI Assistant) read and edit open designers"/>
       <action id="WpfNT.Designer.CopyMcpConfiguration" class="com.icetea.wpfnt.designer.CopyMcpConfigurationAction"
               text="Copy WPF NT Designer MCP Configuration" description="Copies the MCP client configuration of the running designer server"/>
+      <action id="WpfNT.Designer.InstallTemplates" class="com.icetea.wpfnt.designer.InstallTemplatesAction" text="Install WPF NT Templates"
+              description="Installs the WPF NT project and item templates (dotnet new) the plugin bundles"/>
     </group>
   </actions>
 </idea-plugin>

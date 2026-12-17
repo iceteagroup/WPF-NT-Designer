@@ -24,6 +24,17 @@ The Rider host of the designer: a **Designer** tab beside the text editor of
   hosts/common. Not tried in Rider.
 - **Tool windows** (`DesignerToolWindows.kt`): panel pages of the client (Phase 9a) attached to the active designer.
 
+## Templates
+
+The plugin bundles the WPF NT project and item templates (IceTeaGroup.WPF-NT.Templates, the `dotnet new` templates) and installs them when
+a project opens, once per IDE session, if no IceTeaGroup.WPF-NT.Templates or an older one is installed (a notification says so). File > New
+Solution then lists the WPF NT project templates, and the terminal has them all (`dotnet new wpf-nt -n MyApp`). Tools >
+WPF NT Designer > Install WPF NT Templates installs the bundled pack again. Rider's Add > New File uses its own file templates,
+so the item templates (`dotnet new wpf-nt-...`) are used from the terminal there.
+
+The pack is not in the repository: `python3 hosts/visualstudio/fetch-templates.py --out hosts/rider/templates` gets it
+(the newest on nuget.org) before `./gradlew buildPlugin`; CI does that.
+
 ## Build and test
 
 Needs the .NET SDK (backend), a Java 25 JDK for the Gradle toolchain (Rider 2026.3's classes are Java 25) and about

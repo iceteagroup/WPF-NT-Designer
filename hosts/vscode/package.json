@@ -76,6 +76,21 @@
         "title": "Reload Designer",
         "category": "WPF NT",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "wpfnt.designer.templates.newProject",
+        "title": "New Project...",
+        "category": "WPF NT"
+      },
+      {
+        "command": "wpfnt.designer.templates.newItem",
+        "title": "New Item...",
+        "category": "WPF NT"
+      },
+      {
+        "command": "wpfnt.designer.templates.install",
+        "title": "Install Templates",
+        "category": "WPF NT"
       }
     ],
     "menus": {
@@ -84,6 +99,11 @@
           "command": "wpfnt.designer.open",
           "when": "resourceExtname == .xaml",
           "group": "navigation"
+        },
+        {
+          "command": "wpfnt.designer.templates.newItem",
+          "when": "explorerResourceIsFolder",
+          "group": "navigation@9"
         }
       ],
       "editor/title": [
@@ -225,6 +245,12 @@
           "type": "boolean",
           "default": true,
           "description": "Mark the XAML views the designer opens (a Window, Page or UserControl root) with a badge in the Explorer and on their tabs."
+        },
+        "wpfNT.designer.installTemplates": {
+          "type": "boolean",
+          "default": true,
+          "scope": "machine",
+          "description": "Install the WPF NT project and item templates the extension bundles (dotnet new) when no templates or older ones are installed."
         }
       }
     },

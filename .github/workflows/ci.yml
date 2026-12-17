@@ -124,7 +124,10 @@ jobs:
           npm run typecheck
           npm run pretest
           WPFNT_DESIGNER_SERVER=${{ github.workspace }}/src/WpfNT.Designer.Server/bin/Release/net10.0/WpfNT.Designer.Server.dll xvfb-run -a npm test
+          # The template pack the extension installs (templates/, src/templates.ts): the newest on nuget.org.
+          python3 ../visualstudio/fetch-templates.py --out templates
           npm run package
+          unzip -l wpfnt-designer.vsix | grep -q 'extension/templates/IceTeaGroup.WPF-NT.Templates\.' || { echo "::error::The VSIX has no template pack."; exit 1; }
           xvfb-run -a node out/test/runTest.js
 
       # The extension's own tests on Windows and macOS too: @vscode/test-electron needs no xvfb there.
@@ -191,8 +194,11 @@ jobs:
         env:
           WPFNT_SERVER_PUBLISH: ${{ runner.temp }}/designer-server
         run: |
+          # The template pack the plugin installs (templates/, Templates.kt): the newest on nuget.org.
+          python3 ../visualstudio/fetch-templates.py --out templates
           ./gradlew test buildPlugin --no-daemon --console=plain
           unzip -l build/distributions/*.zip | grep -q 'server/WpfNT.Designer.Server.dll'
+          unzip -l build/distributions/*.zip | grep -q 'templates/IceTeaGroup.WPF-NT.Templates\.' || { echo "::error::The plugin has no template pack."; exit 1; }
 
       - name: Upload the plugin
         uses: actions/upload-artifact@v4

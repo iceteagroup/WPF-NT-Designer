@@ -28,6 +28,24 @@ grid, document outline and toolbox as views in the "WPF NT Designer" panel.
 - Ctrl+Z, Ctrl+Y and Ctrl+S pressed on the design surface are left to VS Code's keybindings (the webview passes them
   on), so they run VS Code's undo, redo and save on the buffer (tested with the key pressed in the webview, Phase 16j).
 
+## Templates
+
+The extension bundles the WPF NT project and item templates (IceTeaGroup.WPF-NT.Templates, the `dotnet new` templates) and installs them
+when it starts, if no IceTeaGroup.WPF-NT.Templates or an older one is installed (`wpfNT.designer.installTemplates`, on by default; the
+output channel says what was installed). Then:
+
+- **WPF NT: New Project...** (Command Palette): pick the template (app, libraries, UI tests), for the app the UI and
+  the platforms (Android, iOS, browser), a folder and a name; the project is created with `dotnet new` and can be opened
+  or added to the workspace.
+- **WPF NT: New Item...** (Command Palette, or a folder's context menu in the Explorer): pick the item, name it; it
+  takes the project's namespace and opens.
+- **WPF NT: Install Templates** installs the bundled pack again.
+- C# Dev Kit's **.NET: New Project...** and the terminal (`dotnet new wpf-nt -n MyApp`, `dotnet new wpf-nt-window -n Window2`) list the
+  same templates once they are installed.
+
+The pack is not in the repository: `python3 hosts/visualstudio/fetch-templates.py --out hosts/vscode/templates` gets it
+(the newest on nuget.org) before `npm run package`; CI does that.
+
 ## Settings
 
 | Setting | Default | |

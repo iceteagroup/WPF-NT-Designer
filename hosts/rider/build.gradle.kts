@@ -88,6 +88,12 @@ val compileDotNet = tasks.register<Exec>("compileDotNet") {
 val serverPublish: String? = providers.environmentVariable("WPFNT_SERVER_PUBLISH").orNull
 
 tasks.prepareSandbox {
+    // The template pack the plugin installs (Templates.kt): put in hosts/rider/templates by
+    // `python3 hosts/visualstudio/fetch-templates.py --out hosts/rider/templates` (CI does); without it, none is bundled.
+    from(layout.projectDirectory.dir("templates")) {
+        include("*.nupkg")
+        into("${rootProject.name}/templates")
+    }
     dependsOn(compileDotNet)
     if (serverPublish != null) {
         from(serverPublish) { into("${rootProject.name}/server") }
