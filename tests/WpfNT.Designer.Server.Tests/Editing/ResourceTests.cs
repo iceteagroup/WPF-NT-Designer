@@ -127,11 +127,11 @@ public sealed class ResourceTests : IAsyncLifetime
         Assert.Contains("<SolidColorBrush x:Key=\"Button.MouseOver.Border\" Color=\"#FF3C7FB1\"/>", text, StringComparison.Ordinal);
         Assert.Contains("<SolidColorBrush x:Key=\"Button.Disabled.Foreground\" Color=\"#FF838383\"/>", text, StringComparison.Ordinal);
         Assert.Contains("<Style x:Key=\"FocusVisual\">", text, StringComparison.Ordinal);
-        Assert.Contains("<Setter Property=\"FrameworkElement.FocusVisualStyle\" Value=\"{StaticResource FocusVisual}\" />", text, StringComparison.Ordinal);
-        Assert.Contains("<Setter Property=\"Panel.Background\" Value=\"{StaticResource Button.Static.Background}\" />", text, StringComparison.Ordinal);
-        Assert.Contains("<Setter Property=\"Panel.Background\" TargetName=\"border\" Value=\"{StaticResource Button.MouseOver.Background}\" />", text, StringComparison.Ordinal);
+        Assert.Contains("<Setter Property=\"FrameworkElement.FocusVisualStyle\" Value=\"{StaticResource FocusVisual}\"/>", text, StringComparison.Ordinal);
+        Assert.Contains("<Setter Property=\"Panel.Background\" Value=\"{StaticResource Button.Static.Background}\"/>", text, StringComparison.Ordinal);
+        Assert.Contains("<Setter Property=\"Panel.Background\" TargetName=\"border\" Value=\"{StaticResource Button.MouseOver.Background}\"/>", text, StringComparison.Ordinal);
         Assert.True(text.IndexOf("x:Key=\"Button.Static.Background\"", StringComparison.Ordinal) < text.IndexOf("<Style x:Key=\"Primary\"", StringComparison.Ordinal));
-        Assert.Contains("<Setter Property=\"Control.HorizontalContentAlignment\" Value=\"Center\" />", text, StringComparison.Ordinal);
+        Assert.Contains("<Setter Property=\"Control.HorizontalContentAlignment\" Value=\"Center\"/>", text, StringComparison.Ordinal);
         Assert.Contains("<Setter Property=\"Control.Template\">", text, StringComparison.Ordinal);
         Assert.Contains("<ControlTemplate TargetType=\"ButtonBase\">", text, StringComparison.Ordinal);
         Assert.Matches("<Trigger Property=\"UIElement.IsMouseOver\" Value=\"True\">", text);
@@ -141,16 +141,28 @@ public sealed class ResourceTests : IAsyncLifetime
     [Fact]
     public async Task EditACopyOfTheTemplate()
     {
-        Assert.Equal("ButtonTemplate1", await Create("ok", "templateCopy"));
+        // NT-4: as in Visual Studio, Edit Template > Edit a Copy copies the whole style, its template included, and the
+        // element uses the style; the template is written as Visual Studio writes it (x:Name, TemplateBinding without
+        // the owner, a uniform thickness once, "/>").
+        Assert.Equal("ButtonStyle1", await Create("ok", "templateCopy"));
         string text = await Text();
-        Assert.True(text.Contains("<ControlTemplate x:Key=\"ButtonTemplate1\" TargetType=\"{x:Type Button}\">", StringComparison.Ordinal), text);
-        Assert.Contains("Template=\"{DynamicResource ButtonTemplate1}\"", text, StringComparison.Ordinal);
+        Assert.True(text.Contains("<Style x:Key=\"ButtonStyle1\" TargetType=\"{x:Type Button}\">", StringComparison.Ordinal), text);
+        Assert.Contains("Style=\"{DynamicResource ButtonStyle1}\"", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Template=\"{DynamicResource", text, StringComparison.Ordinal);
+        Assert.Contains("<Setter Property=\"FrameworkElement.FocusVisualStyle\" Value=\"{StaticResource FocusVisual}\"/>", text, StringComparison.Ordinal);
+        Assert.Contains("<Setter Property=\"Control.Template\">", text, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"border\"", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(" Name=\"border\"", text, StringComparison.Ordinal);
+        Assert.Contains("{TemplateBinding BorderThickness}", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("{TemplateBinding Border.", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(" />", text, StringComparison.Ordinal);
         Assert.Contains("<ContentPresenter ", text, StringComparison.Ordinal);
         Assert.Empty(await Reopened());
 
         // Create Empty: a Grid to start from.
-        Assert.Equal("ButtonTemplate2", await Create("ok", "templateEmpty"));
-        Assert.Contains("<ControlTemplate x:Key=\"ButtonTemplate2\" TargetType=\"{x:Type Button}\">\n            <Grid/>\n        </ControlTemplate>", await Text(), StringComparison.Ordinal);
+        Assert.Equal("ButtonTemplate1", await Create("ok", "templateEmpty"));
+        Assert.Contains("<ControlTemplate x:Key=\"ButtonTemplate1\" TargetType=\"{x:Type Button}\">\n            <Grid/>\n        </ControlTemplate>", await Text(), StringComparison.Ordinal);
+        Assert.Contains("Template=\"{DynamicResource ButtonTemplate1}\"", await Text(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -309,7 +321,7 @@ public sealed class ResourceTests : IAsyncLifetime
         Assert.Equal("ItemsPanelTemplate1", await Additional("list", "templateCopy", "ItemsPanel"));
         Assert.Contains("""
                     <ItemsPanelTemplate x:Key="ItemsPanelTemplate1">
-                        <VirtualizingStackPanel IsItemsHost="True" />
+                        <VirtualizingStackPanel IsItemsHost="True"/>
                     </ItemsPanelTemplate>
             """.ReplaceLineEndings("\n"), await Text(), StringComparison.Ordinal);
         Assert.Equal("ListBoxItemStyle1", await Additional("list", "templateCopy", "ItemContainerStyle"));

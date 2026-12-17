@@ -24,8 +24,11 @@ public sealed partial class DesignCommands
 
     /// <summary>
     /// Creates a style or template resource for an element and makes it use it: <c>styleCopy</c> (its current style,
-    /// the theme's when it has none, flattened), <c>styleEmpty</c>, <c>templateCopy</c> (a Control's current template) or
-    /// <c>templateEmpty</c>. A style with a null key applies to every element of the type and is not set on the element.
+    /// the theme's when it has none, flattened), <c>styleEmpty</c>, <c>templateCopy</c> or <c>templateEmpty</c> (an empty
+    /// ControlTemplate). As in Visual Studio, Edit Template &gt; Edit a Copy (<c>templateCopy</c>) copies the Control's whole
+    /// current style, its Template setter included, as a Style resource (<c>ButtonStyle1</c>) set with Style, so the
+    /// template keeps its setters (FocusVisualStyle, brushes, padding). A style with a null key applies to every element
+    /// of the type and is not set on the element.
     /// </summary>
     /// <param name="index">The element.</param>
     /// <param name="kind">styleCopy, styleEmpty, templateCopy or templateEmpty.</param>
@@ -67,6 +70,13 @@ public sealed partial class DesignCommands
         if (template && !typeof(Control).IsAssignableFrom(item.ItemType))
         {
             throw new InvalidOperationException($"{item.ItemType.Name} is not a Control, so it has no template.");
+        }
+
+        string description = (template ? "Edit template of " : "Edit style of ") + item.ItemType.Name;
+        if (kind == "templateCopy")
+        {
+            // Visual Studio's Edit Template > Edit a Copy: the style copy, which holds the template.
+            template = false;
         }
 
         RequireWpfDocument(prefixed: !copy && externalKeys is null);
@@ -111,7 +121,6 @@ public sealed partial class DesignCommands
             markup = string.Join("\n", pieces);
         }
 
-        string description = (template ? "Edit template of " : "Edit style of ") + item.ItemType.Name;
         CommandResult result = Run(description, [item], () =>
         {
             if (externalKeys is null)
@@ -343,6 +352,7 @@ public sealed partial class DesignCommands
             Simplify(e);
         }
 
+        Clean(root);
 
         foreach (XElement empty in root.Descendants().Where(e => e.Name.LocalName.EndsWith(".Resources", StringComparison.Ordinal)
             && e.Elements().All(d => d.Name.LocalName == "ResourceDictionary" && !d.HasElements && !d.HasAttributes)).ToArray())
@@ -375,6 +385,33 @@ public sealed partial class DesignCommands
         return [.. extras.Append(root).Select(Write)];
     }
 
+    /// <summary>
+    /// What XamlWriter writes differently from Visual Studio's copies: <c>Name</c> becomes <c>x:Name</c>, a
+    /// TemplateBinding names the property without its owner (<c>{TemplateBinding BorderThickness}</c>), and a uniform
+    /// thickness or corner radius is written once (<c>2</c>, not <c>2,2,2,2</c>).
+    /// </summary>
+    private static void Clean(XElement root)
+    {
+        foreach (XElement e in root.DescendantsAndSelf())
+        {
+            XAttribute[] attributes = [.. e.Attributes()];
+            if (attributes.Any(a => a.Name == "Name"))
+            {
+                e.ReplaceAttributes(attributes.Select(a => a.Name == "Name" ? new XAttribute(XName.Get("Name", XamlLanguage), a.Value) : a));
+            }
+
+            foreach (XAttribute a in e.Attributes().Where(a => !a.IsNamespaceDeclaration))
+            {
+                string value = System.Text.RegularExpressions.Regex.Replace(a.Value, @"\{TemplateBinding\s+\w+\.(\w+)\}", "{TemplateBinding $1}");
+                value = System.Text.RegularExpressions.Regex.Replace(value, @"^(-?\d+(?:\.\d+)?),\1,\1,\1$", "$1");
+                if (value != a.Value)
+                {
+                    a.Value = value;
+                }
+            }
+        }
+    }
+
     // One element as markup: indented by four spaces, the WPF and XAML namespaces left to the document (which declares
     // them as its default and as x).
     private static string Write(XElement element)
@@ -392,9 +429,11 @@ public sealed partial class DesignCommands
             element.WriteTo(writer);
         }
 
-        return text.ToString()
+        // Empty elements end with "/>", as the designer writes them (XmlWriter writes " />").
+        string written = text.ToString()
             .Replace($" xmlns=\"{Presentation}\"", string.Empty, StringComparison.Ordinal)
             .Replace($" xmlns:x=\"{XamlLanguage}\"", string.Empty, StringComparison.Ordinal);
+        return System.Text.RegularExpressions.Regex.Replace(written.Replace("\" />", "\"/>", StringComparison.Ordinal), @"(<[\w.:]+) />", "$1/>");
     }
 
     /// <summary>

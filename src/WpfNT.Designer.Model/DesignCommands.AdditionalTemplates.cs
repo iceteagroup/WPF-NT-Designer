@@ -290,6 +290,7 @@ public sealed partial class DesignCommands
             Simplify(e);
         }
 
+        Clean(root);
         root.ReplaceAttributes(
             root.Attributes().Where(a => a.IsNamespaceDeclaration),
             new XAttribute(XName.Get("Key", XamlLanguage), key),

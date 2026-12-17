@@ -962,13 +962,15 @@ async function attachShell(connection: DesignerConnection, documentId: number, e
     const node = nodes.find(n => n.componentId === componentId);
     if (componentId === undefined || !node) return;
     const template = kind.startsWith('template');
+    // Edit Template > Edit a Copy copies the whole style, which holds the template, as Visual Studio does.
+    const styleOfTemplate = kind === 'templateCopy' && templateProperty === undefined;
     const style = templateProperty === 'ItemContainerStyle';
-    const suggested = templateProperty === undefined ? `${node.typeName.replace(/^.*:/, '')}${template ? 'Template' : 'Style'}1` : '';
+    const suggested = templateProperty === undefined ? `${node.typeName.replace(/^.*:/, '')}${template && !styleOfTemplate ? 'Template' : 'Style'}1` : '';
     const places = (await connection.request('resource/targets', { documentId, componentId }).catch(() => ({ targets: [] }))).targets;
     const title = templateProperty === undefined
-      ? template ? 'Create ControlTemplate Resource' : 'Create Style Resource'
+      ? template && !styleOfTemplate ? 'Create ControlTemplate Resource' : 'Create Style Resource'
       : style ? 'Create Style Resource' : templateProperty === 'ItemsPanel' ? 'Create ItemsPanelTemplate Resource' : 'Create DataTemplate Resource';
-    const choice = await askResource({ title, key: suggested, canApplyToAll: !template, places, ...(templateProperty !== undefined ? { optionalKey: true } : {}) });
+    const choice = await askResource({ title, key: suggested, canApplyToAll: !template || styleOfTemplate, places, ...(templateProperty !== undefined ? { optionalKey: true } : {}) });
     if (!choice) return;
     try {
       // The suggested key is made unique by the server (ButtonStyle2 when ButtonStyle1 exists).

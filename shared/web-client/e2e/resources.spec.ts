@@ -49,28 +49,32 @@ test.describe('Edit Style, Edit Template and the property marker (Phase 15b)', (
     await expect(page.locator('#outline-tree [role="treeitem"]')).toHaveCount(9);
   });
 
-  test('Edit Template > Edit a Copy writes the template and uses it', async ({ page }) => {
+  test('Edit Template > Edit a Copy writes a copy of the style, its template included, and uses it', async ({ page }) => {
     // A Rectangle has no template; a Button does.
     await rightClick(page, 60, 50);
     await expect(item(page, 'Edit Template')).toHaveAttribute('aria-disabled', 'true');
     await page.keyboard.press('Escape');
 
+    // As in Visual Studio (NT-4): Create Style Resource, ButtonStyle1, and Apply to all is offered.
     await rightClick(page, 60, 112);
     await item(page, 'Edit Template').hover();
     await item(page, 'Edit a Copy…').click();
     const dialog = page.locator('.resource-dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.locator('h2')).toHaveText('Create ControlTemplate Resource');
-    await expect(page.locator('#resource-key')).toHaveValue('ButtonTemplate1');
-    await expect(page.locator('#resource-apply-all')).toBeHidden();
+    await expect(dialog.locator('h2')).toHaveText('Create Style Resource');
+    await expect(page.locator('#resource-key')).toHaveValue('ButtonStyle1');
+    await expect(page.locator('#resource-apply-all')).toBeVisible();
     await page.click('#resource-ok');
     await expect(dialog).toHaveCount(0);
 
     const text = await saved(page);
-    // The template's colours come first as named brushes (Phase 15e), then the template.
-    expect(text).toContain('<Canvas.Resources>\n        <SolidColorBrush x:Key="Button.MouseOver.Background"');
-    expect(text).toContain('\n        <ControlTemplate x:Key="ButtonTemplate1" TargetType="{x:Type Button}">');
-    expect(text).toContain('<Button x:Name="ok" Canvas.Left="20" Canvas.Top="100" Width="80" Height="24" Content="OK" Template="{DynamicResource ButtonTemplate1}"/>');
+    // The focus visual and the style's colours come first as resources of their own (Phase 15e), then the style with
+    // its Template setter.
+    expect(text).toContain('<Canvas.Resources>\n        <Style x:Key="FocusVisual">');
+    expect(text).toContain('\n        <SolidColorBrush x:Key="Button.Static.Background"');
+    expect(text).toContain('\n        <Style x:Key="ButtonStyle1" TargetType="{x:Type Button}">');
+    expect(text).toContain('<Setter Property="Control.Template">');
+    expect(text).toContain('<Button x:Name="ok" Canvas.Left="20" Canvas.Top="100" Width="80" Height="24" Content="OK" Style="{DynamicResource ButtonStyle1}"/>');
   });
 
   test('Edit Style > Create Empty can apply to all', async ({ page }) => {

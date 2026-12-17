@@ -574,7 +574,10 @@ public enum ResourceCreateKind
     [JsonStringEnumMemberName("styleEmpty")]
     StyleEmpty,
 
-    /// <summary>A copy of the control's current template (Edit Template &gt; Edit a Copy).</summary>
+    /// <summary>
+    /// Edit Template &gt; Edit a Copy: as in Visual Studio, a copy of the control's whole current style, its template
+    /// included, as a Style resource set with Style (or, for an additional template, a copy of that template).
+    /// </summary>
     [JsonStringEnumMemberName("templateCopy")]
     TemplateCopy,
 
