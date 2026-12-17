@@ -12,6 +12,7 @@ import {
 } from '../../protocol-ts/src/protocol';
 import { FrameFlags } from '../../protocol-ts/src/frames';
 import { DesignerConnection } from './connection';
+import { readOutline } from './outlineread';
 import { sameIds } from './commands';
 import { ADDITIONAL_TEMPLATE_LABELS, ContextMenu, menuExtensions, parseAdditionalCommand, surfaceMenu } from './contextmenu';
 import { ScrollBars } from './scrollbars';
@@ -623,7 +624,7 @@ async function attachShell(connection: DesignerConnection, documentId: number, e
   element('scope-control').addEventListener('click', () => void setTemplateScope(undefined));
   const refreshOutline = async (): Promise<void> => {
     try {
-      const result = await connection.request('document/outline', { documentId });
+      const result = await readOutline(connection, documentId);
       nodes = result.nodes;
       editor.setNodes(result.nodes);
       xamlPane?.setNodes(result.nodes);

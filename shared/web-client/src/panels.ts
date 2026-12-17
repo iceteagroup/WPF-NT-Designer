@@ -3,6 +3,7 @@
 
 import type { OutlineNode, PropertyLocateResult, ToolboxItem } from '../../protocol-ts/src/protocol';
 import type { DesignerConnection } from './connection';
+import { readOutline } from './outlineread';
 import type { CodeLocation } from './host';
 import { runDesignCommand, sameIds } from './commands';
 import { ContextMenu, menuExtensions, surfaceMenu } from './contextmenu';
@@ -232,7 +233,7 @@ export class PanelClient {
     void this.resources?.refresh();
     if (!this.outline) return;
     try {
-      const result = await this.connection.request('document/outline', { documentId: this.documentId });
+      const result = await readOutline(this.connection, this.documentId);
       this.nodes = result.nodes;
       this.outline.setNodes(scopedNodes(this.nodes));
     } catch (e) {
