@@ -127,6 +127,8 @@ class DesignerFileEditor(private val project: Project, private val file: Virtual
                     .map { it.editorTypeId }.firstOrNull { it != DESIGNER_EDITOR_TYPE } ?: return
                 FileEditorManager.getInstance(project).setSelectedEditor(file, id)
             }
+            // F4 and the context menu's Properties: the Properties tool window (the page has no grid of its own).
+            "properties" -> com.intellij.openapi.wm.ToolWindowManager.getInstance(project).getToolWindow("WPF NT Properties")?.activate(null)
             "undo", "redo" -> {
                 val textEditor = FileEditorManager.getInstance(project).getEditors(file).firstOrNull { it is TextEditor }
                 val undo = UndoManager.getInstance(project)

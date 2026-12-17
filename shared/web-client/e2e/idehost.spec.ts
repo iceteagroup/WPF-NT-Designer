@@ -68,10 +68,11 @@ test('follows the VS Code theme from the body classes', async ({ page }) => {
 });
 
 test('leaves undo, redo and save to the IDE', async ({ page }) => {
-  await page.click('#tb-outline');
-  await page.locator('#outline .outline-row[data-id="e1"]').click();
+  // The button on the surface (VS Code's page has no outline of its own: the Outline view is VS Code's).
+  const box = (await page.locator('#overlay').boundingBox())!;
+  await page.mouse.click(box.x + 60, box.y + 32);
   await expect(page.locator('#selection-info')).toHaveAttribute('data-bounds', '20 20 80 24');
-  await page.locator('#outline .outline-row[data-id="e1"]').press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
   await expect(page.locator('#selection-info')).toHaveAttribute('data-bounds', '21 20 80 24');
   await expect(page.locator('body')).toHaveAttribute('data-dirty', 'true');
 
@@ -81,6 +82,28 @@ test('leaves undo, redo and save to the IDE', async ({ page }) => {
   await expect(page.locator('#selection-info')).toHaveAttribute('data-bounds', '21 20 80 24');
   await expect(page.locator('body')).toHaveAttribute('data-dirty', 'true');
   expect(readFileSync(file, 'utf8')).toBe(VIEW);
+});
+
+test('leaves the toolbox, outline and properties to VS Code\'s views: no panels or buttons for them in the page', async ({ page }) => {
+  for (const id of ['#tb-toolbox', '#tb-outline', '#tb-properties']) await expect(page.locator(id)).toHaveCount(0);
+  for (const id of ['#toolbox', '#outline', '#properties']) await expect(page.locator(id)).toBeHidden();
+  await expect(page.locator('#tb-data')).toBeVisible();
+});
+
+test('drops a toolbox item at the screen point where a drag from VS Code\'s toolbox view ended (VS Code passes no drags between webviews)', async ({ page }) => {
+  const box = (await page.locator('#overlay').boundingBox())!;
+  // The page sees the pointer where the drag ended; VS Code's message names that point of the screen.
+  await page.evaluate(() => window.addEventListener('pointermove', e => ((window as unknown as { seen: unknown }).seen = { x: e.screenX, y: e.screenY })));
+  await page.mouse.move(box.x + 200, box.y + 150);
+  const at = await page.waitForFunction(() => (window as unknown as { seen?: { x: number; y: number } }).seen).then(h => h.jsonValue() as Promise<{ x: number; y: number }>);
+  await page.evaluate(([x, y]) => window.postMessage({ type: 'toolboxDrop', itemId: 'wpf:Ellipse', screenX: x, screenY: y }, '*'), [at.x, at.y]);
+  // The first control of a kind takes the surface host a while.
+  await expect(page.locator('#outline-tree')).toHaveAttribute('data-nodes', '3', { timeout: 15000 });
+
+  // A drag that ended elsewhere on the screen drops nothing here.
+  await page.evaluate(([x, y]) => window.postMessage({ type: 'toolboxDrop', itemId: 'wpf:Ellipse', screenX: x, screenY: y }, '*'), [at.x + 2000, at.y]);
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#outline-tree')).toHaveAttribute('data-nodes', '3');
 });
 
 test('has the snapping buttons, which follow the options the host sets on the server (Phase 16b)', async ({ page }) => {

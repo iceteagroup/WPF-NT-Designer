@@ -25,9 +25,10 @@ import { OutlinePanel, scopedNodes, templateScope } from './outline';
 import { isPanelKind, PanelClient, type PanelKind } from './panels';
 import { DataPanel } from './datapanel';
 import { ResourcesPanel } from './resourcespanel';
-import { handlerLocation, hostFromQuery, hostPassesDrags, hostReceivesKeys, ideOwnsHistory, onHostEnterTemplate, onHostToolDrop, openCode, postToHost, readHostConfig, setHostTheme, type CodeLocation } from './host';
+import { handlerLocation, hostDropsAtScreenPoint, hostFromQuery, hostPassesDrags, hostReceivesKeys, ideOwnsHistory, onHostEnterTemplate, onHostToolDrop, onHostToolScreenDrop, openCode, postToHost, readHostConfig, setHostTheme, type CodeLocation } from './host';
 import { showTextDialog, viewCode } from './code';
 import { PropertiesPanel } from './properties';
+import { ScreenPoints } from './screenpoint';
 import { SmartTagPanel } from './smarttag';
 import { TabOrderView } from './taborder';
 import { Rulers } from './rulers';
@@ -428,6 +429,13 @@ async function openDocument(connection: DesignerConnection, file: string, connec
     // (the toolbar button still shows it). Phase 15d.
     if (hostKind !== 'standalone') element('toolbox').hidden = true;
     onHostToolDrop((itemId, x, y) => editor.dropToolboxAt(itemId, x, y));
+    if (hostDropsAtScreenPoint(hostKind)) {
+      // A drag from VS Code's toolbox view ended somewhere on the screen: dropped here when that is on the surface.
+      const points = new ScreenPoints(window);
+      onHostToolScreenDrop((itemId, screenX, screenY) => void points.pagePoint(screenX, screenY).then(at => {
+        if (at) editor.dropToolboxAt(itemId, at.x, at.y);
+      }));
+    }
     await attachShell(connection, documentId, editor);
   }
 
@@ -459,7 +467,9 @@ async function startPanel(connection: DesignerConnection, kind: PanelKind, docum
     // Go To Source in a panel page goes to the IDE; a standalone panel page has nowhere to show it (disabled there).
     ...(hostKind !== 'standalone' ? { reveal: (location: PropertyLocateResult) => postToHost({ type: 'reveal', path: location.path, line: location.line, column: location.column }) } : {}),
     ...(hostKind !== 'standalone' ? { openHandler: (_handler: string, location: CodeLocation) => openCode(location) } : {}),
-    ...(hostPassesDrags(hostKind) ? {} : { toolDragStarted: (item: ToolboxItem) => postToHost({ type: 'toolboxDrag', itemId: item.id }) }),
+    ...(hostDropsAtScreenPoint(hostKind)
+      ? { toolDragEnded: (item: ToolboxItem, screenX: number, screenY: number) => postToHost({ type: 'toolboxDrop', itemId: item.id, screenX, screenY }) }
+      : hostPassesDrags(hostKind) ? {} : { toolDragStarted: (item: ToolboxItem) => postToHost({ type: 'toolboxDrag', itemId: item.id }) }),
   });
   // Closed while the panel waited for its XAML to parse: the status says so already.
   if (client.isClosed) return;
@@ -909,8 +919,8 @@ async function attachShell(connection: DesignerConnection, documentId: number, e
   // The surface's context menu (Phase 15a), and F4 / Shift+F7 as in Visual Studio.
   const menu = new ContextMenu();
   const showProperties = (): void => {
-    if (hostKind === 'vs' || hostKind === 'vscode') {
-      // F4 brings up the IDE's Properties tool window, not a second grid in the page.
+    if (hostKind !== 'standalone') {
+      // F4 brings up the IDE's Properties tool window: the page has no grid of its own.
       postToHost({ type: 'command', name: 'properties' });
       return;
     }
@@ -1045,6 +1055,9 @@ async function attachShell(connection: DesignerConnection, documentId: number, e
 
   // The artboard menu (Phase 16p): checkerboard background, Disable project code, Reload designer.
   new ArtboardMenu(connection, element<HTMLButtonElement>('tb-artboard'), element('surface'), () => reloadDesigner(connection, documentId), message => setState('error', message));
+  // Every IDE has the toolbox, the document outline and the property grid as tool windows of its own, which the user
+  // docks and sizes: the page shows none of them, and the toolbar has no buttons for them.
+  if (hostKind !== 'standalone') for (const id of ['tb-toolbox', 'tb-outline', 'tb-properties']) element(id).remove();
   new Toolbar(toolbarElement, element('toolbar-commands'), element<HTMLButtonElement>('toolbar-more'), element('toolbar-menu'));
   showInfo();
   await refreshOutline();

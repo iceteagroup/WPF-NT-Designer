@@ -22,6 +22,8 @@ export interface ToolboxOptions {
   draggable?: boolean;
   /** Called when an item starts an HTML drag (hosts that carry the drop themselves, see `hostPassesDrags`). */
   dragStarted?(item: ToolboxItem): void;
+  /** Called when an item's HTML drag ends, with the point of the screen where it ended (VS Code, see `hostPassesDrags`). */
+  dragEnded?(item: ToolboxItem, screenX: number, screenY: number): void;
   /** Reads the items again (the toolbar's Refresh), e.g. after the project was rebuilt. */
   refresh?(): Promise<readonly ToolboxItem[]>;
   /** Choose Items (Phase 16o): what can be chosen, and applying the changes (`toolbox/choose`). Needs `refresh`. */
@@ -382,6 +384,8 @@ export class ToolboxView {
         if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy';
         this.options.dragStarted?.(item);
       });
+      const dragEnded = this.options.dragEnded;
+      if (dragEnded) button.addEventListener('dragend', e => dragEnded(item, e.screenX, e.screenY));
     }
 
     return button;

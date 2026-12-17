@@ -34,6 +34,8 @@ export interface PanelCallbacks {
   openHandler?(handler: string, location: CodeLocation): void;
   /** A toolbox item started a drag (set for hosts whose views do not pass drags, see `hostPassesDrags`). */
   toolDragStarted?(item: ToolboxItem): void;
+  /** A toolbox item's drag ended at a point of the screen (VS Code, whose views do not pass drags to each other). */
+  toolDragEnded?(item: ToolboxItem, screenX: number, screenY: number): void;
 }
 
 /**
@@ -244,7 +246,8 @@ export class PanelClient {
     const { items } = await this.connection.request('toolbox/list', this.toolboxParams());
     const refresh = async (): Promise<readonly ToolboxItem[]> => (await this.connection.request('toolbox/list', this.toolboxParams())).items;
     const dragStarted = this.callbacks.toolDragStarted;
-    this.toolboxView = new ToolboxView(list, { activate: item => void this.add(item), draggable: true, refresh, choose: chooser(this.connection, this.documentId), ...(dragStarted ? { dragStarted } : {}) });
+    const dragEnded = this.callbacks.toolDragEnded;
+    this.toolboxView = new ToolboxView(list, { activate: item => void this.add(item), draggable: true, refresh, choose: chooser(this.connection, this.documentId), ...(dragStarted ? { dragStarted } : {}), ...(dragEnded ? { dragEnded } : {}) });
     this.toolboxView.setItems(items);
   }
 

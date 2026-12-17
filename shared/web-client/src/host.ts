@@ -42,6 +42,11 @@ export type HostMessage =
    * (Rider's JCEF): the host follows the pointer and calls `designerHostApi.dropTool` on the designer under it.
    */
   | { type: 'toolboxDrag'; itemId: string }
+  /**
+   * A toolbox item's HTML drag ended at a point of the screen (VS Code, whose webviews do not pass drags to each other):
+   * the host posts the same message to its designer pages, and the page the drag ended over drops the item there.
+   */
+  | { type: 'toolboxDrop'; itemId: string; screenX: number; screenY: number }
   /** Choose Toolbox Items opened (Phase 16o), with the number of controls it lists (hosts' tests watch for it). */
   | { type: 'chooseItemsOpened'; count: number }
   /**
@@ -105,11 +110,17 @@ export function hostReceivesKeys(host: HostKind): boolean {
 }
 
 /**
- * Whether an HTML drag reaches another view of the host (WebView2 and VS Code webviews pass it through the OS). In
- * Rider each JCEF browser keeps its drags, so the panel page reports `toolboxDrag` and the host does the drop.
+ * Whether an HTML drag reaches another view of the host (WebView2 passes it through the OS). In Rider each JCEF
+ * browser keeps its drags, so the panel page reports `toolboxDrag` and the host does the drop. VS Code never gives a
+ * webview's drag to another webview: the toolbox page reports `toolboxDrop` where the drag ended (`hostDropsAtScreenPoint`).
  */
 export function hostPassesDrags(host: HostKind): boolean {
-  return host !== 'rider';
+  return host !== 'rider' && host !== 'vscode';
+}
+
+/** Whether the host carries a toolbox drop to its designer pages as the screen point where the drag ended (VS Code). */
+export function hostDropsAtScreenPoint(host: HostKind): boolean {
+  return host === 'vscode';
 }
 
 const HOST_KINDS: readonly HostKind[] = ['vs', 'vscode', 'rider', 'standalone'];
@@ -257,10 +268,24 @@ export function onHostChooseToolboxItems(listener: () => void): void {
   chooseListener = listener;
 }
 
+type ScreenDropListener = (itemId: string, screenX: number, screenY: number) => void;
+let screenDropListener: ScreenDropListener | undefined;
+
+/**
+ * Handles a toolbox drag that ended at a point of the screen (VS Code posts `{ type: 'toolboxDrop', itemId, screenX,
+ * screenY }` to every designer page it shows): the page drops the item when the point is on its surface.
+ */
+export function onHostToolScreenDrop(listener: ScreenDropListener): void {
+  screenDropListener = listener;
+}
+
 function hostMessage(data: unknown): void {
-  const m = data as { type?: unknown; templateKey?: unknown } | null;
+  const m = data as { type?: unknown; templateKey?: unknown; itemId?: unknown; screenX?: unknown; screenY?: unknown } | null;
   if (m?.type === 'enterTemplate' && typeof m.templateKey === 'string') templateListener?.(m.templateKey);
   if (m?.type === 'chooseToolboxItems') chooseListener?.();
+  if (m?.type === 'toolboxDrop' && typeof m.itemId === 'string' && typeof m.screenX === 'number' && Number.isFinite(m.screenX) && typeof m.screenY === 'number' && Number.isFinite(m.screenY)) {
+    screenDropListener?.(m.itemId, m.screenX, m.screenY);
+  }
 }
 
 if (typeof window !== 'undefined') {

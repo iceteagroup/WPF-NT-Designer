@@ -103,9 +103,11 @@ test('lays the IDE theme\'s colours from the URL and from theme changes over its
 });
 
 test('sends undo, redo and save to the IDE instead of doing them', async ({ page }) => {
-  await page.click('#tb-outline');
-  await page.locator('#outline .outline-row[data-id="e1"]').click();
-  await page.locator('#outline .outline-row[data-id="e1"]').press('ArrowDown');
+  // The button on the surface (Rider's page has no outline of its own: the Outline tool window is Rider's).
+  const box = (await page.locator('#overlay').boundingBox())!;
+  await page.mouse.click(box.x + 60, box.y + 32);
+  await expect(page.locator('#selection-info')).toHaveAttribute('data-bounds', '20 20 80 24');
+  await page.keyboard.press('ArrowDown');
   await expect(page.locator('#selection-info')).toHaveAttribute('data-bounds', '20 21 80 24');
   await page.evaluate(() => {
     const w = window as unknown as { designerHostQueue?: unknown[]; designerHostBridge?: (m: unknown) => void; received: unknown[] };

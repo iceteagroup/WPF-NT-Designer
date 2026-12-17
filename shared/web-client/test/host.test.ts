@@ -2,7 +2,7 @@
 // Licensed under the MIT license.
 
 import { describe, expect, it } from 'vitest';
-import { currentHostTheme, handlerLocation, hostFromQuery, hostPassesDrags, hostReceivesKeys, ideOwnsHistory, onHostEnterTemplate, onHostToolDrop, openCode, openCodeMessage, postToHost, readHostConfig, vscodeTheme, type HostMessage } from '../src/host';
+import { currentHostTheme, handlerLocation, hostFromQuery, hostDropsAtScreenPoint, hostPassesDrags, hostReceivesKeys, ideOwnsHistory, onHostEnterTemplate, onHostToolDrop, openCode, openCodeMessage, postToHost, readHostConfig, vscodeTheme, type HostMessage } from '../src/host';
 import { viewCode } from '../src/code';
 import type { DesignerConnection } from '../src/connection';
 
@@ -91,11 +91,14 @@ describe('hosts that load the client from the server (Rider)', () => {
     expect(currentHostTheme()).toBe('light');
   });
 
-  it('carry toolbox drags themselves in Rider, whose browsers keep their drags', () => {
+  it('carry toolbox drags themselves in Rider and VS Code, whose views keep their drags', () => {
     expect(hostPassesDrags('rider')).toBe(false);
     expect(hostPassesDrags('vs')).toBe(true);
-    expect(hostPassesDrags('vscode')).toBe(true);
+    expect(hostPassesDrags('vscode')).toBe(false);
     expect(hostPassesDrags('standalone')).toBe(true);
+    expect(hostDropsAtScreenPoint('vscode')).toBe(true);
+    expect(hostDropsAtScreenPoint('rider')).toBe(false);
+    expect(hostDropsAtScreenPoint('vs')).toBe(false);
   });
 
   it('take toolbox drops through designerHostApi.dropTool', () => {

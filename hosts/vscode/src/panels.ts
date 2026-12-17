@@ -35,8 +35,14 @@ export class PanelViewProvider implements vscode.WebviewViewProvider {
     this.view = view;
     this.shown = undefined;
     view.webview.options = clientOptions(this.clientRoot);
-    view.webview.onDidReceiveMessage(async (message: { type: string; documentId?: number; count?: number; path?: unknown; line?: unknown; column?: unknown }) => {
+    view.webview.onDidReceiveMessage(async (message: { type: string; documentId?: number; count?: number; path?: unknown; line?: unknown; column?: unknown; itemId?: unknown; screenX?: unknown; screenY?: unknown }) => {
       if (message.type === 'attached') this.attached = message.documentId;
+      else if (message.type === 'toolboxDrop' && typeof message.itemId === 'string' && typeof message.screenX === 'number' && typeof message.screenY === 'number') {
+        // A toolbox item's drag ended: VS Code gives no webview's drag to another, so each designer on screen hears
+        // where it ended, and the one under that point drops the item there.
+        const drop = { type: 'toolboxDrop', itemId: message.itemId, screenX: message.screenX, screenY: message.screenY };
+        await Promise.all(this.designers.all.filter(d => d.panel.visible).map(d => d.panel.webview.postMessage(drop)));
+      }
       else if (message.type === 'chooseItemsOpened') this.chooseItemsListed = message.count;
       else if ((message.type === 'reveal' || message.type === 'openCode') && typeof message.path === 'string') {
         // The property grid's Go To Source and Edit Resource (Phase 16n); the events tab's new handler (openCode; Phase 16q).
