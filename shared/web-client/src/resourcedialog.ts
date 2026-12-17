@@ -8,6 +8,8 @@ export interface ResourceChoice {
   applyToAll: boolean;
   /** The file chosen in "Define in", or undefined for this document. */
   targetPath?: string;
+  /** For this document, the element whose resources get it, or undefined for the root. */
+  ownerId?: string;
 }
 
 /** A place the dialog offers in "Define in" (resource/targets). */
@@ -15,11 +17,14 @@ export interface ResourcePlace {
   kind: string;
   name: string;
   path?: string;
+  /** For this document: the elements whose resources can get it, the root first (resource/targets with a componentId). */
+  owners?: readonly { componentId: string; name: string }[];
 }
 
 /**
  * Visual Studio's "Create Style Resource" / "Create ControlTemplate Resource" / "Create Resource" dialog: the resource's
- * name (key), "Apply to all" for styles, and where it is defined (this document's root resources).
+ * name (key), "Apply to all" for styles, and where it is defined: this document (and, as in Visual Studio, which of the
+ * element's and its ancestors' resources), the application or a resource dictionary.
  */
 export function askResource(options: { title: string; key: string; canApplyToAll: boolean; optionalKey?: boolean; places?: readonly ResourcePlace[] }): Promise<ResourceChoice | undefined> {
   return new Promise(resolve => {
@@ -77,6 +82,22 @@ export function askResource(options: { title: string; key: string; canApplyToAll
     where.disabled = places.length < 2;
     whereRow.append(document.createElement('span'), whereLabel, where);
 
+    // This document's element: the root by default, as before.
+    const ownerRow = document.createElement('label');
+    ownerRow.className = 'resource-row';
+    const ownerLabel = document.createElement('span');
+    ownerLabel.textContent = 'In element';
+    const owner = document.createElement('select');
+    owner.id = 'resource-owner';
+    ownerRow.append(document.createElement('span'), ownerLabel, owner);
+    const syncOwners = (): void => {
+      const owners = places[Number(where.value)]?.owners ?? [];
+      owner.replaceChildren(...owners.map(o => new Option(o.name, o.componentId)));
+      ownerRow.hidden = owners.length < 2;
+    };
+    where.addEventListener('change', syncOwners);
+    syncOwners();
+
     const error = document.createElement('p');
     error.className = 'resource-error';
     error.setAttribute('role', 'alert');
@@ -95,7 +116,7 @@ export function askResource(options: { title: string; key: string; canApplyToAll
     cancel.formNoValidate = true;
     buttons.append(ok, cancel);
 
-    form.append(heading, nameRow, allRow, whereRow, error, buttons);
+    form.append(heading, nameRow, allRow, whereRow, ownerRow, error, buttons);
     dialog.append(form);
     document.body.append(dialog);
 
@@ -112,7 +133,9 @@ export function askResource(options: { title: string; key: string; canApplyToAll
       const accepted = dialog.returnValue === 'ok';
       dialog.remove();
       const place = places[Number(where.value)];
-      resolve(accepted ? { key: allRadio.checked ? '' : key.value.trim(), applyToAll: allRadio.checked, targetPath: place?.path } : undefined);
+      // The root (the first owner) is the default: no owner is sent for it.
+      const ownerId = !ownerRow.hidden && owner.selectedIndex > 0 ? owner.value : undefined;
+      resolve(accepted ? { key: allRadio.checked ? '' : key.value.trim(), applyToAll: allRadio.checked, targetPath: place?.path, ...(ownerId !== undefined ? { ownerId } : {}) } : undefined);
     });
     dialog.showModal();
     key.select();

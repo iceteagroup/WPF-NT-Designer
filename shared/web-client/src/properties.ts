@@ -907,11 +907,14 @@ export class PropertiesPanel {
 
   // Convert to New Resource: the key, then one request; the property then refers to the resource.
   private async convert(p: PropertyInfo, componentId: string): Promise<void> {
-    const places = (await this.connection.request('resource/targets', { documentId: this.documentId }).catch(() => ({ targets: [] }))).targets;
+    const places = (await this.connection.request('resource/targets', { documentId: this.documentId, componentId }).catch(() => ({ targets: [] }))).targets;
     const choice = await askResource({ title: 'Create Resource', key: '', canApplyToAll: false, optionalKey: true, places }).catch(() => undefined);
     if (!choice) return;
     try {
-      await this.connection.request('resource/create', { documentId: this.documentId, componentId, kind: 'convert', propertyName: p.name, key: choice.key || undefined, targetPath: choice.targetPath });
+      await this.connection.request('resource/create', {
+        documentId: this.documentId, componentId, kind: 'convert', propertyName: p.name, key: choice.key || undefined, targetPath: choice.targetPath,
+        ...(choice.ownerId !== undefined ? { ownerId: choice.ownerId } : {}),
+      });
     } catch (e) {
       this.onError(e instanceof Error ? e.message : String(e));
     }

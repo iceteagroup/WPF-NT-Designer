@@ -41,6 +41,31 @@ public static partial class XamlEditor
         return [new SourceEdit(insertAt, 0, $"{separator}{name}={quote}{EscapeAttribute(value, quote)}{quote}")];
     }
 
+    /// <summary>
+    /// Declares a namespace on an element: replaces the value of an existing declaration, else inserts it right after
+    /// the element's last <c>xmlns</c> declaration, as Visual Studio does (beside the others, before Title, Width and
+    /// the rest), following that declaration's layout; with no declaration it is appended as <see cref="SetAttribute"/> does.
+    /// <c>mc:Ignorable</c> goes there too.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="name">The declaration's name (<c>xmlns:local</c>).</param>
+    /// <param name="value">The namespace.</param>
+    /// <returns>The edits.</returns>
+    public static IReadOnlyList<SourceEdit> DeclareNamespace(XamlDocument document, XamlElement element, string name, string value)
+    {
+        XamlAttribute? last = element.Attributes.LastOrDefault(a => a.Name == "xmlns" || a.Name.StartsWith("xmlns:", StringComparison.Ordinal));
+        if (element.Attribute(name) is not null || last is null)
+        {
+            return SetAttribute(document, element, name, value);
+        }
+
+        string separator = ContainsNewline(document, last.LeadingWhitespace)
+            ? document.LineEnding + IndentOf(document, last.NameSpan.Start)
+            : " ";
+        return [new SourceEdit(last.Span.End, 0, $"{separator}{name}={last.Quote}{EscapeAttribute(value, last.Quote)}{last.Quote}")];
+    }
+
     /// <summary>Removes an attribute and the whitespace before it (so a line of its own disappears).</summary>
     public static IReadOnlyList<SourceEdit> RemoveAttribute(XamlDocument document, XamlElement element, string name)
     {

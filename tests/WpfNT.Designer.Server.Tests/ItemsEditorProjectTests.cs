@@ -80,7 +80,8 @@ public sealed class ItemsEditorProjectTests : IAsyncLifetime
         Assert.Equal("""
             <Canvas xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    Width="400" Height="300" xmlns:local="clr-namespace:CustomControls;assembly=CustomControls">
+                    xmlns:local="clr-namespace:CustomControls"
+                    Width="400" Height="300">
                 <ListBox x:Name="list" Canvas.Left="20" Canvas.Top="20" Width="150" Height="120">
                     <ListBoxItem Content="First"/>
                     <local:OrderViewModel/>

@@ -83,6 +83,33 @@ public sealed class ResourceTests : IAsyncLifetime
         Assert.Empty(await Reopened());
     }
 
+    // NT-16: "Define in: This document" lists the element and its ancestors, root first, as Visual Studio does, and the
+    // resource goes into the chosen element's resources.
+    [Fact]
+    public async Task AResourceCanGoIntoTheElementsOwnResources()
+    {
+        string ok = await Id("ok");
+        JsonElement document = (await designer.Request("resource/targets", $$$"""{"documentId":{{{documentId}}},"componentId":"{{{ok}}}"}""")).GetProperty("targets")[0];
+        Assert.Equal(["Grid root", "Button ok"], document.GetProperty("owners").EnumerateArray().Select(o => o.GetProperty("name").GetString()));
+        Assert.Equal(["e0", ok], document.GetProperty("owners").EnumerateArray().Select(o => o.GetProperty("componentId").GetString()));
+
+        Assert.Equal("ButtonStyle1", await Create("ok", "styleEmpty", $$$""","ownerId":"{{{ok}}}" """));
+        string text = await Text();
+        Assert.DoesNotContain("<Grid.Resources>", text, StringComparison.Ordinal);
+        Assert.True(text.Contains("""
+                <Button x:Name="ok" Content="OK" Width="80" Height="24" Background="Red" Margin="4" HorizontalAlignment="Left" VerticalAlignment="Top" Style="{DynamicResource ButtonStyle1}">
+                    <Button.Resources>
+                        <Style x:Key="ButtonStyle1" TargetType="{x:Type Button}"/>
+                    </Button.Resources>
+                </Button>
+            """.ReplaceLineEndings("\n"), StringComparison.Ordinal), text);
+
+        // Its own resources are read after its attributes, so a converted value refers to them dynamically.
+        Assert.Equal("SolidColorBrush1", await Create("ok", "convert", $$$""","propertyName":"Background","ownerId":"{{{await Id("ok")}}}" """));
+        Assert.Contains("Background=\"{DynamicResource SolidColorBrush1}\"", await Text(), StringComparison.Ordinal);
+        Assert.Empty(await Reopened());
+    }
+
     [Fact]
     public async Task EditACopyOfTheStyleWritesTheThemeStyleFlattened()
     {

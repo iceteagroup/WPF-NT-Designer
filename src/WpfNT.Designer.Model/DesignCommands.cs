@@ -35,6 +35,12 @@ public enum AddSizing
     /// element whose initializers give it a size or an alignment (a GridSplitter).
     /// </summary>
     Cell,
+
+    /// <summary>It gets the default size's width only, and keeps its natural height (a TextBox, ComboBox or Slider, as Visual Studio drops them).</summary>
+    Width,
+
+    /// <summary>It gets the default size's height only, and keeps its natural width (an upright ScrollBar).</summary>
+    Height,
 }
 
 /// <summary>
@@ -339,7 +345,8 @@ public sealed partial class DesignCommands
                         // A size the initializers gave the element is its own: the box gives only what they left.
                         item.Properties[name].SetValue(own.First(o => o.Name == name).Text);
                     }
-                    else if (!sized && sizing == AddSizing.Auto && !own.Any(o => o.Name is "Width" or "Height") && item.Properties[name].IsSet)
+                    else if (!sized && (sizing == AddSizing.Auto || (sizing == AddSizing.Width && name == "Height") || (sizing == AddSizing.Height && name == "Width"))
+                        && !own.Any(o => o.Name is "Width" or "Height") && item.Properties[name].IsSet)
                     {
                         // Positioned only: the element keeps its natural size.
                         item.Properties[name].ClearValue();
@@ -495,13 +502,54 @@ public sealed partial class DesignCommands
                 ClearForeignLayout(parent, item);
                 if (free && bounds is Rect b)
                 {
-                    SetPosition(parent, new PlacementRequest(item, new Rect(b.X + 10, b.Y + 10, b.Width, b.Height), isResize: false));
+                    if (!Offset(parent, item, 10))
+                    {
+                        SetPosition(parent, new PlacementRequest(item, new Rect(b.X + 10, b.Y + 10, b.Width, b.Height), isResize: false));
+                    }
                 }
 
                 pasted.Add(item);
             }
         });
         return result with { Selection = [.. pasted.Where(i => i.IsAttached).Select(i => i.Element.Index)] };
+    }
+
+    /// <summary>
+    /// Offsets a pasted copy that a Grid stretches (no Width and a stretch alignment in either direction) by moving its
+    /// margin, so it stays stretched instead of getting a fixed size and Left/Top alignment: the near margin grows and
+    /// the far one shrinks, keeping its size; the other attributes stay as copied.
+    /// </summary>
+    /// <returns>Whether the copy was offset this way.</returns>
+    private bool Offset(ModelItem parent, ModelItem item, double by)
+    {
+        if (!parent.ItemType.IsAssignableTo(typeof(Grid)) || !IsFreeForm(parent))
+        {
+            return false;
+        }
+
+        static bool Stretched(ModelProperty alignment, ModelProperty size) =>
+            !size.IsSet && alignment.SourceText is null or "Stretch";
+
+        ModelProperty marginProperty = item.Properties["Margin"];
+        string? text = marginProperty.SourceText;
+        if (!(Stretched(item.Properties["HorizontalAlignment"], item.Properties["Width"]) || Stretched(item.Properties["VerticalAlignment"], item.Properties["Height"]))
+            || (text is not null && (text.TrimStart().StartsWith('{') || ParseMargin(text) is null)))
+        {
+            return false;
+        }
+
+        double[] m = text is null ? [0, 0, 0, 0] : ParseMargin(text)!;
+        (double near, double far) Shift(double near, double far, string? alignment) => alignment switch
+        {
+            "Left" or "Top" => (near + by, far),
+            "Right" or "Bottom" => (near, far - by),
+            "Center" => (near + by, far - by),
+            _ => (near + by, far - by),
+        };
+        (m[0], m[2]) = Shift(m[0], m[2], item.Properties["HorizontalAlignment"].SourceText);
+        (m[1], m[3]) = Shift(m[1], m[3], item.Properties["VerticalAlignment"].SourceText);
+        marginProperty.SetValue(m.All(v => v == m[0]) ? Format(m[0]) : string.Join(',', m.Select(Format)));
+        return true;
     }
 
     // The layout panels' attached properties (Canvas, Grid, DockPanel) that a copy brings from its old parent: only the

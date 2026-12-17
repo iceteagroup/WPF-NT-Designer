@@ -50,7 +50,7 @@ public sealed class ModelTests
         Assert.Equal(1, text.Split(ns).Length - 1);
         Assert.Equal(2, text.Split("<local:TestBadge/>").Length - 1);
         string expected = Form.ReplaceLineEndings("\n")
-            .Replace("Width=\"600\" Height=\"400\">", "Width=\"600\" Height=\"400\" " + ns + ">", StringComparison.Ordinal)
+            .Replace("xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"\n", "xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"\n        " + ns + "\n", StringComparison.Ordinal)
             .Replace("<TextBlock Text=\"Two\"/>\n", "<TextBlock Text=\"Two\"/>\n        <local:TestBadge/>\n        <local:TestBadge/>\n", StringComparison.Ordinal);
         Assert.Equal(expected, text);
     }

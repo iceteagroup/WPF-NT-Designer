@@ -2,6 +2,7 @@
 // Licensed under the MIT license.
 
 using System.Text.Json;
+using WpfNT.Designer.Core.Editing;
 using WpfNT.Designer.Model;
 using WpfNT.Designer.Protocol;
 using WpfNT.Designer.Protocol.JsonRpc;
@@ -26,6 +27,18 @@ internal sealed partial class DesignerSession
         var p = (ResourceTargetsParams)parameters;
         DocumentEditor editor = Editor(p.DocumentId);
         List<ResourceTarget> targets = await ResourceTargetsOfAsync(editor, cancellationToken);
+        if (!string.IsNullOrEmpty(p.ComponentId))
+        {
+            // This document's elements that can hold it: the root first, then down to the element (Visual Studio).
+            var owners = new List<ResourceOwner>();
+            for (XamlElement? e = editor.Model.Elements[ComponentIndex(editor, p.ComponentId)]; e is not null; e = ResourcePanel.ObjectParent(e))
+            {
+                owners.Insert(0, new ResourceOwner { ComponentId = ComponentIds.Of(e.Index), Name = ElementName(e) });
+            }
+
+            targets[0] = targets[0] with { Owners = [.. owners] };
+        }
+
         return JsonSerializer.SerializeToElement(new ResourceTargetsResult { Targets = [.. targets] }, ProtocolJsonContext.Default.ResourceTargetsResult);
     }
 
@@ -168,7 +181,7 @@ internal sealed partial class DesignerSession
                     prefix = "sys" + n.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 }
 
-                document = document.Apply(XamlEditor.SetAttribute(document, document.Root, "xmlns:" + prefix, "clr-namespace:System;assembly=mscorlib"));
+                document = document.Apply(XamlEditor.DeclareNamespace(document, document.Root, "xmlns:" + prefix, "clr-namespace:System;assembly=mscorlib"));
             }
 
             markup = markup.Replace(DesignCommands.SystemPrefixMarker, prefix, StringComparison.Ordinal);

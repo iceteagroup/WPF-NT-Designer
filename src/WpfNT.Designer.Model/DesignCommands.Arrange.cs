@@ -307,20 +307,32 @@ public sealed partial class DesignCommands
             }
 
             bool innerFree = IsFreeForm(created);
+            bool innerMargins = innerFree && !PlacesOnCanvas(created);
             for (int i = 0; i < ordered.Length; i++)
             {
                 XamlModelItem item = ordered[i];
-                bool hadMargin = item.Properties["Margin"].IsSet;
-                ClearPlacement(parent, item);
+                Natural natural = NaturalSize(parent, item);
+                if (innerMargins && !PlacesOnCanvas(parent))
+                {
+                    // Margin-placed in and out (Grid to Grid): the element keeps its attributes where they are, and
+                    // the placement below rewrites only their values (Visual Studio moves the element's text as is).
+                    ClearOwned(parent, item);
+                }
+                else
+                {
+                    ClearPlacement(parent, item);
+                }
+
                 created.Content.Insert(created.Content.Count, item);
                 if (innerFree)
                 {
                     // The new container has no live view yet: its content starts at the union's corner.
                     Rect b = boxes[i];
                     SetPosition(created, new PlacementRequest(item, new Rect(b.X - union.X, b.Y - union.Y, b.Width, b.Height), isResize: false));
-                    if (!hadMargin && IsZero(item.Properties["Margin"].SourceText))
+                    KeepNaturalSize(item, natural);
+                    if (IsZero(item.Properties["Margin"].SourceText))
                     {
-                        // An element at the corner needs no margin, and a written zero would hide its style's.
+                        // An element at the corner needs no margin.
                         Clear(item.Properties["Margin"]);
                     }
                 }
@@ -369,15 +381,27 @@ public sealed partial class DesignCommands
         CommandResult result = Run($"Ungroup {panel.ItemType.Name}", [], () =>
         {
             int at = parent.Content.IndexOf(panel);
+            bool parentMargins = parentFree && !PlacesOnCanvas(parent);
             for (int i = 0; i < children.Length; i++)
             {
                 XamlModelItem child = children[i];
-                ClearPlacement(panel, child);
+                Natural natural = NaturalSize(panel, child);
+                if (parentMargins && IsFreeForm(panel) && !PlacesOnCanvas(panel))
+                {
+                    // Margin-placed in and out: the attributes stay where they are; only their values change.
+                    ClearOwned(panel, child);
+                }
+                else
+                {
+                    ClearPlacement(panel, child);
+                }
+
                 parent.Content.Insert(at + i, child);
                 if (parentFree)
                 {
                     ClearOwned(parent, child);
                     SetPosition(parent, new PlacementRequest(child, boxes[i], isResize: false));
+                    KeepNaturalSize(child, natural);
                 }
             }
 
@@ -422,6 +446,36 @@ public sealed partial class DesignCommands
             Clear(item.Properties["Margin"]);
             Clear(item.Properties["HorizontalAlignment"]);
             Clear(item.Properties["VerticalAlignment"]);
+        }
+    }
+
+    // Whether a panel places its children with Canvas.Left/Top (rather than Margin and alignment).
+    private bool PlacesOnCanvas(ModelItem panel) =>
+        Isolated<PlacementAdapter, PropertyIdentifier[]>(panel, a => [.. a.GetAttachedProperties(panel)], () => []).Any(p => p.DeclaringType == typeof(Canvas));
+
+    // Which dimensions of an element size to their content (no Width or Height written, and not stretched by its parent).
+    private readonly record struct Natural(bool Width, bool Height);
+
+    private Natural NaturalSize(ModelItem parent, ModelItem item)
+    {
+        bool canvas = PlacesOnCanvas(parent);
+        FrameworkElement? live = item.View?.PlatformObject as FrameworkElement;
+        return new Natural(
+            !item.Properties["Width"].IsSet && (canvas || (live?.HorizontalAlignment ?? HorizontalAlignment.Stretch) != HorizontalAlignment.Stretch),
+            !item.Properties["Height"].IsSet && (canvas || (live?.VerticalAlignment ?? VerticalAlignment.Stretch) != VerticalAlignment.Stretch));
+    }
+
+    // An element that sized to its content keeps doing so: a placement does not give it the size it measured (Visual Studio).
+    private static void KeepNaturalSize(ModelItem item, Natural natural)
+    {
+        if (natural.Width)
+        {
+            Clear(item.Properties["Width"]);
+        }
+
+        if (natural.Height)
+        {
+            Clear(item.Properties["Height"]);
         }
     }
 

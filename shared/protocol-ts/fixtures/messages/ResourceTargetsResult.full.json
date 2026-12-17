@@ -3,7 +3,13 @@
     {
       "kind": "kind-3",
       "path": "path-4",
-      "name": "name-5"
+      "name": "name-5",
+      "owners": [
+        {
+          "componentId": "componentId-8",
+          "name": "name-9"
+        }
+      ]
     }
   ]
 }

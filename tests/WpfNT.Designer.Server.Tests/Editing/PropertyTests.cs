@@ -142,7 +142,10 @@ public sealed class PropertyTests : IAsyncLifetime
             <UserControl x:Class="Sample.Views.MainView"
                          xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                         Width="400" Height="300" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d">
+                         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                         mc:Ignorable="d"
+                         Width="400" Height="300">
             """, saved, StringComparison.Ordinal);
         Assert.Contains("<Button x:Name=\"ok\" Content=\"OK\" Width=\"80\" Height=\"24\" d:Content=\"Sample\"/>", saved, StringComparison.Ordinal);
 

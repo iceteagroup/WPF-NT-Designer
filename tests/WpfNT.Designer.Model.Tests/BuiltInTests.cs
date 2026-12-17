@@ -467,6 +467,140 @@ public sealed class BuiltInTests : IDisposable
     {
         public override void InitializeDefaults(ModelItem item) => throw new InvalidOperationException("Vendor bug");
     }
+
+    // Visual Studio parity (NT-1, NT-3, NT-11): a move or nudge changes only the margin, so a resource or binding
+    // size stays; a handle writes only the dimension it drags; unrelated property elements stay.
+    private const string Sized = """
+        <Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+              Width="400" Height="200">
+            <Grid.Resources>
+                <sys:Double x:Key="W">80</sys:Double>
+                <sys:Double x:Key="H">30</sys:Double>
+            </Grid.Resources>
+            <Button x:Name="r" Content="B" Width="{StaticResource W}" Height="{StaticResource H}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="20,80,0,0"/>
+            <Button x:Name="a" Content="A" Width="75" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="20,20,0,0"/>
+            <Button x:Name="p" Content="P" Width="75" HorizontalAlignment="Left" VerticalAlignment="Top">
+                <Button.Margin>200,20,0,0</Button.Margin>
+                <Grid.Row>0</Grid.Row>
+            </Button>
+        </Grid>
+        """;
+
+    [Fact]
+    public Task AMoveKeepsAResourceSize() => On(() =>
+    {
+        var doc = new LiveDocument(Sized);
+        doc.Commands.NudgeMargin([doc.IndexOf("r")], 1, 0);
+        Assert.Contains("Width=\"{StaticResource W}\" Height=\"{StaticResource H}\" HorizontalAlignment=\"Left\" VerticalAlignment=\"Top\" Margin=\"21,80,0,0\"/>", doc.Text, StringComparison.Ordinal);
+
+        var moved = new LiveDocument(Sized);
+        moved.Commands.Move([new Placement(moved.IndexOf("r"), new Rect(40, 90, 80, 30))], null);
+        Assert.Contains("Width=\"{StaticResource W}\" Height=\"{StaticResource H}\" HorizontalAlignment=\"Left\" VerticalAlignment=\"Top\" Margin=\"40,90,0,0\"/>", moved.Text, StringComparison.Ordinal);
+        return true;
+    });
+
+    [Fact]
+    public Task TheRightHandleWritesOnlyTheWidth() => On(() =>
+    {
+        var doc = new LiveDocument(Sized);
+        Rect bounds = doc.Model.FromName("a")!.View!.Bounds;
+        doc.Commands.Resize([new Placement(doc.IndexOf("a"), new Rect(bounds.X, bounds.Y, 115, bounds.Height))]);
+        Assert.Contains("<Button x:Name=\"a\" Content=\"A\" Width=\"115\" HorizontalAlignment=\"Left\" VerticalAlignment=\"Top\" Margin=\"20,20,0,0\"/>", doc.Text, StringComparison.Ordinal);
+        return true;
+    });
+
+    [Fact]
+    public Task AMoveKeepsAnUnrelatedPropertyElement() => On(() =>
+    {
+        var doc = new LiveDocument(Sized);
+        Rect bounds = doc.Model.FromName("p")!.View!.Bounds;
+        doc.Commands.Move([new Placement(doc.IndexOf("p"), new Rect(bounds.X + 10, bounds.Y, bounds.Width, bounds.Height))], null);
+        Assert.Contains("<Grid.Row>0</Grid.Row>", doc.Text, StringComparison.Ordinal);
+        Assert.Contains("210,20,0,0", doc.Text, StringComparison.Ordinal);
+        return true;
+    });
+
+    // NT-9: Group Into and Ungroup move the elements' text as is: attributes stay in place, only the margin changes,
+    // and an element that sized to its content gets no measured size. NT-8: a pasted copy of a stretched element stays
+    // stretched, offset by its margin.
+    private const string Loose = """
+        <Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              Width="400" Height="300">
+            <Button x:Name="b" Content="Button" Width="75" Margin="40,60,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+            <CheckBox x:Name="c" Content="CheckBox" Margin="60,110,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+            <TextBox x:Name="t" Text="x" Margin="20,20,20,0" VerticalAlignment="Top"/>
+        </Grid>
+        """;
+
+    [Fact]
+    public Task GroupAndUngroupKeepTheElementsText() => On(() =>
+    {
+        var doc = new LiveDocument(Loose);
+        doc.Commands.Group([doc.IndexOf("b"), doc.IndexOf("c")], typeof(Grid));
+        string text = doc.Text.ReplaceLineEndings("\n");
+        Assert.Contains("""
+                <Grid Margin="40,60,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Width="95" Height="65">
+                    <Button x:Name="b" Content="Button" Width="75" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                    <CheckBox x:Name="c" Content="CheckBox" Margin="20,50,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                </Grid>
+            """.ReplaceLineEndings("\n"), text, StringComparison.Ordinal);
+
+        var grouped = new LiveDocument("""
+            <Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                  Width="400" Height="300">
+                <Grid x:Name="g" Margin="40,60,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Width="100" Height="80">
+                    <Button x:Name="b" Content="Button" Width="75" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                    <CheckBox x:Name="c" Content="CheckBox" Margin="20,50,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                </Grid>
+            </Grid>
+            """);
+        grouped.Commands.Ungroup(grouped.IndexOf("g"));
+        Assert.Contains("<Button x:Name=\"b\" Content=\"Button\" Width=\"75\" HorizontalAlignment=\"Left\" VerticalAlignment=\"Top\" Margin=\"40,60,0,0\"/>", grouped.Text, StringComparison.Ordinal);
+        Assert.Contains("<CheckBox x:Name=\"c\" Content=\"CheckBox\" Margin=\"60,110,0,0\" HorizontalAlignment=\"Left\" VerticalAlignment=\"Top\"/>", grouped.Text, StringComparison.Ordinal);
+        return true;
+    });
+
+    [Fact]
+    public Task APastedStretchedElementStaysStretched() => On(() =>
+    {
+        var doc = new LiveDocument(Loose);
+        Rect bounds = doc.Model.FromName("t")!.View!.Bounds;
+        doc.Commands.Paste([("<TextBox x:Name=\"t\" Text=\"x\" Margin=\"20,20,20,0\" VerticalAlignment=\"Top\"/>", bounds)], 0);
+        Assert.Contains("<TextBox x:Name=\"t1\" Text=\"x\" Margin=\"30,30,10,0\" VerticalAlignment=\"Top\"/>", doc.Text, StringComparison.Ordinal);
+        return true;
+    });
+
+    // NT-2: adding a column keeps every child where it is: a child that moves into the new column has its margin
+    // rebased to that column, a right-aligned child that stays has its right margin rebased to the new gridline.
+    [Fact]
+    public Task AddingAColumnKeepsChildrenInPlace() => On(() =>
+    {
+        var doc = new LiveDocument("""
+            <Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                  Width="800" Height="200">
+                <Button x:Name="moved" Content="M" Width="75" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="300,20,0,0"/>
+                <Button x:Name="right" Content="R" Width="75" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,60,600,0"/>
+                <Button x:Name="across" Content="X" Width="100" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="200,100,0,0"/>
+            </Grid>
+            """);
+        ModelItem grid = doc.Model.Root!;
+        using (ModelEditingScope scope = grid.BeginEdit("Add column"))
+        {
+            Assert.Equal(1, WpfNT.Designer.Design.GridTracks.Insert(grid, rows: false, grid.View!.Bounds.Left + 250));
+            scope.Complete();
+        }
+
+        string text = doc.Text;
+        Assert.Contains("<Button x:Name=\"moved\" Content=\"M\" Width=\"75\" HorizontalAlignment=\"Left\" VerticalAlignment=\"Top\" Margin=\"50,20,0,0\" Grid.Column=\"1\"/>", text, StringComparison.Ordinal);
+        Assert.Contains("<Button x:Name=\"right\" Content=\"R\" Width=\"75\" HorizontalAlignment=\"Right\" VerticalAlignment=\"Top\" Margin=\"0,60,50,0\"/>", text, StringComparison.Ordinal);
+        Assert.Contains("Margin=\"200,100,0,0\" Grid.ColumnSpan=\"2\"/>", text, StringComparison.Ordinal);
+        return true;
+    });
 }
 
 /// <summary>The Items editor's new items: the container a WPF control of each kind takes, with its text property.</summary>

@@ -630,7 +630,7 @@ public sealed record HostEdit
     /// <summary>Gets a value indicating whether Add leaves the new element unplaced (no box; Values place it).</summary>
     public bool NoPlacement { get; init; }
 
-    /// <summary>Gets how Add sizes an element dropped without a size: null (the default size), "auto" or "cell" (Phase 16o).</summary>
+    /// <summary>Gets how Add sizes an element dropped without a size: null (the default size), "auto", "cell", or "width" or "height" (only that dimension of the default size).</summary>
     public string? Sizing { get; init; }
 
     /// <summary>Gets a value indicating whether Text is object markup for a property element (SetProperty; nested lines indented with a tab or four spaces per level).</summary>
@@ -667,7 +667,7 @@ public sealed record HostEdit
 /// <param name="SourceMarkup">
 /// For Edit a Copy of an additional template defined in App.xaml or a dictionary (Phase 16q), its text there.
 /// </param>
-public sealed record HostResourceEdit(string Kind, string? Key, string? Property, bool ApplyToAll = false, string[]? ExternalKeys = null, string? SourceMarkup = null);
+public sealed record HostResourceEdit(string Kind, string? Key, string? Property, bool ApplyToAll = false, string[]? ExternalKeys = null, string? SourceMarkup = null, int? Owner = null);
 
 /// <summary>A component and its new bounds without margin, root coordinates.</summary>
 public sealed record HostPlacement(int Index, double X, double Y, double Width, double Height);

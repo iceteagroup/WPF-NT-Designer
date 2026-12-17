@@ -205,16 +205,18 @@ internal static class ToolboxRules
     /// <summary>
     /// How a control dropped without a size is sized: an inline is not placed; a control that shows one value or one
     /// line of input (a <see cref="System.Windows.Controls.Primitives.RangeBase"/>, a text entry: a control with a
-    /// <c>PART_ContentHost</c> template part, a drop-down: an items control with a Popup template part, a menu bar)
-    /// has no length of its own and gets a one-line box (upright when its Orientation defaults to Vertical); an element that only arranges, frames or draws what it is given
-    /// (a panel, a decorator, a shape, an items control, headered or scrolling content, a document viewer, an element
-    /// that is neither a control nor text) gets a box; a control or a text element keeps its natural size
+    /// <c>PART_ContentHost</c> template part, a drop-down: an items control with a Popup template part, a menu bar, a
+    /// separator) has no length of its own and gets only a length, keeping its natural height (<c>width</c>; an upright
+    /// one, whose Orientation defaults to Vertical, gets a height: <c>height</c>), as Visual Studio drops a TextBox with
+    /// <c>Width="120"</c>; an element that only arranges, frames or draws what it is given (a panel, a decorator, a
+    /// shape, an items control, headered or scrolling content, a frame, a document viewer, an element that is neither a
+    /// control nor text) gets a 100 by 100 box; a control or a text element keeps its natural size
     /// (<c>auto</c>: its template's and its initializers', as Visual Studio drops controls). A control whose
     /// initializers set its size or alignment (a GridSplitter) keeps them, and in a Grid goes into the cell under the
     /// drop point (DesignCommands).
     /// </summary>
     public static (double Width, double Height, string? Sizing) SizeOf(Type type) =>
-        IsInline(type) ? (0, 0, null) : IsLine(type) ? (IsVertical(type) ? (24, 120, null) : (120, 24, null)) : HasOwnSize(type) ? (120, 40, "auto") : (120, 100, null);
+        IsInline(type) ? (0, 0, null) : IsLine(type) ? (IsVertical(type) ? (24, 120, "height") : (120, 24, "width")) : HasOwnSize(type) ? (120, 40, "auto") : (100, 100, null);
 
     /// <summary>
     /// A control's description: its <c>[Description]</c>; else a sentence on its kind and what it derives from.
@@ -271,11 +273,12 @@ internal static class ToolboxRules
         _ => "Elements",
     };
 
-    // A control of one value or one line: a range, a text entry, a drop-down, a menu bar.
+    // A control of one value or one line: a range, a text entry, a drop-down, a menu bar, a separator.
     private static bool IsLine(Type type) =>
         typeof(Control).IsAssignableFrom(type) && !IsDocumentHost(type)
         && (typeof(System.Windows.Controls.Primitives.RangeBase).IsAssignableFrom(type)
             || typeof(System.Windows.Controls.Primitives.MenuBase).IsAssignableFrom(type)
+            || typeof(Separator).IsAssignableFrom(type)
             || TemplateParts(type).Any(p => p.Name == "PART_ContentHost")
             || (typeof(ItemsControl).IsAssignableFrom(type) && TemplateParts(type).Any(p => typeof(System.Windows.Controls.Primitives.Popup).IsAssignableFrom(p.Type))));
 
@@ -319,7 +322,8 @@ internal static class ToolboxRules
         typeof(System.Windows.Controls.Panel).IsAssignableFrom(type)
         || typeof(Decorator).IsAssignableFrom(type)
         || typeof(HeaderedContentControl).IsAssignableFrom(type)
-        || typeof(ScrollViewer).IsAssignableFrom(type);
+        || typeof(ScrollViewer).IsAssignableFrom(type)
+        || typeof(Frame).IsAssignableFrom(type);
 
     // A text element that is not a control: its content is its text or its inlines (TextBlock, AccessText).
     private static bool IsText(Type type) =>

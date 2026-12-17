@@ -54,6 +54,7 @@ namespace WpfNT.Designer.Protocol;
 [JsonSerializable(typeof(ResourceTargetsParams))]
 [JsonSerializable(typeof(ResourceTargetsResult))]
 [JsonSerializable(typeof(ResourceTarget))]
+[JsonSerializable(typeof(ResourceOwner))]
 [JsonSerializable(typeof(ResourceTreeParams))]
 [JsonSerializable(typeof(ResourceTreeResult))]
 [JsonSerializable(typeof(ResourceScope))]

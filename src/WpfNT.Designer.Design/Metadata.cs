@@ -56,13 +56,13 @@ public sealed class BuiltInMetadata : IProvideAttributeTable
             // Smart tags.
             b.AddCustomAttributes(typeof(System.Windows.FrameworkElement), new FeatureAttribute(typeof(LayoutActions)));
             b.AddCustomAttributes(typeof(StackPanel), new FeatureAttribute(typeof(StackPanelActions)));
-            b.AddCustomAttributes(typeof(Grid), new FeatureAttribute(typeof(GridActions)), new FeatureAttribute(typeof(GridInitializer)));
+            b.AddCustomAttributes(typeof(Grid), new FeatureAttribute(typeof(GridActions)));
 
             // Context menu entries (Phase 16r): Edit Additional Templates.
             b.AddCustomAttributes(typeof(System.Windows.FrameworkElement), new FeatureAttribute(typeof(AdditionalTemplatesMenu)));
 
             // Defaults when dropped from the toolbox.
-            foreach (Type content in new[] { typeof(Button), typeof(CheckBox), typeof(RadioButton) })
+            foreach (Type content in new[] { typeof(Button), typeof(CheckBox), typeof(RadioButton), typeof(Label), typeof(System.Windows.Controls.Primitives.ToggleButton), typeof(System.Windows.Controls.Primitives.RepeatButton) })
             {
                 b.AddCustomAttributes(content, new FeatureAttribute(typeof(ContentInitializer)));
             }
@@ -73,6 +73,7 @@ public sealed class BuiltInMetadata : IProvideAttributeTable
             b.AddCustomAttributes(typeof(Border), new FeatureAttribute(typeof(BorderInitializer)));
             b.AddCustomAttributes(typeof(Rectangle), new FeatureAttribute(typeof(RectangleInitializer)));
             b.AddCustomAttributes(typeof(Ellipse), new FeatureAttribute(typeof(EllipseInitializer)));
+            b.AddCustomAttributes(typeof(Line), new FeatureAttribute(typeof(LineInitializer)));
             b.AddCustomAttributes(typeof(GridSplitter), new FeatureAttribute(typeof(GridSplitterInitializer)));
             b.AddCustomAttributes(typeof(Polygon), new FeatureAttribute(typeof(PolygonInitializer)));
             b.AddCustomAttributes(typeof(Polyline), new FeatureAttribute(typeof(PolylineInitializer)));

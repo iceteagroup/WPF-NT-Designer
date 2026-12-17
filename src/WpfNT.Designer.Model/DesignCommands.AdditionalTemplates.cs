@@ -71,9 +71,10 @@ public sealed partial class DesignCommands
     // Edit Additional Templates > Edit a Copy / Create Empty: a DataTemplate (ItemTemplate, ContentTemplate,
     // HeaderTemplate), an ItemsPanelTemplate or the item container's Style, set on the element with DynamicResource
     // like Edit Template's; an inline value (a property element) is replaced.
-    private (CommandResult Result, string? Key, string? Markup) CreateAdditionalResource(int index, string kind, string property, string? key, IReadOnlySet<string>? externalKeys, string? sourceMarkup)
+    private (CommandResult Result, string? Key, string? Markup) CreateAdditionalResource(int index, string kind, string property, string? key, IReadOnlySet<string>? externalKeys, string? sourceMarkup, int? owner)
     {
         XamlModelItem item = model.ItemAt(index);
+        XamlModelItem? holder = ResourceOwner(item, owner);
         if (kind is not ("templateCopy" or "templateEmpty"))
         {
             throw new ArgumentException($"'{kind}' is not a template resource.", nameof(kind));
@@ -159,7 +160,7 @@ public sealed partial class DesignCommands
             {
                 foreach (string piece in pieces)
                 {
-                    model.InsertResource(piece);
+                    model.InsertResource(piece, holder);
                 }
             }
 

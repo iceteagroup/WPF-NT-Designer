@@ -859,7 +859,14 @@ public static partial class XamlLoader
                 nested |= replaced.ContainsKey(p);
             }
 
-            if (!nested)
+            if (!nested && IsMergedDictionary(element))
+            {
+                // A merged dictionary that does not load (a missing file or assembly) is left out, as an empty one: the
+                // document loads without its resources, and the problem is reported at its element (a placeholder
+                // Border is not a dictionary, so the whole document would fail with a message about the Border).
+                edits.Add(new SourceEdit(element.Span.Start, element.Span.Length, $"<ResourceDictionary xmlns=\"{Presentation}\"/>"));
+            }
+            else if (!nested)
             {
                 string escaped = XamlEditor.EscapeAttribute(message, '"');
                 // The element's name, so the surface says what is missing; the designer page lists why.
@@ -871,6 +878,10 @@ public static partial class XamlLoader
 
         return document.Apply(edits).Text;
     }
+
+    // A ResourceDictionary in a MergedDictionaries list.
+    private static bool IsMergedDictionary(XamlElement element) =>
+        element.LocalName == "ResourceDictionary" && element.Parent is { IsPropertyElement: true } list && list.Name.EndsWith(".MergedDictionaries", StringComparison.Ordinal);
 
     // The layout attributes of an element that a placeholder takes over, so it stands where the element would (at its
     // Canvas.Left and Top, in its Grid cell, docked the same way) and as large: WPF's own layout properties and the

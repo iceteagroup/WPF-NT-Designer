@@ -35,7 +35,8 @@ public sealed class DesignFlagsTests : IAsyncLifetime
 
         """;
 
-    private const string Namespaces = """ xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d" """;
+    // Declared beside the other namespaces, one per line as they are (Visual Studio's place for them).
+    private const string Namespaces = "\n        xmlns:d=\"http://schemas.microsoft.com/expression/blend/2008\"\n        xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"\n        mc:Ignorable=\"d\"";
 
     private readonly string dir = Directory.CreateTempSubdirectory("designer-flags-").FullName;
     private TestServer server = null!;
@@ -88,7 +89,7 @@ public sealed class DesignFlagsTests : IAsyncLifetime
         await Flags("\"e2\"", "\"isHidden\":true");
         Assert.Equal(
             Source(
-                ("Background=\"White\">", "Background=\"White\"" + Namespaces.TrimEnd() + ">"),
+                ("xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"", "xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"" + Namespaces),
                 ("Background=\"Gray\">", "Background=\"Gray\" d:IsHidden=\"True\">")),
             await Text());
 
@@ -104,7 +105,7 @@ public sealed class DesignFlagsTests : IAsyncLifetime
         // Showing it removes the attribute; the namespaces stay (one attribute edit each way).
         await Flags("\"e2\"", "\"isHidden\":false");
         Assert.Equal(
-            Source(("Background=\"White\">", "Background=\"White\"" + Namespaces.TrimEnd() + ">")),
+            Source(("xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"", "xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"" + Namespaces)),
             await Text());
         Assert.Equal(120, Width(await Node("e2")));
     }
@@ -129,7 +130,7 @@ public sealed class DesignFlagsTests : IAsyncLifetime
     {
         await Flags("\"e1\"", "\"isLocked\":true");
         string locked = Source(
-            ("Background=\"White\">", "Background=\"White\"" + Namespaces.TrimEnd() + ">"),
+            ("xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"", "xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"" + Namespaces),
             ("Content=\"A\"/>", "Content=\"A\" d:IsLocked=\"True\"/>"));
         Assert.Equal(locked, await Text());
         Assert.True((await Node("e1")).GetProperty("isLocked").GetBoolean());
@@ -215,7 +216,7 @@ public sealed class DesignFlagsTests : IAsyncLifetime
     {
         // d:IsLocked="true" (lower case) already locks: locking it again writes nothing.
         string text = Source(
-            ("Background=\"White\">", "Background=\"White\"" + Namespaces.TrimEnd() + ">"),
+            ("xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"", "xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"" + Namespaces),
             ("Content=\"A\"/>", "Content=\"A\" d:IsLocked=\"true\"/>"));
         await designer.Request("document/update", $$$"""{"documentId":{{{documentId}}},"text":{{{JsonSerializer.Serialize(text)}}}}""");
         Assert.True((await Node("e1")).GetProperty("isLocked").GetBoolean());

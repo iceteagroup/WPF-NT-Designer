@@ -336,7 +336,8 @@ describe('WPF NT Designer for VS Code', () => {
     await probe.request('component/setDesignFlags', { documentId: designer.documentId, componentIds: ['e2'], isHidden: true, isLocked: true });
     await applied;
     const text = designer.document.getText();
-    assert.match(text, /<UserControl [^>]*Height="300" xmlns:d="http:\/\/schemas\.microsoft\.com\/expression\/blend\/2008" xmlns:mc="http:\/\/schemas\.openxmlformats\.org\/markup-compatibility\/2006" mc:Ignorable="d">/);
+    // Declared beside the other namespaces, one per line as they are (where Visual Studio puts them).
+    assert.match(text, /\n\s+xmlns:x="http:\/\/schemas\.microsoft\.com\/winfx\/2006\/xaml"\n\s+xmlns:d="http:\/\/schemas\.microsoft\.com\/expression\/blend\/2008"\n\s+xmlns:mc="http:\/\/schemas\.openxmlformats\.org\/markup-compatibility\/2006"\n\s+mc:Ignorable="d"\n\s+Width="400" Height="300">/);
     assert.match(text, /<Button x:Name="ok" [^>]* d:IsHidden="True" d:IsLocked="True"\/>/);
     const outline = await probe.request<{ nodes: { componentId: string; isHidden?: boolean; isLocked?: boolean }[] }>('document/outline', { documentId: designer.documentId });
     const button = outline.nodes.find(n => n.componentId === 'e2')!;
@@ -356,7 +357,8 @@ describe('WPF NT Designer for VS Code', () => {
     await probe.request('property/set', { documentId: designer.documentId, componentIds: ['e2'], name: 'Content', text: 'Sample', designTime: true });
     await applied;
     const text = designer.document.getText();
-    assert.match(text, /<UserControl [^>]*xmlns:d="http:\/\/schemas\.microsoft\.com\/expression\/blend\/2008" xmlns:mc="http:\/\/schemas\.openxmlformats\.org\/markup-compatibility\/2006" mc:Ignorable="d">/);
+    // Declared beside the other namespaces, one per line as they are (where Visual Studio puts them).
+    assert.match(text, /\n\s+xmlns:x="http:\/\/schemas\.microsoft\.com\/winfx\/2006\/xaml"\n\s+xmlns:d="http:\/\/schemas\.microsoft\.com\/expression\/blend\/2008"\n\s+xmlns:mc="http:\/\/schemas\.openxmlformats\.org\/markup-compatibility\/2006"\n\s+mc:Ignorable="d"\n\s+Width="400" Height="300">/);
     assert.match(text, /<Button x:Name="ok" [^>]* d:Content="Sample"\/>/);
     const properties = await probe.request<{ properties: (Property & { designTimeValue?: string })[] }>('property/list', { documentId: designer.documentId, componentIds: ['e2'] });
     assert.equal(properties.properties.find(p => p.name === 'Content')?.designTimeValue, 'Sample');

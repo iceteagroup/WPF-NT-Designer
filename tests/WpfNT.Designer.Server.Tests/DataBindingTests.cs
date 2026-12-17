@@ -76,13 +76,15 @@ public sealed class DataBindingTests : IAsyncLifetime
         await designer.Request("binding/setContext", $$$"""{"documentId":{{{documentId}}},"typeId":"CustomControls:CustomControls.OrderViewModel"}""");
         string after = await Text();
         Assert.StartsWith(
-            "<Canvas xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"\n        xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"\n        Width=\"600\" Height=\"400\"",
+            "<Canvas xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"\n        xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"\n"
+            + "        xmlns:d=\"http://schemas.microsoft.com/expression/blend/2008\"\n        xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"\n"
+            + "        xmlns:local=\"clr-namespace:CustomControls\"\n        mc:Ignorable=\"d\"\n        Width=\"600\" Height=\"400\"",
             after,
             StringComparison.Ordinal);
         Assert.Contains("xmlns:d=\"http://schemas.microsoft.com/expression/blend/2008\"", after, StringComparison.Ordinal);
         Assert.Contains("xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"", after, StringComparison.Ordinal);
         Assert.Contains("mc:Ignorable=\"d\"", after, StringComparison.Ordinal);
-        Assert.Contains("xmlns:local=\"clr-namespace:CustomControls;assembly=CustomControls\"", after, StringComparison.Ordinal);
+        Assert.DoesNotContain(";assembly=CustomControls", after, StringComparison.Ordinal);
         Assert.Contains("d:DataContext=\"{d:DesignInstance Type=local:OrderViewModel, IsDesignTimeCreatable=True}\"", after, StringComparison.Ordinal);
         Assert.Contains("    <TextBox x:Name=\"box\" Canvas.Left=\"10\" Canvas.Top=\"10\" Width=\"100\"/>\n</Canvas>", after, StringComparison.Ordinal);
 

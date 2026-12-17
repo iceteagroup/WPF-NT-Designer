@@ -761,8 +761,8 @@ internal sealed class DocumentEditor
     /// <paramref name="externalKeys"/> (the keys of another file), only the reference is written here and the resource's
     /// markup is left in <see cref="LastResourceMarkup"/> for that file (Phase 15e).
     /// </summary>
-    public Task<EditResult?> CreateResourceAsync(int index, string kind, string? key, string? property, bool applyToAll, string[]? externalKeys = null, string? sourceMarkup = null) =>
-        RunAsync(new HostEdit { Kind = HostEditKind.Resource, Target = index, Resource = new HostResourceEdit(kind, key, property, applyToAll, externalKeys, sourceMarkup) });
+    public Task<EditResult?> CreateResourceAsync(int index, string kind, string? key, string? property, bool applyToAll, string[]? externalKeys = null, string? sourceMarkup = null, int? owner = null) =>
+        RunAsync(new HostEdit { Kind = HostEditKind.Resource, Target = index, Resource = new HostResourceEdit(kind, key, property, applyToAll, externalKeys, sourceMarkup, owner) });
 
     /// <summary>
     /// Applies a resource to an element as a drop from the Resources panel does (one undo step; Phase 16s); the property

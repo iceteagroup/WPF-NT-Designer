@@ -86,6 +86,20 @@ test.describe('Edit Style, Edit Template and the property marker (Phase 15b)', (
     expect(text).toContain('<Button x:Name="ok" Canvas.Left="20" Canvas.Top="100" Width="80" Height="24" Content="OK"/>');
   });
 
+  test('Define in: This document can pick the element whose resources get it', async ({ page }) => {
+    await rightClick(page, 60, 112);
+    await item(page, 'Edit Style').hover();
+    await item(page, 'Create Empty…').click();
+    // The root first, then down to the element (Visual Studio's second list); the root by default.
+    await expect(page.locator('#resource-owner option')).toHaveText(['Canvas', 'Button ok']);
+    await expect(page.locator('#resource-owner')).toHaveValue('e0');
+    await page.selectOption('#resource-owner', { label: 'Button ok' });
+    await page.click('#resource-ok');
+    const text = await saved(page);
+    expect(text).not.toContain('<Canvas.Resources>');
+    expect(text).toContain('Content="OK" Style="{DynamicResource ButtonStyle1}">\n        <Button.Resources>\n            <Style x:Key="ButtonStyle1" TargetType="{x:Type Button}"/>\n        </Button.Resources>\n    </Button>');
+  });
+
   test('the property marker converts a value to a resource and picks a local resource', async ({ page }) => {
     await page.locator('#overlay').click({ position: { x: 60, y: 112 } });
     await expect(page.locator('#surface')).toHaveAttribute('data-selection', 'e2');

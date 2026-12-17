@@ -963,7 +963,7 @@ async function attachShell(connection: DesignerConnection, documentId: number, e
     const template = kind.startsWith('template');
     const style = templateProperty === 'ItemContainerStyle';
     const suggested = templateProperty === undefined ? `${node.typeName.replace(/^.*:/, '')}${template ? 'Template' : 'Style'}1` : '';
-    const places = (await connection.request('resource/targets', { documentId }).catch(() => ({ targets: [] }))).targets;
+    const places = (await connection.request('resource/targets', { documentId, componentId }).catch(() => ({ targets: [] }))).targets;
     const title = templateProperty === undefined
       ? template ? 'Create ControlTemplate Resource' : 'Create Style Resource'
       : style ? 'Create Style Resource' : templateProperty === 'ItemsPanel' ? 'Create ItemsPanelTemplate Resource' : 'Create DataTemplate Resource';
@@ -976,6 +976,7 @@ async function attachShell(connection: DesignerConnection, documentId: number, e
         key: choice.applyToAll || choice.key === suggested || choice.key === '' ? undefined : choice.key,
         applyToAll: choice.applyToAll || undefined,
         targetPath: choice.targetPath,
+        ...(choice.ownerId !== undefined ? { ownerId: choice.ownerId } : {}),
         ...(templateProperty !== undefined ? { templateProperty } : {}),
       });
       // Visual Studio then edits the new template in place (Phase 15g); a template in another file stays as XAML.

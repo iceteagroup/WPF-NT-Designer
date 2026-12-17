@@ -324,18 +324,19 @@ public sealed class XamlModelService : ModelService
     }
 
     /// <summary>
-    /// Adds a resource (element markup with its x:Key) at the end of the root's resources (Phase 15b): into
-    /// <c>&lt;Root.Resources&gt;</c>, created when missing, or into the explicit ResourceDictionary it holds.
+    /// Adds a resource (element markup with its x:Key) at the end of an element's resources, the root's by default
+    /// (Phase 15b; Visual Studio's "Define in: This document" and its element): into <c>&lt;Element.Resources&gt;</c>,
+    /// created when missing, or into the explicit ResourceDictionary it holds.
     /// </summary>
-    internal XamlModelItem InsertResource(string markup)
+    internal XamlModelItem InsertResource(string markup, XamlModelItem? owner = null)
     {
-        XamlElement root = Document.Root;
-        string local = root.LocalName + ".Resources";
+        XamlElement Owner() => owner?.Element ?? Document.Root;
+        string local = Owner().LocalName + ".Resources";
         XamlElement? holder = Holder();
         if (holder is null)
         {
-            string name = (root.Prefix.Length == 0 ? string.Empty : root.Prefix + ":") + local;
-            Apply(XamlEditor.InsertElement(Document, root, 0, $"<{name}>\n</{name}>"));
+            string name = (Owner().Prefix.Length == 0 ? string.Empty : Owner().Prefix + ":") + local;
+            Apply(XamlEditor.InsertElement(Document, Owner(), 0, $"<{name}>\n</{name}>"));
             holder = Holder()!;
         }
 
@@ -343,7 +344,7 @@ public sealed class XamlModelService : ModelService
         XamlElement target = content is [{ LocalName: "ResourceDictionary" } dictionary] ? dictionary : holder;
         return InsertMarkup(ItemFor(target), target.Elements.Count(e => !e.IsPropertyElement), markup);
 
-        XamlElement? Holder() => Document.Root.Elements.FirstOrDefault(e => e.IsPropertyElement && e.LocalName == local);
+        XamlElement? Holder() => Owner().Elements.FirstOrDefault(e => e.IsPropertyElement && e.LocalName == local);
     }
 
     /// <summary>The keys (x:Key) used anywhere in the document.</summary>
@@ -389,7 +390,7 @@ public sealed class XamlModelService : ModelService
             prefix = "sys" + n.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        Apply(XamlEditor.SetAttribute(Document, Document.Root, "xmlns:" + prefix, "clr-namespace:System;assembly=mscorlib"));
+        Apply(XamlEditor.DeclareNamespace(Document, Document.Root, "xmlns:" + prefix, "clr-namespace:System;assembly=mscorlib"));
         return prefix;
     }
 
@@ -433,8 +434,11 @@ public sealed class XamlModelService : ModelService
             }
         }
 
-        // Not declared yet (a project or vendor control dropped from the toolbox): declare it on the root.
-        string uri = uris.Length > 0 ? uris[0] : $"{clr};assembly={assembly}";
+        // Not declared yet (a project or vendor control dropped from the toolbox): declare it on the root, beside the
+        // other declarations. A type of the project's own assembly is written without an assembly, as in Visual
+        // Studio's xmlns:local="clr-namespace:App" (WPF's markup compiler builds the project under a temporary name).
+        bool own = localAssembly is not null && localAssembly.GetName().Name == assembly;
+        string uri = uris.Length > 0 ? uris[0] : own ? clr : $"{clr};assembly={assembly}";
         string wanted = uris.Length > 0 ? SuggestedPrefix(type.Assembly, uri) ?? "local" : "local";
         string prefix = wanted;
         for (int n = 2; root.Attributes.Any(a => a.Name == "xmlns:" + prefix); n++)
@@ -442,7 +446,7 @@ public sealed class XamlModelService : ModelService
             prefix = wanted + n.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        Apply(XamlEditor.SetAttribute(Document, root, "xmlns:" + prefix, uri));
+        Apply(XamlEditor.DeclareNamespace(Document, root, "xmlns:" + prefix, uri));
         return prefix;
     }
 

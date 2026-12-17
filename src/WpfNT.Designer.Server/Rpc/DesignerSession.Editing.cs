@@ -634,7 +634,8 @@ internal sealed partial class DesignerSession
             return JsonSerializer.SerializeToElement(new ResourceCreateResult { Key = key }, ProtocolJsonContext.Default.ResourceCreateResult);
         }
 
-        await ApplyAsync(editor, () => editor.CreateResourceAsync(index, kind, p.Key, p.Kind == ResourceCreateKind.Convert ? p.PropertyName : p.TemplateProperty, p.ApplyToAll == true, sourceMarkup: sourceMarkup), cancellationToken);
+        int? owner = string.IsNullOrEmpty(p.OwnerId) ? null : ComponentIndex(editor, p.OwnerId);
+        await ApplyAsync(editor, () => editor.CreateResourceAsync(index, kind, p.Key, p.Kind == ResourceCreateKind.Convert ? p.PropertyName : p.TemplateProperty, p.ApplyToAll == true, sourceMarkup: sourceMarkup, owner: owner), cancellationToken);
         return JsonSerializer.SerializeToElement(new ResourceCreateResult { Key = editor.LastResourceKey }, ProtocolJsonContext.Default.ResourceCreateResult);
     }
 

@@ -14,10 +14,10 @@
         <TextBlock x:Name="title" Text="Order" Grid.ColumnSpan="2"/>
         <Canvas x:Name="board" Grid.Row="1">
             <Border x:Name="badge" Canvas.Left="10" Canvas.Top="10" Width="40" Height="20" Background="Gold"/>
-            <Ellipse Fill="Orange" Canvas.Left="60" Canvas.Top="30" Width="20" Height="20"/>
+            <Ellipse Fill="#FFF4F4F5" Stroke="Black" Canvas.Left="60" Canvas.Top="30" Width="20" Height="20"/>
         </Canvas>
         <DockPanel x:Name="dock" Grid.Row="1" Grid.Column="1">
-            <TextBox Text="TextBox" DockPanel.Dock="Bottom"/>
+            <TextBox TextWrapping="Wrap" Text="TextBox" DockPanel.Dock="Bottom"/>
             <StackPanel x:Name="stack" DockPanel.Dock="Top">
                 <CheckBox Content="CheckBox"/>
                 <Button x:Name="ok" Content="OK"/>

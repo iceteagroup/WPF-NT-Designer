@@ -65,7 +65,7 @@ public static class DesignFlags
                 string ignorable = root.Attribute($"{mc}:Ignorable")?.Value ?? string.Empty;
                 if (!ignorable.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(d, StringComparer.Ordinal))
                 {
-                    model.ItemFor(root).SetAttribute($"{mc}:Ignorable", ignorable.Length == 0 ? d : $"{ignorable} {d}");
+                    model.Apply(XamlEditor.DeclareNamespace(model.Document, model.Document.Root, $"{mc}:Ignorable", ignorable.Length == 0 ? d : $"{ignorable} {d}"));
                 }
 
                 item.SetAttribute($"{d}:{flag}", "True");

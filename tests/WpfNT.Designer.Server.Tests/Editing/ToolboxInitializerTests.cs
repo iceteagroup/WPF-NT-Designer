@@ -50,12 +50,23 @@ public sealed class ToolboxInitializerTests : IAsyncLifetime
     [InlineData("Calendar", """<Calendar Canvas.Left="10" Canvas.Top="20"/>""")]
     [InlineData("DatePicker", """<DatePicker Canvas.Left="10" Canvas.Top="20"/>""")]
     [InlineData("GridSplitter", """<GridSplitter Width="5" HorizontalAlignment="Center" Canvas.Left="10" Canvas.Top="20" Height="40"/>""")]
-    [InlineData("Polygon", """<Polygon Points="0,50 50,0 100,50" Stroke="Black" Canvas.Left="10" Canvas.Top="20" Width="120" Height="100"/>""")]
-    [InlineData("Polyline", """<Polyline Points="0,0 50,50 100,0" Stroke="Black" Canvas.Left="10" Canvas.Top="20" Width="120" Height="100"/>""")]
-    [InlineData("Path", """<Path Data="M0,0 L50,50" Stroke="Black" Canvas.Left="10" Canvas.Top="20" Width="120" Height="100"/>""")]
-    [InlineData("ScrollBar", """<ScrollBar Canvas.Left="10" Canvas.Top="20" Width="24" Height="120"/>""")]
+    [InlineData("Polygon", """<Polygon Points="0,50 50,0 100,50" Stroke="Black" Canvas.Left="10" Canvas.Top="20" Width="100" Height="100"/>""")]
+    [InlineData("Polyline", """<Polyline Points="0,0 50,50 100,0" Stroke="Black" Canvas.Left="10" Canvas.Top="20" Width="100" Height="100"/>""")]
+    [InlineData("Path", """<Path Data="M0,0 L50,50" Stroke="Black" Canvas.Left="10" Canvas.Top="20" Width="100" Height="100"/>""")]
+    [InlineData("ScrollBar", """<ScrollBar Canvas.Left="10" Canvas.Top="20" Height="120"/>""")]
+    [InlineData("Label", """<Label Content="Label" Canvas.Left="10" Canvas.Top="20"/>""")]
+    [InlineData("ToggleButton", """<ToggleButton Content="ToggleButton" Canvas.Left="10" Canvas.Top="20"/>""")]
+    [InlineData("TextBlock", """<TextBlock TextWrapping="Wrap" Text="TextBlock" Canvas.Left="10" Canvas.Top="20"/>""")]
+    [InlineData("TextBox", """<TextBox TextWrapping="Wrap" Text="TextBox" Canvas.Left="10" Canvas.Top="20" Width="120"/>""")]
+    [InlineData("ComboBox", """<ComboBox Canvas.Left="10" Canvas.Top="20" Width="120"/>""")]
+    [InlineData("Rectangle", """<Rectangle Fill="#FFF4F4F5" Stroke="Black" Canvas.Left="10" Canvas.Top="20" Width="100" Height="100"/>""")]
+    [InlineData("Ellipse", """<Ellipse Fill="#FFF4F4F5" Stroke="Black" Canvas.Left="10" Canvas.Top="20" Width="100" Height="100"/>""")]
+    [InlineData("Line", """<Line X2="100" Y2="100" Stroke="Black" Canvas.Left="10" Canvas.Top="20" Width="100" Height="100"/>""")]
+    [InlineData("Grid", """<Grid Canvas.Left="10" Canvas.Top="20" Width="100" Height="100"/>""")]
+    [InlineData("Frame", """<Frame Canvas.Left="10" Canvas.Top="20" Width="100" Height="100"/>""")]
+    [InlineData("Separator", """<Separator Canvas.Left="10" Canvas.Top="20" Width="120"/>""")]
     [InlineData("RichTextBox", """
-        <RichTextBox Canvas.Left="10" Canvas.Top="20" Width="120" Height="100">
+        <RichTextBox Canvas.Left="10" Canvas.Top="20" Width="100" Height="100">
                 <FlowDocument>
                     <Paragraph>
                         <Run Text="RichTextBox"/>
@@ -64,7 +75,7 @@ public sealed class ToolboxInitializerTests : IAsyncLifetime
             </RichTextBox>
         """)]
     [InlineData("ToolBarTray", """
-        <ToolBarTray Canvas.Left="10" Canvas.Top="20" Width="120" Height="100">
+        <ToolBarTray Canvas.Left="10" Canvas.Top="20" Width="100" Height="100">
                 <ToolBar/>
             </ToolBarTray>
         """)]
@@ -91,7 +102,7 @@ public sealed class ToolboxInitializerTests : IAsyncLifetime
     public async Task APopupDropsAndIsSelectedAndDeletedFromTheOutline()
     {
         string xaml = await DropAsync("Popup", "e0", 10, 20);
-        Assert.Contains("""<Popup Canvas.Left="10" Canvas.Top="20" Width="120" Height="100"/>""", xaml, StringComparison.Ordinal);
+        Assert.Contains("""<Popup Canvas.Left="10" Canvas.Top="20" Width="100" Height="100"/>""", xaml, StringComparison.Ordinal);
         JsonElement popup = (await designer.Request("document/outline", $$$"""{"documentId":{{{documentId}}}}""")).GetProperty("nodes").EnumerateArray().Single(n => n.GetProperty("typeName").GetString() == "Popup");
         string id = popup.GetProperty("componentId").GetString()!;
         bool sized = popup.TryGetProperty("bounds", out JsonElement bounds) && bounds.ValueKind == JsonValueKind.Object && bounds.GetProperty("width").GetDouble() > 0;

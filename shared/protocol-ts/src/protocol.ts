@@ -889,6 +889,7 @@ export interface ResourceCreateParams {
   propertyName?: string;
   targetPath?: string;
   templateProperty?: string;
+  ownerId?: string;
 }
 
 export interface ResourceCreateResult {
@@ -926,6 +927,11 @@ export interface ResourceItem {
   definition: PropertyLocateResult;
 }
 
+export interface ResourceOwner {
+  componentId: string;
+  name: string;
+}
+
 export interface ResourceRenameParams {
   documentId: number;
   scope: string;
@@ -959,10 +965,12 @@ export interface ResourceTarget {
   kind: string;
   path?: string;
   name: string;
+  owners?: ResourceOwner[];
 }
 
 export interface ResourceTargetsParams {
   documentId: number;
+  componentId?: string;
 }
 
 export interface ResourceTargetsResult {
@@ -2064,6 +2072,7 @@ export const schema: Readonly<Record<string, Readonly<Record<string, FieldSchema
     propertyName: { kind: 'string', optional: true },
     targetPath: { kind: 'string', optional: true },
     templateProperty: { kind: 'string', optional: true },
+    ownerId: { kind: 'string', optional: true },
   },
   ResourceCreateResult: {
     key: { kind: 'string', optional: true },
@@ -2095,6 +2104,10 @@ export const schema: Readonly<Record<string, Readonly<Record<string, FieldSchema
     componentId: { kind: 'string', optional: true },
     definition: { kind: 'object', type: 'PropertyLocateResult' },
   },
+  ResourceOwner: {
+    componentId: { kind: 'string' },
+    name: { kind: 'string' },
+  },
   ResourceRenameParams: {
     documentId: { kind: 'integer' },
     scope: { kind: 'string' },
@@ -2124,9 +2137,11 @@ export const schema: Readonly<Record<string, Readonly<Record<string, FieldSchema
     kind: { kind: 'string' },
     path: { kind: 'string', optional: true },
     name: { kind: 'string' },
+    owners: { kind: 'array', items: { kind: 'object', type: 'ResourceOwner' }, optional: true },
   },
   ResourceTargetsParams: {
     documentId: { kind: 'integer' },
+    componentId: { kind: 'string', optional: true },
   },
   ResourceTargetsResult: {
     targets: { kind: 'array', items: { kind: 'object', type: 'ResourceTarget' } },

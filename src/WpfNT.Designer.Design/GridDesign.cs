@@ -34,7 +34,7 @@ public static class GridTracks
             double total = sizes[0];
             definitions.Add(NewDefinition(grid, rows, Star(offset)));
             definitions.Add(NewDefinition(grid, rows, Star(total - offset)));
-            Shift(grid, rows, 0, 1, inTrack: (0, offset));
+            Shift(grid, rows, 0, 1, inTrack: (0, offset, total));
             return 1;
         }
 
@@ -53,7 +53,7 @@ public static class GridTracks
         bool pixel = size is not null && double.TryParse(size, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
         split.Properties[SizeName(rows)].SetValue(pixel ? Format(left) : Star(left));
         definitions.Insert(index + 1, NewDefinition(grid, rows, pixel ? Format(right) : Star(right)));
-        Shift(grid, rows, index, 1, inTrack: (index, left));
+        Shift(grid, rows, index, 1, inTrack: (index, left, sizes[index]));
         return index + 1;
     }
 
@@ -378,8 +378,10 @@ public static class GridTracks
 
     // Children after the split track move one on; children in the split track whose start is past the split move too.
     // A child that straddles the split (starts before it and ends after it) spans the new track too, so it keeps its
-    // place and size (Visual Studio's rails).
-    private static void Shift(ModelItem grid, bool rows, int index, int by, (int Track, double Split) inTrack)
+    // place and size. Nothing jumps (Visual Studio's rails): a child that moves into the new track has its margin rebased
+    // to that track's start, and a child that stays before the split and is placed from the track's far side has that
+    // margin rebased to the split.
+    private static void Shift(ModelItem grid, bool rows, int index, int by, (int Track, double Split, double Size) inTrack)
     {
         double split = inTrack.Split + Offset(grid, rows, inTrack.Track);
         foreach (ModelItem child in grid.Content.ToList())
@@ -406,12 +408,51 @@ public static class GridTracks
             if (value == inTrack.Track && extent is { } e && e.start >= split)
             {
                 SetCell(cell, value + by);
+                Rebase(child, rows, near: inTrack.Split, far: 0);
             }
             else if (extent is { } x ? x.end > split : value < inTrack.Track)
             {
                 SetSpan(span, length + by);
             }
+            else if (value + length - 1 == inTrack.Track)
+            {
+                // Stays before the split, in a cell that now ends at the split.
+                Rebase(child, rows, near: 0, far: inTrack.Size - inTrack.Split);
+            }
         }
+    }
+
+    // Takes a cell's moved edges off the margin sides the child's alignment measures from (a written margin only).
+    private static void Rebase(ModelItem child, bool rows, double near, double far)
+    {
+        ModelProperty property = child.Properties["Margin"];
+        string? text = property.SourceText;
+        if (string.IsNullOrWhiteSpace(text) || text.TrimStart().StartsWith('{'))
+        {
+            return;
+        }
+
+        bool fromNear, fromFar;
+        if (rows)
+        {
+            VerticalAlignment v = GridPlacementAdapter.Vertical(child);
+            (fromNear, fromFar) = (v is VerticalAlignment.Top or VerticalAlignment.Stretch, v is VerticalAlignment.Bottom or VerticalAlignment.Stretch);
+        }
+        else
+        {
+            HorizontalAlignment h = GridPlacementAdapter.Horizontal(child);
+            (fromNear, fromFar) = (h is HorizontalAlignment.Left or HorizontalAlignment.Stretch, h is HorizontalAlignment.Right or HorizontalAlignment.Stretch);
+        }
+
+        double n = fromNear ? near : 0, f = fromFar ? far : 0;
+        if (n == 0 && f == 0)
+        {
+            return;
+        }
+
+        Thickness m = Place.SourceMarginOf(child);
+        m = rows ? new Thickness(m.Left, m.Top - n, m.Right, m.Bottom - f) : new Thickness(m.Left - n, m.Top, m.Right - f, m.Bottom);
+        property.SetValue(GridPlacementAdapter.FormatMargin(m));
     }
 
     private static double Offset(ModelItem grid, bool rows, int track)
@@ -498,17 +539,5 @@ public sealed class GridActions : ActionProvider
         {
             GridTracks.Remove(grid, rows, count - 1);
         }
-    }
-}
-
-/// <summary>A dropped Grid starts with one row and one column (so its rails show at once).</summary>
-public sealed class GridInitializer : DefaultInitializer
-{
-    /// <inheritdoc/>
-    public override void InitializeDefaults(ModelItem item)
-    {
-        ArgumentNullException.ThrowIfNull(item);
-        item.Properties["RowDefinitions"].Collection.Add(ModelFactory.CreateItem(item.Context, typeof(RowDefinition)));
-        item.Properties["ColumnDefinitions"].Collection.Add(ModelFactory.CreateItem(item.Context, typeof(ColumnDefinition)));
     }
 }

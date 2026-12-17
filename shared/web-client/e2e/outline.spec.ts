@@ -111,7 +111,8 @@ test('rows dragged in a separate outline page move the elements', async ({ page 
 
 // Phase 16m: the eye and padlock of Visual Studio's Document Outline (d:IsHidden, d:IsLocked), and the element context
 // menu in the separate outline page.
-const DESIGN_NAMESPACES = ' xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d"';
+// Declared beside the other namespaces, one per line as they are (where Visual Studio puts them).
+const DESIGN_NAMESPACES = '\n            xmlns:d="http://schemas.microsoft.com/expression/blend/2008"\n            xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"\n            mc:Ignorable="d"';
 
 async function boundsOf(page: Page, name: string): Promise<number[]> {
   await row(page, name).click();
@@ -133,7 +134,7 @@ test('the eye hides an element on the surface only, and its children with it', a
 
   const text = await saved(page);
   expect(text).toBe(VIEW
-    .replace('Background="White">', `Background="White"${DESIGN_NAMESPACES}>`)
+    .replace('xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"', `xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"${DESIGN_NAMESPACES}`)
     .replace('BorderThickness="1"/>', 'BorderThickness="1" d:IsHidden="True"/>')
     .replace('<Canvas x:Name="canvas" Height="80">', '<Canvas x:Name="canvas" Height="80" d:IsHidden="True">'));
 
@@ -149,7 +150,7 @@ test('a locked element shows the padlock glyph and cannot be dragged', async ({ 
   await expect(row(page, 'd').locator('.outline-lock')).toHaveAttribute('aria-pressed', 'true');
   const locked = await saved(page);
   expect(locked).toBe(VIEW
-    .replace('Background="White">', `Background="White"${DESIGN_NAMESPACES}>`)
+    .replace('xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"', `xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"${DESIGN_NAMESPACES}`)
     .replace('Canvas.Top="20" Content="D"/>', 'Canvas.Top="20" Content="D" d:IsLocked="True"/>'));
 
   // Selected, it shows the padlock and no handles.

@@ -43,15 +43,20 @@ public sealed partial class DesignCommands
     /// For Edit a Copy of an additional template defined in App.xaml or a dictionary, its text there
     /// (<see cref="ExternalTemplateMarkup"/>; Phase 16q), copied in place of the live value.
     /// </param>
+    /// <param name="owner">
+    /// The element whose resources get the resource in this document: the element itself or one of its ancestors
+    /// (Visual Studio's "Define in: This document" element); null for the root.
+    /// </param>
     /// <returns>The result, the key used and, for another file, the resource's markup.</returns>
-    public (CommandResult Result, string? Key, string? Markup) CreateStyleResource(int index, string kind, string? key, bool applyToAll, IReadOnlySet<string>? externalKeys = null, string? templateProperty = null, string? sourceMarkup = null)
+    public (CommandResult Result, string? Key, string? Markup) CreateStyleResource(int index, string kind, string? key, bool applyToAll, IReadOnlySet<string>? externalKeys = null, string? templateProperty = null, string? sourceMarkup = null, int? owner = null)
     {
         if (templateProperty is not null && templateProperty != "Template")
         {
-            return CreateAdditionalResource(index, kind, templateProperty, key, externalKeys, sourceMarkup);
+            return CreateAdditionalResource(index, kind, templateProperty, key, externalKeys, sourceMarkup, owner);
         }
 
         XamlModelItem item = model.ItemAt(index);
+        XamlModelItem? holder = ResourceOwner(item, owner);
         bool template = kind.StartsWith("template", StringComparison.Ordinal);
         bool copy = kind.EndsWith("Copy", StringComparison.Ordinal);
         if (kind is not ("styleCopy" or "styleEmpty" or "templateCopy" or "templateEmpty"))
@@ -114,7 +119,7 @@ public sealed partial class DesignCommands
                 // One element at a time: the brushes and the focus visual first, so the copy's StaticResources find them.
                 foreach (string piece in pieces ?? [markup])
                 {
-                    model.InsertResource(piece);
+                    model.InsertResource(piece, holder);
                 }
             }
 
@@ -138,10 +143,12 @@ public sealed partial class DesignCommands
     /// For a resource defined in another file, the keys used there (see <see cref="CreateStyleResource"/>); the markup is
     /// returned with <see cref="SystemPrefixMarker"/> in place of the System namespace's prefix.
     /// </param>
+    /// <param name="owner">The element whose resources get the resource (see <see cref="CreateStyleResource"/>); null for the root.</param>
     /// <returns>The result, the key used and, for another file, the resource's markup.</returns>
-    public (CommandResult Result, string Key, string? Markup) ConvertToResource(int index, string property, string? key, IReadOnlySet<string>? externalKeys = null)
+    public (CommandResult Result, string Key, string? Markup) ConvertToResource(int index, string property, string? key, IReadOnlySet<string>? externalKeys = null, int? owner = null)
     {
         XamlModelItem item = model.ItemAt(index);
+        XamlModelItem? holder = ResourceOwner(item, owner);
         RequireWpfDocument(prefixed: externalKeys is null);
         System.Reflection.PropertyInfo info = item.ItemType.GetProperty(property)
             ?? throw new ArgumentException($"{item.ItemType.Name} has no property '{property}'.", nameof(property));
@@ -184,15 +191,46 @@ public sealed partial class DesignCommands
 
             if (externalKeys is null)
             {
-                model.InsertResource(markup.Contains('\u0001', StringComparison.Ordinal) ? markup.Replace(SystemPrefixMarker, model.SystemPrefix(), StringComparison.Ordinal) : markup);
+                model.InsertResource(markup.Contains('\u0001', StringComparison.Ordinal) ? markup.Replace(SystemPrefixMarker, model.SystemPrefix(), StringComparison.Ordinal) : markup, holder);
             }
 
-            // The root's attributes are read before its own resources, so the root refers to them dynamically; resources
-            // of the application or a dictionary are there before the document loads.
-            item.Properties[property].SetValue($"{{{W(item.Parent is null && externalKeys is null ? "DynamicResource" : "StaticResource")} {resourceKey}}}");
+            // An element's attributes are read before its own resources, so an element whose own resources get it (the
+            // root by default) refers to them dynamically; resources of the application or a dictionary are there
+            // before the document loads.
+            bool own = externalKeys is null && (holder is null ? item.Parent is null : holder == item);
+            item.Properties[property].SetValue($"{{{W(own ? "DynamicResource" : "StaticResource")} {resourceKey}}}");
         });
         return (result, resourceKey, externalKeys is null ? null : markup);
     }
+
+    // The element whose resources get a new resource: the element itself or one of its ancestors that has resources
+    // (a FrameworkElement or FrameworkContentElement), or null for the root.
+    private XamlModelItem? ResourceOwner(XamlModelItem item, int? owner)
+    {
+        if (owner is not int index || index == 0)
+        {
+            return null;
+        }
+
+        XamlModelItem candidate = model.ItemAt(index);
+        for (WpfNT.Designer.Extensibility.Model.ModelItem? at = item; at is not null; at = at.Parent)
+        {
+            if (at == candidate)
+            {
+                return HasResources(candidate.ItemType)
+                    ? candidate
+                    : throw new InvalidOperationException($"{candidate.ItemType.Name} has no resources to define a resource in.");
+            }
+        }
+
+        throw new InvalidOperationException($"A resource for {item.ItemType.Name} can be defined in its own resources or an ancestor's, not in {candidate.ItemType.Name}'s.");
+    }
+
+    /// <summary>Whether elements of a type have resources (Resources): FrameworkElement and FrameworkContentElement.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns>Whether it has resources.</returns>
+    public static bool HasResources(Type type) =>
+        typeof(FrameworkElement).IsAssignableFrom(type) || typeof(FrameworkContentElement).IsAssignableFrom(type);
 
     /// <summary>Stands for the prefix of the CLR System namespace in resource markup for another file (sys:Double).</summary>
     public const string SystemPrefixMarker = "\u0001sys";

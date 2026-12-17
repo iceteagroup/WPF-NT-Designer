@@ -26,7 +26,7 @@ public abstract class PropertyInitializer : DefaultInitializer
     }
 }
 
-/// <summary>Content controls get their type name as content (Button, CheckBox, RadioButton).</summary>
+/// <summary>Content controls get their type name as content (Button, CheckBox, RadioButton, Label, ToggleButton, RepeatButton).</summary>
 public sealed class ContentInitializer : DefaultInitializer
 {
     /// <inheritdoc/>
@@ -37,13 +37,14 @@ public sealed class ContentInitializer : DefaultInitializer
     }
 }
 
-/// <summary>Text elements get their type name as text (TextBlock, TextBox).</summary>
+/// <summary>Text elements wrap and get their type name as text (TextBlock, TextBox), as Visual Studio drops them.</summary>
 public sealed class TextInitializer : DefaultInitializer
 {
     /// <inheritdoc/>
     public override void InitializeDefaults(ModelItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
+        item.Properties["TextWrapping"].SetValue("Wrap");
         item.Properties["Text"].SetValue(item.ItemType.Name);
     }
 }
@@ -54,11 +55,14 @@ public sealed class ProgressBarInitializer() : PropertyInitializer(("Value", "50
 /// <summary>A border starts with a thin black line.</summary>
 public sealed class BorderInitializer() : PropertyInitializer(("BorderBrush", "Black"), ("BorderThickness", "1"));
 
-/// <summary>A rectangle starts filled.</summary>
-public sealed class RectangleInitializer() : PropertyInitializer(("Fill", "SteelBlue"));
+/// <summary>A rectangle starts filled light grey with a black stroke, as Visual Studio drops it.</summary>
+public sealed class RectangleInitializer() : PropertyInitializer(("Fill", "#FFF4F4F5"), ("Stroke", "Black"));
 
-/// <summary>An ellipse starts filled.</summary>
-public sealed class EllipseInitializer() : PropertyInitializer(("Fill", "Orange"));
+/// <summary>An ellipse starts filled light grey with a black stroke, as Visual Studio drops it.</summary>
+public sealed class EllipseInitializer() : PropertyInitializer(("Fill", "#FFF4F4F5"), ("Stroke", "Black"));
+
+/// <summary>A line starts as a diagonal with a stroke, so it shows.</summary>
+public sealed class LineInitializer() : PropertyInitializer(("X2", "100"), ("Y2", "100"), ("Stroke", "Black"));
 
 /// <summary>A grid splitter starts 5 wide and centred, as Visual Studio drops it (Phase 16o); in a Grid it only gets the cell.</summary>
 public sealed class GridSplitterInitializer() : PropertyInitializer(("Width", "5"), ("HorizontalAlignment", "Center"));

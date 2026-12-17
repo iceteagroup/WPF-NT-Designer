@@ -97,7 +97,7 @@ public sealed class ProjectReloadTests : IAsyncLifetime
         await designer.Request("component/add", $$$"""{"documentId":{{{documentId}}},"toolboxItemId":"project:CustomControls:CustomControls.Badge","parentId":"e0","bounds":{"x":20,"y":30,"width":0,"height":0}}""");
         await designer.Request("document/save", $$$"""{"documentId":{{{documentId}}}}""");
         string saved = (await File.ReadAllTextAsync(view)).ReplaceLineEndings("\n");
-        Assert.StartsWith("<Canvas xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" Width=\"300\" Height=\"200\" xmlns:local=\"clr-namespace:CustomControls;assembly=CustomControls\">\n", saved, StringComparison.Ordinal);
+        Assert.StartsWith("<Canvas xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:local=\"clr-namespace:CustomControls\" Width=\"300\" Height=\"200\">\n", saved, StringComparison.Ordinal);
         Assert.Contains("<local:Badge ", saved, StringComparison.Ordinal);
         Assert.Contains("Canvas.Left=\"20\"", saved, StringComparison.Ordinal);
     }

@@ -39,20 +39,28 @@ internal static class Place
         }
     }
 
-    /// <summary>Writes Width/Height when resized, when already set, or when forced.</summary>
+    /// <summary>
+    /// Writes Width/Height when forced, or when resized or already set and that dimension changes: as in Visual Studio,
+    /// a move or nudge leaves the size alone (a {StaticResource} or binding stays), and a handle that drags one side
+    /// writes only that dimension.
+    /// </summary>
     public static void Size(PlacementRequest r, bool force)
     {
         ModelItem item = r.Item;
-        if (force || r.IsResize || item.Properties["Width"].IsSet)
+        if (force || ((r.IsResize || item.Properties["Width"].IsSet) && Changes(item, r.Bounds.Width, width: true)))
         {
             item.Properties["Width"].SetValue(Format(r.Bounds.Width));
         }
 
-        if (force || r.IsResize || item.Properties["Height"].IsSet)
+        if (force || ((r.IsResize || item.Properties["Height"].IsSet) && Changes(item, r.Bounds.Height, width: false)))
         {
             item.Properties["Height"].SetValue(Format(r.Bounds.Height));
         }
     }
+
+    /// <summary>Whether a width or height differs from the element's laid-out one (or the element is not laid out yet).</summary>
+    public static bool Changes(ModelItem item, double value, bool width) =>
+        item.View is not { } view || Math.Abs((width ? view.Bounds.Width : view.Bounds.Height) - value) >= 0.5;
 
     public static Rect ContentOf(ModelItem panel) => panel.View?.ContentBounds ?? panel.View?.Bounds ?? default;
 }
@@ -147,12 +155,12 @@ public class GridPlacementAdapter : PlacementAdapter
                 h == HorizontalAlignment.Left ? old.Right : right,
                 v == VerticalAlignment.Top ? old.Bottom : bottom);
             item.Properties["Margin"].SetValue(FormatMargin(margin));
-            if (item.Properties["Width"].IsSet || (request.IsResize && h != HorizontalAlignment.Stretch))
+            if ((item.Properties["Width"].IsSet || (request.IsResize && h != HorizontalAlignment.Stretch)) && Place.Changes(item, request.Bounds.Width, width: true))
             {
                 item.Properties["Width"].SetValue(Place.Format(request.Bounds.Width));
             }
 
-            if (item.Properties["Height"].IsSet || (request.IsResize && v != VerticalAlignment.Stretch))
+            if ((item.Properties["Height"].IsSet || (request.IsResize && v != VerticalAlignment.Stretch)) && Place.Changes(item, request.Bounds.Height, width: false))
             {
                 item.Properties["Height"].SetValue(Place.Format(request.Bounds.Height));
             }
@@ -189,20 +197,25 @@ public class GridPlacementAdapter : PlacementAdapter
     private static bool IsChildOf(ModelItem item, ModelItem panel) =>
         item.View?.PlatformObject is FrameworkElement element && panel.View?.PlatformObject is { } live && ReferenceEquals(element.Parent, live);
 
-    private static HorizontalAlignment Horizontal(ModelItem item) =>
+    internal static HorizontalAlignment Horizontal(ModelItem item) =>
         Enum.TryParse(item.Properties["HorizontalAlignment"].SourceText, ignoreCase: true, out HorizontalAlignment h) ? h
             : item.View?.PlatformObject is FrameworkElement e ? e.HorizontalAlignment : HorizontalAlignment.Stretch;
 
-    private static VerticalAlignment Vertical(ModelItem item) =>
+    internal static VerticalAlignment Vertical(ModelItem item) =>
         Enum.TryParse(item.Properties["VerticalAlignment"].SourceText, ignoreCase: true, out VerticalAlignment v) ? v
             : item.View?.PlatformObject is FrameworkElement e ? e.VerticalAlignment : VerticalAlignment.Stretch;
 
-    private static string FormatMargin(Thickness m) =>
+    internal static string FormatMargin(Thickness m) =>
         m.Left == m.Right && m.Top == m.Bottom && m.Left == m.Top ? Place.Format(m.Left)
             : $"{Place.Format(m.Left)},{Place.Format(m.Top)},{Place.Format(m.Right)},{Place.Format(m.Bottom)}";
 
     private static void Span(ModelProperty property, int value)
     {
+        if (property.IsSet && property.ComputedValue is int current && current == Math.Max(1, value))
+        {
+            return; // unchanged, as written (an attribute or a property element)
+        }
+
         if (value <= 1)
         {
             if (property.IsSet)
@@ -258,9 +271,9 @@ public class GridPlacementAdapter : PlacementAdapter
     private static void Cell(ModelProperty property, int value)
     {
         string text = value.ToString(CultureInfo.InvariantCulture);
-        if (property.SourceText?.Trim() == text)
+        if (property.SourceText?.Trim() == text || (property.IsSet && property.ComputedValue is int current && current == value))
         {
-            // Unchanged: an explicit Grid.Column="0" stays as written.
+            // Unchanged: an explicit Grid.Column="0" (or a <Grid.Row>0</Grid.Row> property element) stays as written.
             return;
         }
 
@@ -297,7 +310,7 @@ public sealed class FlowPlacementAdapter : PlacementAdapter
         ArgumentNullException.ThrowIfNull(request);
         if (request.IsResize)
         {
-            Place.Size(request, force: true);
+            Place.Size(request, force: false);
         }
     }
 }

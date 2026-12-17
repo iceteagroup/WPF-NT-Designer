@@ -627,6 +627,12 @@ public sealed record ResourceCreateParams
     /// the control's <c>Template</c> when omitted.
     /// </summary>
     public string? TemplateProperty { get; init; }
+
+    /// <summary>
+    /// Gets, for this document, the element whose resources get the resource (Visual Studio's "Define in: This document"
+    /// element choice): the element or one of its ancestors, one of <c>resource/targets</c>' owners; the root when missing.
+    /// </summary>
+    public string? OwnerId { get; init; }
 }
 
 /// <summary>Lists where <c>resource/create</c> can define a resource (Visual Studio's "Define in"; Phase 15e).</summary>
@@ -635,6 +641,9 @@ public sealed record ResourceTargetsParams
 {
     /// <summary>Gets the document.</summary>
     public required int DocumentId { get; init; }
+
+    /// <summary>Gets the element the resource is for; with it, this document's target lists the elements it can go in.</summary>
+    public string? ComponentId { get; init; }
 }
 
 /// <summary>Result of <c>resource/targets</c>: this document first, then the application and its dictionaries.</summary>
@@ -654,6 +663,22 @@ public sealed record ResourceTarget
     public string? Path { get; init; }
 
     /// <summary>Gets the name to show ("This document", "Application", the dictionary's file name).</summary>
+    public required string Name { get; init; }
+
+    /// <summary>
+    /// Gets, for this document when <c>resource/targets</c> names an element, the elements whose resources can get the
+    /// resource: the root first, then each ancestor down to the element itself (Visual Studio's second "Define in" list).
+    /// </summary>
+    public ResourceOwner[]? Owners { get; init; }
+}
+
+/// <summary>An element whose resources can get a new resource.</summary>
+public sealed record ResourceOwner
+{
+    /// <summary>Gets the element.</summary>
+    public required string ComponentId { get; init; }
+
+    /// <summary>Gets the name to show: its type, and its name when it has one ("Grid", "Button ok").</summary>
     public required string Name { get; init; }
 }
 

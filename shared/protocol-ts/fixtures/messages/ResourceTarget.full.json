@@ -1,5 +1,11 @@
 {
   "kind": "kind-1",
   "path": "path-2",
-  "name": "name-3"
+  "name": "name-3",
+  "owners": [
+    {
+      "componentId": "componentId-6",
+      "name": "name-7"
+    }
+  ]
 }

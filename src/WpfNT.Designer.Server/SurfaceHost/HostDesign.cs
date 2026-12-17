@@ -809,8 +809,8 @@ internal sealed class HostDesign
         int index = edit.Target ?? -1;
         IReadOnlySet<string>? external = r.ExternalKeys is null ? null : new HashSet<string>(r.ExternalKeys, StringComparer.Ordinal);
         (CommandResult result, string? key, string? markup) = r.Kind == "convert"
-            ? Commands.ConvertToResource(index, r.Property ?? throw new ArgumentException("Name the property to convert."), r.Key, external)
-            : Commands.CreateStyleResource(index, r.Kind, r.Key, r.ApplyToAll, external, r.Kind.StartsWith("template", StringComparison.Ordinal) ? r.Property : null, r.SourceMarkup);
+            ? Commands.ConvertToResource(index, r.Property ?? throw new ArgumentException("Name the property to convert."), r.Key, external, r.Owner)
+            : Commands.CreateStyleResource(index, r.Kind, r.Key, r.ApplyToAll, external, r.Kind.StartsWith("template", StringComparison.Ordinal) ? r.Property : null, r.SourceMarkup, r.Owner);
         lastResourceKey = key;
         lastResourceMarkup = markup;
         return result;

@@ -692,6 +692,32 @@ public sealed class LoaderTests : IDisposable
         Assert.Contains(messages, m => m.StartsWith("Button could not be loaded: ", StringComparison.Ordinal) && m.Contains("Middle", StringComparison.Ordinal));
     }
 
+    // NT-12: a merged dictionary that does not load (here an assembly that does not exist) is left out with its own
+    // problem reported; the rest of the document loads (it used to fail as a whole, about a placeholder Border).
+    [Fact]
+    public async Task AMissingMergedDictionaryIsLeftOut()
+    {
+        const string xaml = """
+            <Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Width="200" Height="100">
+                <Grid.Resources>
+                    <ResourceDictionary>
+                        <ResourceDictionary.MergedDictionaries>
+                            <ResourceDictionary Source="/Missing;component/Themes/Missing.xaml"/>
+                        </ResourceDictionary.MergedDictionaries>
+                        <SolidColorBrush x:Key="Accent" Color="Red" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"/>
+                    </ResourceDictionary>
+                </Grid.Resources>
+                <Button Content="OK" Background="{StaticResource Accent}"/>
+            </Grid>
+            """;
+        (string[] messages, string root, int children) = await Load(xaml, r => (r.Diagnostics.Select(d => d.Message).ToArray(), r.Root.GetType().Name, ((System.Windows.Controls.Panel)r.Root).Children.Count));
+        Assert.Equal("Grid", root);
+        Assert.Equal(1, children);
+        string message = Assert.Single(messages);
+        Assert.StartsWith("ResourceDictionary could not be loaded: ", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Border", message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task UnknownTypesBecomePlaceholders()
     {

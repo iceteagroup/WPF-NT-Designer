@@ -204,7 +204,7 @@ public static class DataBindings
             string ignorable = root.Attribute($"{mc}:Ignorable")?.Value ?? string.Empty;
             if (!ignorable.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(d, StringComparer.Ordinal))
             {
-                s.Apply(XamlEditor.SetAttribute(s.Document, root, $"{mc}:Ignorable", ignorable.Length == 0 ? d : $"{ignorable} {d}"));
+                s.Apply(XamlEditor.DeclareNamespace(s.Document, root, $"{mc}:Ignorable", ignorable.Length == 0 ? d : $"{ignorable} {d}"));
             }
 
             string prefix = s.PrefixFor(type);
@@ -705,7 +705,7 @@ public static class DataBindings
             prefix = preferred + n.ToString(CultureInfo.InvariantCulture);
         }
 
-        s.Apply(XamlEditor.SetAttribute(s.Document, root, XmlnsPrefix + prefix, uri));
+        s.Apply(XamlEditor.DeclareNamespace(s.Document, root, XmlnsPrefix + prefix, uri));
         return prefix;
     }
 

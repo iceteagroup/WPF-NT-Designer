@@ -6,5 +6,6 @@
   "applyToAll": true,
   "propertyName": "propertyName-6",
   "targetPath": "targetPath-7",
-  "templateProperty": "templateProperty-8"
+  "templateProperty": "templateProperty-8",
+  "ownerId": "ownerId-9"
 }
