@@ -22,14 +22,20 @@ internal static class AgentConfigs
     private static readonly JsonDocumentOptions Lenient = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
+    /// <summary>The WPF NT docs' MCP server (search and read the docs), written beside the launcher's entry.</summary>
+    public const string DocsName = "wpf-nt-docs";
+
+    /// <summary>The docs' MCP server's address (streamable HTTP).</summary>
+    public const string DocsUrl = "https://wpf-nt.org/mcp";
+
     /// <summary>The agents whose config files the launcher knows: the name, the file, whether the agent is installed.</summary>
     public static IReadOnlyList<Agent> Known(string home, string? localAppData) =>
     [
         new("Claude Code", Path.Combine(home, ".claude.json"), File.Exists(Path.Combine(home, ".claude.json")) || Directory.Exists(Path.Combine(home, ".claude")), Format.ClaudeCode),
         new("GitHub Copilot CLI", Path.Combine(home, ".copilot", "mcp-config.json"), Directory.Exists(Path.Combine(home, ".copilot")), Format.Copilot),
         new("Visual Studio", Path.Combine(home, ".mcp.json"), OperatingSystem.IsWindows() && localAppData is not null && Directory.Exists(Path.Combine(localAppData, "Microsoft", "VisualStudio")), Format.VisualStudio),
-        new("Cursor", Path.Combine(home, ".cursor", "mcp.json"), Directory.Exists(Path.Combine(home, ".cursor")), Format.McpServers),
-        new("Gemini CLI", Path.Combine(home, ".gemini", "settings.json"), Directory.Exists(Path.Combine(home, ".gemini")), Format.McpServers),
+        new("Cursor", Path.Combine(home, ".cursor", "mcp.json"), Directory.Exists(Path.Combine(home, ".cursor")), Format.Cursor),
+        new("Gemini CLI", Path.Combine(home, ".gemini", "settings.json"), Directory.Exists(Path.Combine(home, ".gemini")), Format.Gemini),
         new("Junie", Path.Combine(home, ".junie", "mcp", "mcp.json"), Directory.Exists(Path.Combine(home, ".junie")), Format.McpServers),
         new("Codex", Path.Combine(home, ".codex", "config.toml"), Directory.Exists(Path.Combine(home, ".codex")), Format.CodexToml),
     ];
@@ -123,6 +129,19 @@ internal static class AgentConfigs
         return entry;
     }
 
+    /// <summary>
+    ///  The docs' MCP server's entry in an agent's own shape: none for Codex (its file's remote entries differ between
+    ///  versions, and an entry a version does not read could stop it from starting).
+    /// </summary>
+    public static JsonObject? DocsEntry(Format format) => format switch
+    {
+        Format.ClaudeCode or Format.VisualStudio => new JsonObject { ["type"] = "http", ["url"] = DocsUrl },
+        Format.Copilot => new JsonObject { ["type"] = "http", ["url"] = DocsUrl, ["tools"] = new JsonArray("*") },
+        Format.Cursor or Format.McpServers => new JsonObject { ["url"] = DocsUrl },
+        Format.Gemini => new JsonObject { ["httpUrl"] = DocsUrl },
+        _ => null,
+    };
+
     internal static string? Json(string? text, Format format, LauncherCommand command, bool remove)
     {
         JsonObject config = string.IsNullOrWhiteSpace(text)
@@ -130,19 +149,23 @@ internal static class AgentConfigs
             : JsonNode.Parse(text, documentOptions: Lenient) as JsonObject ?? throw new InvalidOperationException("its top level is not a JSON object");
         string section = format == Format.VisualStudio ? "servers" : "mcpServers";
         JsonObject? servers = config[section] as JsonObject;
-        if (remove)
+        bool changed = false;
+        foreach ((string name, JsonObject? entry) in new[] { (Discovery.ServerName, (JsonObject?)Entry(command, format)), (DocsName, DocsEntry(format)) })
         {
-            if (servers is null || !servers.Remove(Discovery.ServerName))
+            if (entry is null)
             {
-                return text;
+                continue;
             }
-        }
-        else
-        {
-            JsonObject entry = Entry(command, format);
-            if (servers?[Discovery.ServerName] is JsonNode existing && JsonNode.DeepEquals(existing, entry))
+
+            if (remove)
             {
-                return text;
+                changed |= servers?.Remove(name) == true;
+                continue;
+            }
+
+            if (servers?[name] is JsonNode existing && JsonNode.DeepEquals(existing, entry))
+            {
+                continue;
             }
 
             if (servers is null)
@@ -151,10 +174,11 @@ internal static class AgentConfigs
                 config[section] = servers;
             }
 
-            servers[Discovery.ServerName] = entry;
+            servers[name] = entry;
+            changed = true;
         }
 
-        return config.ToJsonString(Indented) + Environment.NewLine;
+        return changed ? config.ToJsonString(Indented) + Environment.NewLine : text;
     }
 
     internal static string? Toml(string? text, LauncherCommand command, bool remove)
@@ -231,8 +255,14 @@ internal enum Format
     /// <summary>Visual Studio's %USERPROFILE%\.mcp.json: servers, type stdio.</summary>
     VisualStudio,
 
-    /// <summary>mcpServers with command and args (Cursor, Gemini CLI).</summary>
+    /// <summary>mcpServers with command and args, a remote server's url (Junie).</summary>
     McpServers,
+
+    /// <summary>Cursor's ~/.cursor/mcp.json: mcpServers with command and args, a remote server's url.</summary>
+    Cursor,
+
+    /// <summary>Gemini CLI's settings.json: mcpServers with command and args, a remote server's httpUrl.</summary>
+    Gemini,
 
     /// <summary>Codex's config.toml: an [mcp_servers.&lt;name&gt;] table.</summary>
     CodexToml,
