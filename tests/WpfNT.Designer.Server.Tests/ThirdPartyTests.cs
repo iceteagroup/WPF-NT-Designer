@@ -194,7 +194,12 @@ public sealed class ThirdPartyTests : IAsyncLifetime
         string message = diagnostic.GetProperty("message").GetString()!;
         Assert.Contains("Vendor.Design.BrokenPanelPlacement", message, StringComparison.Ordinal);
         Assert.Contains("fails on purpose", message, StringComparison.Ordinal);
-        Assert.Contains("at Vendor.Design.BrokenPanelPlacement.SetPosition", message, StringComparison.Ordinal);
+        // The stack is the exception's frames (a call stack the banner opens on request), not text in the message; the
+        // designer's own frames carry no source paths.
+        Assert.DoesNotContain(" at ", message, StringComparison.Ordinal);
+        JsonElement frames = diagnostic.GetProperty("exception").GetProperty("frames");
+        Assert.Contains(frames.EnumerateArray(), f => f.GetProperty("method").GetString() == "Vendor.Design.BrokenPanelPlacement.SetPosition" && f.GetProperty("user").GetBoolean());
+        Assert.All(frames.EnumerateArray().Where(f => !f.GetProperty("user").GetBoolean()), f => Assert.False(f.TryGetProperty("path", out _)));
 
         // The session is alive and the rest of the vendor's designers still work.
         JsonElement outline = await Request("document/outline", $$$"""{"documentId":{{{documentId}}}}""");

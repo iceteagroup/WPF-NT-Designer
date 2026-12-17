@@ -73,36 +73,41 @@ test('the toolbox lists the new controls, the filter finds DatePicker, and a Gri
 
   await page.mouse.up();
   const text = await saved(page);
-  expect(text).toContain('        </Grid.ColumnDefinitions>\n        <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center"/>\n    </Grid>');
+  // The initializer's Width and HorizontalAlignment come first, then the cell the drop put it in.
+  expect(text).toContain('        </Grid.ColumnDefinitions>\n        <GridSplitter Width="5" HorizontalAlignment="Center" Grid.Column="1"/>\n    </Grid>');
 });
 
-test('Choose Items from the toolbox\'s context menu adds a WPF control and removes a built-in', async ({ page }) => {
+test('Choose Items from the toolbox\'s context menu takes a built-in out and puts it back', async ({ page }) => {
   await page.locator('.toolbox-item[data-item="wpf:Button"]').click({ button: 'right' });
   await page.locator('.context-menu-item', { hasText: 'Choose Items...' }).click();
   const dialog = page.locator('#choose-dialog');
   await expect(dialog).toBeVisible();
 
-  // Built-ins are checked; the filter narrows the list.
+  // Every WPF NT control the toolbox offers is listed by default and checked; what WPF NT hides ([ToolboxItem(false)]:
+  // AccessText) or the designer cannot host (WebBrowser) is not offered. The filter narrows the list.
   await expect(dialog.locator('tr[data-choice="wpf:Button"] input')).toBeChecked();
-  await expect(dialog.locator('tr[data-choice="wpf:AccessText"] input')).not.toBeChecked();
+  await expect(dialog.locator('tr[data-choice="wpf:AccessText"]')).toHaveCount(0);
   await expect(dialog.locator('tr[data-choice="wpf:WebBrowser"]')).toHaveCount(0);
-  await page.fill('#choose-filter', 'AccessText');
+  await page.fill('#choose-filter', 'DatePicker');
   await expect(dialog.locator('table')).toHaveAttribute('data-shown', '1');
-  await dialog.locator('tr[data-choice="wpf:AccessText"] input').check();
   await page.fill('#choose-filter', '');
   await dialog.locator('tr[data-choice="wpf:Button"] input').uncheck();
   await page.click('#choose-ok');
   await expect(dialog).toHaveCount(0);
-
-  await expect(page.locator('.toolbox-item[data-item="wpf:AccessText"]')).toHaveCount(1);
-  await expect(page.locator('h2.toolbox-category[data-category="Chosen items"]')).toHaveCount(1);
   await expect(page.locator('.toolbox-item[data-item="wpf:Button"]')).toHaveCount(0);
 
   // Cancel changes nothing.
-  await page.locator('.toolbox-item[data-item="wpf:AccessText"]').click({ button: 'right' });
+  await page.locator('.toolbox-item[data-item="wpf:CheckBox"]').click({ button: 'right' });
   await page.locator('.context-menu-item', { hasText: 'Choose Items...' }).click();
-  await expect(dialog.locator('tr[data-choice="wpf:AccessText"] input')).toBeChecked();
-  await dialog.locator('tr[data-choice="wpf:AccessText"] input').uncheck();
+  await expect(dialog.locator('tr[data-choice="wpf:Button"] input')).not.toBeChecked();
+  await dialog.locator('tr[data-choice="wpf:Button"] input').check();
   await page.click('#choose-cancel');
-  await expect(page.locator('.toolbox-item[data-item="wpf:AccessText"]')).toHaveCount(1);
+  await expect(page.locator('.toolbox-item[data-item="wpf:Button"]')).toHaveCount(0);
+
+  // Checked again, the built-in is back in its category.
+  await page.locator('.toolbox-item[data-item="wpf:CheckBox"]').click({ button: 'right' });
+  await page.locator('.context-menu-item', { hasText: 'Choose Items...' }).click();
+  await dialog.locator('tr[data-choice="wpf:Button"] input').check();
+  await page.click('#choose-ok');
+  await expect(page.locator('.toolbox-item[data-item="wpf:Button"]')).toHaveCount(1);
 });

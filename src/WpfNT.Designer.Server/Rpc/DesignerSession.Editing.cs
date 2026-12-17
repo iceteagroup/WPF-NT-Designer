@@ -1086,12 +1086,27 @@ internal sealed partial class DesignerSession
         return Empty();
     }
 
-    // Standalone mode writes the file itself; IDE hosts will save through the IDE's buffer (Phases 10-12).
+    // Standalone mode writes the file itself. In an IDE host the IDE saves its buffers of the XAML and the code-behind
+    // (host/saveFiles), so its dirty state follows (MCP wpf_save); a host without host/saveFiles gets the file written.
     private async Task<JsonElement> SaveAsync(object parameters, CancellationToken cancellationToken)
     {
         var p = (DocumentSaveParams)parameters;
         DocumentEditor editor = Editor(p.DocumentId);
         SurfaceDocument saved = DocumentOf(editor);
+        if (FileHost(saved) is { } host && saved.TextError is null)
+        {
+            string[] paths = CodeBehind.PathOf(editor.Path) is { } code ? [editor.Path, code] : [editor.Path];
+            try
+            {
+                await HostRequestAsync(saved, host, "host/saveFiles", new HostSaveFilesParams { Paths = paths }, ProtocolJsonContext.Default.HostSaveFilesParams, ProtocolJsonContext.Default.HostSaveFilesResult, cancellationToken);
+                return Empty();
+            }
+            catch (RpcException)
+            {
+                // An IDE host from before host/saveFiles: the file is written here, as before.
+            }
+        }
+
         bool wasDirty = ClientsDirty(editor, saved);
         // While the XAML has errors the text the user typed is the document's: that is what is written.
         await File.WriteAllBytesAsync(editor.Path, editor.Save(saved.TextError is not null ? saved.UnparsedText : null), cancellationToken);

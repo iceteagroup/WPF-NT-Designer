@@ -1,6 +1,7 @@
 // Copyright (c) Ice Tea Group LLC.
 // Licensed under the MIT license.
 
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -864,11 +865,44 @@ public static partial class XamlLoader
                 // The element's name, so the surface says what is missing; the designer page lists why.
                 string label = XamlEditor.EscapeAttribute($"{element.Name[(element.Name.IndexOf(':') + 1)..]} (not loaded)", '"');
                 edits.Add(new SourceEdit(element.Span.Start, element.Span.Length,
-                    $"<Border xmlns=\"{Presentation}\" Background=\"#33FF0000\" BorderBrush=\"Red\" BorderThickness=\"1\" MinWidth=\"24\" MinHeight=\"24\" ToolTip=\"{escaped}\"><TextBlock Text=\"{label}\" Foreground=\"#B3261E\" Margin=\"6,2\" TextTrimming=\"CharacterEllipsis\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\"/></Border>"));
+                    $"<Border xmlns=\"{Presentation}\"{PlaceholderLayout(element)} Background=\"#33FF0000\" BorderBrush=\"Red\" BorderThickness=\"1\" MinWidth=\"24\" MinHeight=\"24\" ToolTip=\"{escaped}\"><TextBlock Text=\"{label}\" Foreground=\"#B3261E\" Margin=\"6,2\" TextTrimming=\"CharacterEllipsis\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\"/></Border>"));
             }
         }
 
         return document.Apply(edits).Text;
+    }
+
+    // The layout attributes of an element that a placeholder takes over, so it stands where the element would (at its
+    // Canvas.Left and Top, in its Grid cell, docked the same way) and as large: WPF's own layout properties and the
+    // attached ones of WPF's panels, written without a prefix and with a plain value (a markup extension could fail too).
+    private static readonly HashSet<string> PlaceholderLayoutNames = new(StringComparer.Ordinal)
+    {
+        "Width", "Height", "MinWidth", "MinHeight", "MaxWidth", "MaxHeight", "Margin", "HorizontalAlignment", "VerticalAlignment",
+        "Canvas.Left", "Canvas.Top", "Canvas.Right", "Canvas.Bottom", "Grid.Row", "Grid.Column", "Grid.RowSpan", "Grid.ColumnSpan",
+        "DockPanel.Dock", "Panel.ZIndex",
+    };
+
+    private static string PlaceholderLayout(XamlElement element) =>
+        string.Concat(element.Attributes
+            .Where(a => PlaceholderLayoutNames.Contains(a.Name) && IsLayoutValue(a.Name, a.Value))
+            .Select(a => $" {a.Name}=\"{XamlEditor.EscapeAttribute(a.Value, '"')}\""));
+
+    // Whether a layout value is valid as written, so the placeholder does not fail on the value that failed the element.
+    private static bool IsLayoutValue(string name, string value)
+    {
+        string v = value.Trim();
+        static bool Length(string t) =>
+            t.Equals("Auto", StringComparison.OrdinalIgnoreCase) || double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out double d) && !double.IsInfinity(d);
+        return name switch
+        {
+            "Margin" => v.Split(',', ' ').Where(p => p.Length > 0).ToArray() is { Length: 1 or 2 or 4 } parts && parts.All(p => double.TryParse(p, NumberStyles.Float, CultureInfo.InvariantCulture, out _)),
+            "HorizontalAlignment" => Enum.TryParse<HorizontalAlignment>(v, ignoreCase: true, out _) && !int.TryParse(v, out _),
+            "VerticalAlignment" => Enum.TryParse<VerticalAlignment>(v, ignoreCase: true, out _) && !int.TryParse(v, out _),
+            "DockPanel.Dock" => Enum.TryParse<Dock>(v, ignoreCase: true, out _) && !int.TryParse(v, out _),
+            "Grid.Row" or "Grid.Column" or "Grid.RowSpan" or "Grid.ColumnSpan" or "Panel.ZIndex" => int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out _),
+            "Canvas.Left" or "Canvas.Top" or "Canvas.Right" or "Canvas.Bottom" => Length(v),
+            _ => Length(v) && (!double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out double size) || size >= 0),
+        };
     }
 
     // Maps each element of the loaded text (with placeholders) to the original element it stands for.

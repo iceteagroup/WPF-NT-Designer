@@ -109,6 +109,13 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
   // per server, after any write of its own has finished).
   context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(e => {
     if (affectsSnapping(e)) snapping.reconcile();
+    // The server's path, its dotnet, its log level and MCP are read when a server starts: the running ones restart on request.
+    const restart = ['serverPath', 'dotnetPath', 'logLevel', 'mcp'].filter(key => e.affectsConfiguration(`wpfNT.designer.${key}`) || e.affectsConfiguration(`wpfntDesigner.${key}`));
+    if (restart.length > 0 && servers.all.length > 0) {
+      const now = 'Restart Now';
+      void vscode.window.showInformationMessage(`The designer servers use the new ${restart.join(', ')} once they restart. Open designers reload.`, now)
+        .then(choice => { if (choice === now) servers.stopAll(); });
+    }
   }));
 
   const panels = new Map<PanelKind, PanelViewProvider>();
@@ -176,6 +183,8 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
     // artboard menu and the problems strip's Reload link do. Resolves true when the designer was reloaded.
     vscode.commands.registerCommand('wpfnt.designer.reload', async (): Promise<boolean> => {
       const designer = designers.active;
+      // Its server stopped (crashed): a new one starts and loads the document.
+      if (designer && (designer.serverExited || (designer.rpc !== undefined && !designer.rpc.isOpen))) return designers.restart(designer);
       if (!designer?.rpc || designer.documentId === undefined) {
         void vscode.window.showInformationMessage('Open a XAML file in the WPF NT Designer to reload it.');
         return false;

@@ -1,8 +1,8 @@
 # WPF NT Designer for VS Code
 
 The VS Code host of the designer. It opens `*.xaml` files in the designer
-("Open With…" → WPF NT Designer, the explorer context menu, or the editor title button) and shows the property
-grid, document outline and toolbox as views in the "WPF NT Designer" panel.
+("Open With…" → WPF NT Designer, the explorer context menu, or the editor title button) and shows the Properties,
+Outline, Toolbox, Data and Resources views in the "WPF NT Designer" side bar (its activity bar icon).
 
 ## How it works
 
@@ -11,7 +11,7 @@ grid, document outline and toolbox as views in the "WPF NT Designer" panel.
 - `ServerManager` (`src/server.ts`) starts one designer server per project (the nearest `*.csproj` above the file)
   with `dotnet WpfNT.Designer.Server.dll --host vscode --port 0 --parent-pid <VS Code's extension host>` and a random
   token in `WPFNT_DESIGNER_TOKEN`. Its log goes to the "WPF NT Designer" output channel: its stderr until it is
-  up, then the entries of a `log/subscribe` connection of the extension's own at `wpfntDesigner.logLevel`
+  up, then the entries of a `log/subscribe` connection of the extension's own at `wpfNT.designer.logLevel`
   (`[warning] Category: message`; a document's load errors name the file, line and kind, never its text; Phase 16r).
 - The webview loads the shared web client from `media/client` (copied from `shared/web-client/dist` at build) with a
   strict content security policy and the host configuration as JSON (`shared/web-client/src/host.ts`). It connects
@@ -19,8 +19,11 @@ grid, document outline and toolbox as views in the "WPF NT Designer" panel.
 - `SourceSync` (`src/sync.ts`) is the extension's own connection to the document: designer edits
   (`document/sourceChanged`) become `WorkspaceEdit`s; buffer changes go back as `document/update`. If the buffer
   moved on since both last agreed, the buffer wins.
-- `PanelViewProvider` (`src/panels.ts`): the Properties, Document Outline and Toolbox webview views are panel
+- `PanelViewProvider` (`src/panels.ts`): the Properties, Outline, Toolbox, Data and Resources webview views are panel
   clients (Phase 9a) of the active designer's document.
+- A server that stops while its designers are open (a crash) is started again and the designers load their documents
+  again; if it stops again within a minute, the designer says so and **WPF NT: Reload Designer** starts it. The server
+  of a project stops when its last designer closes.
 - Theme (Phase 16j): the client follows the body classes VS Code sets (light, dark, high contrast) and lays the colour
   theme's own colours over its tokens, from the `--vscode-*` variables of the webview (`editor.background` and
   `editor.foreground`, `focusBorder` as the accent, the list selection, `panel.border`). A text colour below 4.5:1
@@ -50,13 +53,20 @@ The pack is not in the repository: `python3 hosts/visualstudio/fetch-templates.p
 
 | Setting | Default | |
 | --- | --- | --- |
-| `wpfntDesigner.serverPath` | (bundled) | `WpfNT.Designer.Server.dll` or the server executable. Empty: `WPFNT_DESIGNER_SERVER`, else the server in the package (`server/`). |
-| `wpfntDesigner.dotnetPath` | `dotnet` | The `dotnet` used to run the server. |
-| `wpfntDesigner.logLevel` | `Information` | The server's log level. |
+| `wpfNT.designer.serverPath` | (bundled) | `WpfNT.Designer.Server.dll` or the server executable. Empty: `WPFNT_DESIGNER_SERVER`, else the server in the package (`server/`). |
+| `wpfNT.designer.dotnetPath` | `dotnet` | The `dotnet` used to run the server. |
+| `wpfNT.designer.logLevel` | `Information` | The server's log level (Warning, Information, Debug). |
+| `wpfNT.designer.mcp` | `true` | The designer's MCP tools for Copilot and other agents, the WPF NT docs' MCP server, and the wpf-nt agent skill. |
 | `wpfNT.designer.snapToGrid` | `false` | Moves and resizes snap to the grid (the designer toolbar's Snap to gridlines). |
 | `wpfNT.designer.snapToSnapLines` | `true` | Moves and resizes snap to nearby controls' edges, margins and baselines (Snap to snaplines). |
 | `wpfNT.designer.showGrid` | `false` | The artboard shows the snapping grid (Show snapping grid). |
 | `wpfNT.designer.gridSize` | `8` | The grid's spacing in design units, 2 to 100. |
+| `wpfNT.designer.viewBadge` | `true` | A badge on the XAML views the designer opens (Window, Page, UserControl roots) in the Explorer and on their tabs. |
+| `wpfNT.designer.installTemplates` | `true` | Installs the bundled IceTeaGroup.WPF-NT.Templates pack when none or an older one is installed. |
+
+serverPath, dotnetPath, logLevel and mcp are read when a server starts: after a change the extension offers to restart
+the running servers (open designers load their documents again). The settings' old names (`wpfntDesigner.serverPath`,
+`dotnetPath`, `logLevel`) are still read when the new ones are not set.
 
 The four snapping settings and the designer toolbar's buttons follow each other: a server starts with the settings, a
 change of a setting reaches the running servers, and a button writes its new value back to the user settings.
@@ -98,7 +108,7 @@ side with the server, and only the webviews run locally. Check after changes to 
 1. Build as above on the remote machine (Linux over SSH, or inside the WSL distribution), with the .NET SDK.
 2. Connect VS Code to it (Remote-SSH: Connect to Host…, or WSL: Connect to WSL) and open the repository folder.
 3. Open `hosts/vscode` in that remote window and press F5 ("Run Extension", `.vscode/launch.json`): the development
-   extension runs on the remote side. Set `wpfntDesigner.serverPath` in the **Remote** settings of the extension
+   extension runs on the remote side. Set `wpfNT.designer.serverPath` in the **Remote** settings of the extension
    development window to the built `WpfNT.Designer.Server.dll` (a packaged extension comes with Phase 13).
 4. Open `samples/…/*.xaml` with "Open With…" → WPF NT Designer. Expect: the surface renders (frames arrive through the
    forwarded port: the Ports view lists it), selection and drags work, the Properties/Outline/Toolbox views follow

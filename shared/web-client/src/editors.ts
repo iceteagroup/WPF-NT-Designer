@@ -130,7 +130,8 @@ export function editorKind(p: PropertyInfo): 'boolean' | 'brush' | 'color' | 'th
   if (type === 'Thickness') return 'thickness';
   if (type === 'CornerRadius') return 'corner';
   if (type === 'ImageSource' || type === 'BitmapSource' || type === 'BitmapImage') return 'image';
-  if (p.standardValues && (type === 'FontFamily' || type === 'Cursor')) return 'combo';
+  // A list that also takes other text: any font family, a cursor file, a numeric weight or stretch ("600").
+  if (p.standardValues && (type === 'FontFamily' || type === 'Cursor' || type === 'FontWeight' || type === 'FontStretch')) return 'combo';
   if (p.standardValues) return 'select';
   if (['Double', 'Single', 'Int32', 'Int64', 'Int16', 'Byte', 'Decimal'].includes(type)) return 'number';
   return 'text';
@@ -311,7 +312,8 @@ function colorEditor(value: string, id: string, commit: Commit, placeholder: str
 
 /**
  * Moves a popup opened in a property row to the left as far as it needs to end inside the panel that scrolls it (or
- * the window), and no wider than that panel, so a popup wider than the value column is not cut off at its right edge.
+ * the window), and no wider than that panel, so a popup wider than the value column is not cut off at its right edge;
+ * one that ends below the panel is scrolled into view.
  */
 export function keepInside(popup: HTMLElement): void {
   let panel = popup.parentElement;
@@ -324,6 +326,8 @@ export function keepInside(popup: HTMLElement): void {
   const box = popup.getBoundingClientRect();
   const shift = Math.min(box.right - right, box.left - (bounds.left + 4));
   if (shift > 0) popup.style.left = `${popup.offsetLeft - shift}px`;
+  // A popup opened in the last rows ends below the panel: the panel scrolls it into view rather than cut it off.
+  if (box.bottom > Math.min(bounds.bottom, document.documentElement.clientHeight)) popup.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 function colorPicker(value: string, pick: (text: string) => void, close: () => void): HTMLElement {

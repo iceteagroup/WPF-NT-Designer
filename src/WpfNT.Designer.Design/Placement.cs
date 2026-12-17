@@ -13,7 +13,7 @@ namespace WpfNT.Designer.Design;
 internal static class Place
 {
     /// <summary>Formats design units as written in XAML (whole units at 100%).</summary>
-    public static string Format(double value) => Math.Round(value).ToString("0", CultureInfo.InvariantCulture);
+    public static string Format(double value) => (Math.Round(value) + 0d).ToString("0", CultureInfo.InvariantCulture); // + 0d: -0 is written 0
 
     public static Thickness MarginOf(ModelItem item) => item.View?.Margin ?? default;
 

@@ -112,5 +112,5 @@ public static class AlignmentPins
         return [.. edges];
     }
 
-    private static string Format(double value) => Math.Round(value).ToString("0", CultureInfo.InvariantCulture);
+    private static string Format(double value) => (Math.Round(value) + 0d).ToString("0", CultureInfo.InvariantCulture); // + 0d: -0 is written 0
 }

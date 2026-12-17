@@ -1815,11 +1815,24 @@ internal sealed class HostDesign
     public bool AcceptsInlines(int index) =>
         index >= 0 && index < Model.Document.Elements.Count && Commands.CanParent(Model.ItemAt(index), typeof(System.Windows.Documents.Hyperlink));
 
+    /// <summary>
+    /// The problems of failed designer extensions: a short message naming the extension, and the exception's frames
+    /// (the problems banner shows them as a call stack that opens on request). The designer's and the framework's frames
+    /// carry no source paths, which would be the designer's build machine's; the extension's own frames keep theirs.
+    /// </summary>
     public static HostDiagnostic[]? Failures(IReadOnlyCollection<FeatureFailure> failures) => failures.Count == 0 ? null :
         [.. failures.Select(f => new HostDiagnostic
         {
-            Message = $"Designer extension {f.Provider} failed{(f.Disabled ? " and is disabled for this session" : string.Empty)}: {f.Message}\n{f.StackTrace}",
+            Message = $"Designer extension {f.Provider} failed{(f.Disabled ? " and is disabled for this session" : string.Empty)}: {f.Message}",
             Code = "designer-extension",
+            Exception = f.Exception is { } thrown ? new WpfNT.Designer.Protocol.Messages.DiagnosticException
+            {
+                Type = thrown.Type,
+                Message = thrown.Message,
+                Frames = [.. thrown.Frames.Select(frame => frame.User
+                    ? new WpfNT.Designer.Protocol.Messages.DiagnosticFrame { Method = frame.Method, User = true, Path = frame.Path, Line = frame.Line, Column = frame.Column }
+                    : new WpfNT.Designer.Protocol.Messages.DiagnosticFrame { Method = frame.Method, User = false })],
+            } : null,
         })];
 
     private static string FriendlyName(Type t) => t.IsGenericType ? $"{t.Name[..t.Name.IndexOf('`', StringComparison.Ordinal)]}<{string.Join(", ", t.GetGenericArguments().Select(FriendlyName))}>" : t.Name;

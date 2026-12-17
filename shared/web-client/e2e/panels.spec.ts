@@ -117,12 +117,16 @@ test('a property set in the separate grid changes the source and the designer', 
   await expect(page.locator('#selection-info')).toHaveAttribute('data-bounds', / 80 24$/);
 });
 
-test('the toolbox page adds a control into the selected container', async ({ page }) => {
+test('the toolbox page adds a control into the selected container on a double-click', async ({ page }) => {
   const toolbox = await openPanel(page, 'toolbox');
   const outline = await openPanel(page, 'outline');
   await outline.locator('.outline-row[data-id="e1"]').click();
   await expect(page.locator('#surface')).toHaveAttribute('data-selection', 'e1');
+  // A single click only selects the item; a double-click adds one control (not one per click).
   await toolbox.locator('.toolbox-item[data-item="wpf:CheckBox"]').click();
+  await toolbox.waitForTimeout(300);
+  await expect(outline.locator('#outline-tree')).toHaveAttribute('data-nodes', '3');
+  await toolbox.locator('.toolbox-item[data-item="wpf:CheckBox"]').dblclick();
   await expect(outline.locator('#outline-tree')).toHaveAttribute('data-nodes', '4');
   await expect(page.locator('#outline-tree')).toHaveAttribute('data-nodes', '4');
   await expect(page.locator('body')).toHaveAttribute('data-dirty', 'true');

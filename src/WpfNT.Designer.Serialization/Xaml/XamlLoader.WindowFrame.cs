@@ -32,13 +32,13 @@ public static partial class XamlLoader
     /// <param name="root">The surface root of a load (<see cref="LoadResult.Root"/>).</param>
     /// <returns>The client area, or null.</returns>
     public static Border? WindowClientArea(FrameworkElement root) =>
-        root is Border { Child: DockPanel dock, Tag: WindowFrameTag } ? dock.Children.OfType<Border>().LastOrDefault() : null;
+        root is Border { Child: DockPanel dock } frame && WindowFrames.TryGetValue(frame, out _) ? dock.Children.OfType<Border>().LastOrDefault() : null;
 
     /// <summary>Gets the title bar of a Window document's frame, or null (a window with WindowStyle None has none).</summary>
     /// <param name="root">The surface root of a load.</param>
     /// <returns>The title bar, or null.</returns>
     public static FrameworkElement? WindowTitleBar(FrameworkElement root) =>
-        root is Border { Child: DockPanel dock, Tag: WindowFrameTag } && dock.Children.Count == 2 ? (FrameworkElement)dock.Children[0] : null;
+        root is Border { Child: DockPanel dock } frame && WindowFrames.TryGetValue(frame, out _) && dock.Children.Count == 2 ? (FrameworkElement)dock.Children[0] : null;
 
     // A Window cannot be a child: the designer draws its frame (Visual Studio does too), built from WPF NT elements.
     // The frame has the window's Width and Height, as a window does at run time (the title bar and border are inside
@@ -97,8 +97,8 @@ public static partial class XamlLoader
             BorderThickness = new Thickness(framed ? WindowBorderThickness : 0),
             Background = window.Background ?? SystemColors.WindowBrush,
             Child = dock,
-            Tag = WindowFrameTag.Instance,
         };
+        WindowFrames.AddOrUpdate(frame, true);
         Plain(frame);
         return frame;
     }
@@ -227,9 +227,7 @@ public static partial class XamlLoader
         return brush;
     }
 
-    // Marks the root a loader-made window frame.
-    private sealed class WindowFrameTag
-    {
-        public static readonly WindowFrameTag Instance = new();
-    }
+    // The roots that are loader-made window frames: kept aside, not in the frame's Tag, which the property grid shows as
+    // the window's own (a local Tag the XAML never set).
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Border, object> WindowFrames = new();
 }

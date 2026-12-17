@@ -25,7 +25,7 @@ public sealed class CatalogTests
         "component/textEdit",
 
         // Phase 16g: the server's requests to an IDE host.
-        "host/readFile", "host/editFile", "host/openDocument",
+        "host/readFile", "host/editFile", "host/openDocument", "host/saveFiles",
 
         // Phase 16r: the tool context item, extension menu entries, the log for IDE output windows, problem files.
         "tool/set", "contextMenu/items", "contextMenu/run", "log/subscribe", "log/entry", "source/read",

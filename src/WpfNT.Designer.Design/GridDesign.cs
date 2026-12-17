@@ -460,7 +460,7 @@ public static class GridTracks
 
     private static string Star(double size) => Format(size) + "*";
 
-    private static string Format(double value) => Math.Round(value).ToString("0", CultureInfo.InvariantCulture);
+    private static string Format(double value) => (Math.Round(value) + 0d).ToString("0", CultureInfo.InvariantCulture); // + 0d: -0 is written 0
 }
 
 /// <summary>Smart-tag actions of a Grid: add or remove its last row and column.</summary>

@@ -43,6 +43,9 @@ export function registerTemplates(context: vscode.ExtensionContext, output: vsco
         if (!bundled) {
           if (installed === undefined && !quiet) {
             void vscode.window.showWarningMessage(`This build of the extension has no ${pack.id} package. Install the templates with: dotnet new install ${pack.id}`);
+          } else if (force && !quiet) {
+            // Install Templates asked for: say what is there, as this build has no pack of its own to install.
+            void vscode.window.showInformationMessage(`${pack.stack} templates ${installed ? `${installed} ` : ''}are installed. This build of the extension has no ${pack.id} package to install; update them with: dotnet new install ${pack.id}`);
           }
           return installed !== undefined;
         }

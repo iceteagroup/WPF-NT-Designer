@@ -312,7 +312,7 @@ test('a control dropped near a DockPanel edge docks to it', async ({ page }) => 
 });
 
 // during a toolbox drag the DockPanel edge the control will dock to is drawn, and a drop 4 px from the left
-// edge docks Left (the default, so nothing is written) whatever the control's default size.
+// edge docks Left (the default, so nothing is written); a Button keeps its natural size (no Width or Height).
 test('a toolbox drag shows the DockPanel edge, and a drop near the left edge docks Left', async ({ page }) => {
   await open(page, 'dock.input.xaml');
   const item = page.locator('.toolbox-item[data-item="wpf:Button"]');
@@ -331,7 +331,7 @@ test('a toolbox drag shows the DockPanel edge, and a drop near the left edge doc
   await expect(page.locator('body')).toHaveAttribute('data-dirty', 'true');
   await page.keyboard.press('Control+S');
   await expect(page.locator('body')).toHaveAttribute('data-dirty', 'false');
-  expect(readFileSync(file, 'utf8')).toBe(golden('dock.input.xaml').replace('        <TextBlock x:Name="fill"', '        <Button Content="Button" Width="75" Height="24"/>\n        <TextBlock x:Name="fill"'));
+  expect(readFileSync(file, 'utf8')).toBe(golden('dock.input.xaml').replace('        <TextBlock x:Name="fill"', '        <Button Content="Button"/>\n        <TextBlock x:Name="fill"'));
 });
 
 // while a control is dragged over a Grid its columns and rows are drawn, as Visual Studio shows the cells.

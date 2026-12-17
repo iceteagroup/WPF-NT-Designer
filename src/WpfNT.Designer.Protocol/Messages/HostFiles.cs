@@ -106,3 +106,23 @@ public sealed record HostOpenDocumentResult
     /// <summary>Gets why it is not, for people.</summary>
     public string? Message { get; init; }
 }
+
+/// <summary>
+/// Saves files through the IDE (MCP save): the host saves the open documents among the paths (the XAML and the
+/// code-behind the designer edited in the IDE's buffers), so the IDE's dirty state follows, and answers once they are
+/// written. Sent only to a connection that declared <see cref="InitializeParams.HostEditsFiles"/>; a host that does not
+/// know the request answers with an error, and the server then writes the XAML itself.
+/// </summary>
+[RpcMethod("host/saveFiles", RpcMessageKind.ServerRequest, Result = typeof(HostSaveFilesResult))]
+public sealed record HostSaveFilesParams
+{
+    /// <summary>Gets the full paths of the files to save.</summary>
+    public required string[] Paths { get; init; }
+}
+
+/// <summary>Result of <c>host/saveFiles</c>.</summary>
+public sealed record HostSaveFilesResult
+{
+    /// <summary>Gets the paths the IDE saved (open and changed); the others were not open or had no changes.</summary>
+    public required string[] Saved { get; init; }
+}

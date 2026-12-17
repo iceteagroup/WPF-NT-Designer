@@ -587,6 +587,25 @@ public sealed class LoaderTests : IDisposable
         Assert.Equal("element-load", code);
     }
 
+    // A placeholder stands where its control would: it takes the control's place in a Canvas and its size, so two of
+    // them do not pile up at 0,0.
+    [Fact]
+    public async Task APlaceholderKeepsItsControlsLayoutAttributes()
+    {
+        const string xaml = """
+            <Canvas xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:c="clr-namespace:CustomControls;assembly=NotLoadedProjectAssembly">
+                <c:Boom Canvas.Left="20" Canvas.Top="100" Width="200" Height="120" Tag="{Binding Missing}"/>
+            </Canvas>
+            """;
+        (double left, double top, double width, double height) = await Load(xaml, r =>
+        {
+            var placeholder = (Border)((Canvas)r.Root).Children[0];
+            return (Canvas.GetLeft(placeholder), Canvas.GetTop(placeholder), placeholder.Width, placeholder.Height);
+        });
+        Assert.Equal((20d, 100d, 200d, 120d), (left, top, width, height));
+    }
+
     private static void Layout(FrameworkElement root, double width, double height)
     {
         root.Measure(new Size(width, height));

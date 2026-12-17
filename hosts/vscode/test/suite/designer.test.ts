@@ -315,12 +315,17 @@ describe('WPF NT Designer for VS Code', () => {
     try {
       await client.request('document/attach', { documentId: designer.documentId });
       type Choices = { controls: { id: string; chosen: boolean }[] };
+      // Every WPF NT control the toolbox offers is listed by default (WPF NT hides the others, AccessText with
+      // [ToolboxItem(false)]): Choose Items takes one out, and puts it back.
       const before = await client.request<Choices>('toolbox/choose', { documentId: designer.documentId });
-      assert.equal(before.controls.find(c => c.id === 'wpf:AccessText')?.chosen, false);
-      await client.request('toolbox/choose', { documentId: designer.documentId, add: ['wpf:AccessText'] });
-      assert.match(readFileSync(join(settings, 'toolbox.json'), 'utf8'), /wpf:AccessText/);
-      await client.request('toolbox/choose', { documentId: designer.documentId, remove: ['wpf:AccessText'] });
-      assert.doesNotMatch(readFileSync(join(settings, 'toolbox.json'), 'utf8'), /wpf:AccessText/);
+      assert.equal(before.controls.find(c => c.id === 'wpf:Button')?.chosen, true);
+      assert.equal(before.controls.find(c => c.id === 'wpf:AccessText'), undefined);
+      await client.request('toolbox/choose', { documentId: designer.documentId, remove: ['wpf:Button'] });
+      assert.match(readFileSync(join(settings, 'toolbox.json'), 'utf8'), /wpf:Button/);
+      const removed = await client.request<Choices>('toolbox/choose', { documentId: designer.documentId });
+      assert.equal(removed.controls.find(c => c.id === 'wpf:Button')?.chosen, false);
+      await client.request('toolbox/choose', { documentId: designer.documentId, add: ['wpf:Button'] });
+      assert.doesNotMatch(readFileSync(join(settings, 'toolbox.json'), 'utf8'), /wpf:Button/);
     } finally {
       client.close();
     }
@@ -1230,4 +1235,25 @@ describe('WPF NT Designer for VS Code', () => {
       page.close();
     }
   });
+
+  it('starts a new server when the designer\'s server crashes, and Reload Designer works on it', async () => {
+    await vscode.commands.executeCommand('vscode.openWith', file, 'wpfnt.designer');
+    const crashed = designer.server;
+    const documentBefore = designer.documentId;
+    assert.ok(crashed.pid, 'the server has a process id');
+    probe.close();
+    process.kill(crashed.pid!, 'SIGKILL');
+    await crashed.exited;
+    // A new server starts and the page loads the document again on it.
+    await until('the designer to open the document on a new server', () => designer.server !== crashed && designer.documentId !== undefined && designer.sync !== undefined && designer.rpc?.isOpen ? true : undefined, 90_000);
+    assert.notEqual(designer.server.port, crashed.port);
+    assert.equal(designer.serverExited, false);
+    assert.ok(documentBefore !== undefined);
+    assert.ok(api.logLines.some(l => l.includes('The designer server stopped: starting a new one.')));
+    assert.equal(await vscode.commands.executeCommand<boolean>('wpfnt.designer.reload'), true);
+    probe = await RpcClient.connect(designer.server.port, designer.server.token);
+    await probe.request('document/attach', { documentId: designer.documentId });
+    const outline = await probe.request<{ nodes: { typeName: string }[] }>('document/outline', { documentId: designer.documentId });
+    assert.ok(outline.nodes.length > 0);
+  }).timeout(150_000);
 });

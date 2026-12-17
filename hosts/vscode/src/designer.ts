@@ -71,7 +71,16 @@ export class Designer implements vscode.Disposable {
   /** Fires when the web client opened the document and the buffer sync started. */
   readonly onDidOpen = this.opened.event;
 
-  constructor(readonly document: vscode.TextDocument, readonly panel: vscode.WebviewPanel, readonly server: DesignerServer, private readonly snapping?: SnapMirror, private readonly problems?: vscode.DiagnosticCollection) {}
+  /** Whether the panel was closed. */
+  disposed = false;
+
+  /** When the designer last started a new server by itself after its server stopped (Date.now()), or 0. */
+  restartedAt = 0;
+
+  constructor(readonly document: vscode.TextDocument, readonly panel: vscode.WebviewPanel, public server: DesignerServer, private readonly snapping?: SnapMirror, private readonly problems?: vscode.DiagnosticCollection) {}
+
+  /** Whether the designer's server has stopped (crashed, or was stopped to apply new settings). */
+  serverExited = false;
 
   /** Sets the server's snapping options (the settings changed); undefined when the connection is closed. */
   async setSnapping(options: SnapOptions): Promise<ServerSnapOptions | undefined> {
@@ -79,11 +88,21 @@ export class Designer implements vscode.Disposable {
   }
 
   dispose(): void {
-    this.sync?.dispose();
-    this.rpc?.close();
+    this.disposed = true;
+    this.detach();
     this.opened.dispose();
-    this.detachSnapping?.();
     this.showProblems([]);
+  }
+
+  /** Lets go of the server's document: the buffer sync, the connection and the snapping mirror (its server stopped). */
+  detach(): void {
+    this.sync?.dispose();
+    this.sync = undefined;
+    this.rpc?.close();
+    this.rpc = undefined;
+    this.documentId = undefined;
+    this.detachSnapping?.();
+    this.detachSnapping = undefined;
   }
 
   /**
@@ -221,6 +240,7 @@ export class DesignerEditorProvider implements vscode.CustomTextEditorProvider {
 
     const designer = new Designer(document, panel, server, this.snapping, this.problems);
     this.designers.add(designer);
+    this.watch(designer, server);
     designer.onDidOpen(d => {
       if (panel.active) this.setActive(d);
     });
@@ -231,6 +251,8 @@ export class DesignerEditorProvider implements vscode.CustomTextEditorProvider {
       this.designers.delete(designer);
       designer.dispose();
       if (this.activeDesigner === designer) this.setActive(undefined);
+      // The server of a project whose designers are all closed stops (a new one starts with the next designer).
+      if (![...this.designers].some(d => d.server === designer.server)) this.servers.stop(designer.server);
     });
     panel.webview.onDidReceiveMessage((message: PageMessage) => this.receive(designer, document, message));
 
@@ -238,6 +260,57 @@ export class DesignerEditorProvider implements vscode.CustomTextEditorProvider {
     const template = this.pendingTemplates.get(pathKey(document.uri.fsPath));
     this.pendingTemplates.delete(pathKey(document.uri.fsPath));
     panel.webview.html = clientHtml(panel.webview, this.clientRoot, origin, server, { file: document.uri.fsPath, ...(template ? { template } : {}) });
+  }
+
+  /**
+   * Starts a new server for a designer whose server stopped, and loads the document again in its page (Reload Designer,
+   * or by itself when the server crashed). Resolves true when the page was given the new server.
+   */
+  async restart(designer: Designer): Promise<boolean> {
+    designer.detach();
+    this.servers.forget(designer.server);
+    let server: DesignerServer;
+    try {
+      server = await this.servers.forFile(designer.document.uri.fsPath);
+    } catch (e) {
+      if (!designer.disposed) designer.panel.webview.html = errorHtml(e instanceof Error ? e.message : String(e));
+      return false;
+    }
+
+    if (designer.disposed) return false;
+    designer.server = server;
+    designer.serverExited = false;
+    this.watch(designer, server);
+    const origin = await webSocketOrigin(server);
+    designer.panel.webview.html = clientHtml(designer.panel.webview, this.clientRoot, origin, server, { file: designer.document.uri.fsPath });
+    return true;
+  }
+
+  /**
+   * When a designer's server stops while the designer is open, a new one starts and the page loads the document
+   * again. A server that stops again within a minute of such a restart is left stopped (it would crash in a loop):
+   * the page then says so, and Reload Designer starts it.
+   */
+  private watch(designer: Designer, server: DesignerServer): void {
+    void server.exited.then(() => {
+      if (designer.disposed || designer.server !== server || this.servers.isDisposed) return;
+      designer.serverExited = true;
+      const crashed = !this.servers.wasStopped(server);
+      if (crashed && Date.now() - designer.restartedAt < 60_000) {
+        this.log.appendLine('The designer server stopped again soon after a restart: it is not restarted by itself. Run "WPF NT: Reload Designer" to start it.');
+        designer.detach();
+        designer.panel.webview.html = stoppedHtml();
+        return;
+      }
+
+      if (crashed) {
+        designer.restartedAt = Date.now();
+        this.log.appendLine('The designer server stopped: starting a new one.');
+      }
+      void this.restart(designer).then(() => {
+        if (designer.panel.active) this.setActive(designer);
+      });
+    });
   }
 
   /**
@@ -294,6 +367,13 @@ export class DesignerEditorProvider implements vscode.CustomTextEditorProvider {
     this.activeDesigner = designer;
     this.changed.fire(designer);
   }
+}
+
+/** The page of a designer whose server stopped again soon after a restart: Reload Designer starts a new one. */
+export function stoppedHtml(): string {
+  return errorHtml('The designer server stopped. Run "WPF NT: Reload Designer" (or reopen the file) to start it again.')
+    .replace('The WPF NT Designer could not start', 'The WPF NT Designer stopped')
+    .replace('The designer server for this file did not start, so the document cannot be shown.', 'The designer server for this file stopped twice in a short time, so it was not started again by itself.');
 }
 
 /**

@@ -27,7 +27,7 @@ export function isPanelKind(value: string | null): value is PanelKind {
 export interface PanelCallbacks {
   error(message: string): void;
   closed(): void;
-  openEditor(componentId: string, name: string): void;
+  openEditor(componentId: string, name: string, owner?: string): void;
   /** Shows a location in the IDE's editor (the property grid's Go To Source; Phase 16n). */
   reveal?(location: PropertyLocateResult): void;
   /** Opens the code-behind at a handler the events tab created or picked (Phase 16q). */
@@ -151,7 +151,7 @@ export class PanelClient {
         void this.contextMenu(row.dataset.id, e.clientX, e.clientY);
       });
     } else if (this.kind === 'properties') {
-      this.properties = new PropertiesPanel(this.connection, this.documentId, host, m => this.callbacks.error(m), (componentId, name) => this.callbacks.openEditor(componentId, name),
+      this.properties = new PropertiesPanel(this.connection, this.documentId, host, m => this.callbacks.error(m), (componentId, name, owner) => this.callbacks.openEditor(componentId, name, owner),
         this.callbacks.reveal ? location => this.callbacks.reveal!(location) : undefined,
         this.callbacks.openHandler ? (handler, location) => this.callbacks.openHandler!(handler, location) : undefined);
     } else if (this.kind === 'data') {
@@ -240,14 +240,16 @@ export class PanelClient {
     }
   }
 
-  // A click adds the control into the selected control when it takes children, otherwise into the root; items can
-  // also be dragged onto the designer (HTML drag and drop, which works between an IDE's views).
+  // A double-click (or Enter) adds the control into the selected control when it takes children, otherwise into the
+  // root, as the designer page's toolbox and Visual Studio's do: a single click only selects the item, so a double-click
+  // adds one control, not two. Items can also be dragged onto the designer (HTML drag and drop, which works between an
+  // IDE's views).
   private async fillToolbox(list: HTMLElement): Promise<void> {
     const { items } = await this.connection.request('toolbox/list', this.toolboxParams());
     const refresh = async (): Promise<readonly ToolboxItem[]> => (await this.connection.request('toolbox/list', this.toolboxParams())).items;
     const dragStarted = this.callbacks.toolDragStarted;
     const dragEnded = this.callbacks.toolDragEnded;
-    this.toolboxView = new ToolboxView(list, { activate: item => void this.add(item), draggable: true, refresh, choose: chooser(this.connection, this.documentId), ...(dragStarted ? { dragStarted } : {}), ...(dragEnded ? { dragEnded } : {}) });
+    this.toolboxView = new ToolboxView(list, { add: item => void this.add(item), draggable: true, refresh, choose: chooser(this.connection, this.documentId), ...(dragStarted ? { dragStarted } : {}), ...(dragEnded ? { dragEnded } : {}) });
     this.toolboxView.setItems(items);
   }
 

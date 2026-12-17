@@ -188,7 +188,12 @@ internal static class ToolboxRules
 
         if (!Core.Contains(type.Assembly))
         {
-            return type.Assembly.GetName().Name ?? "Controls";
+            // A library groups under its name; WPF's own libraries (System.Windows.Controls.Ribbon) under their last
+            // part ("Ribbon"), not the namespace-like assembly name.
+            string? library = type.Assembly.GetName().Name;
+            return library is null ? "Controls"
+                : library.StartsWith("System.Windows.", StringComparison.Ordinal) ? library[(library.LastIndexOf('.') + 1)..]
+                : library;
         }
 
         return KindOf(type);

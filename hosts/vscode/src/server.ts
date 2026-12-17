@@ -18,6 +18,8 @@ export interface DesignerServer {
   readonly mcp: boolean;
   readonly project: string | undefined;
   readonly exited: Promise<number | null>;
+  /** The server's process id. */
+  readonly pid: number | undefined;
 }
 
 /** One entry of the server's log (`log/entry`, Phase 16r): names, paths, positions and codes, never file contents. */
@@ -64,12 +66,54 @@ export class ServerManager implements vscode.Disposable {
   // The connections that receive the servers' logs (Phase 16r).
   private readonly connections = new Set<RpcClient>();
   private readonly running = new Map<string, DesignerServer>();
+  // Each server's process, so a server no designer uses any more, or every server (a setting changed), can be stopped.
+  private readonly children = new Map<DesignerServer, ChildProcess>();
   private readonly changed = new vscode.EventEmitter<void>();
+  private disposed = false;
+  private readonly stopped = new WeakSet<DesignerServer>();
 
   /** Fires when a server starts or stops (the MCP server definitions change). */
   readonly onDidChange = this.changed.event;
 
   constructor(private readonly extensionPath: string, private readonly log: Pick<vscode.OutputChannel, 'appendLine'>) {}
+
+  /** Whether the extension is shutting down: a server that exits then is not restarted. */
+  get isDisposed(): boolean {
+    return this.disposed;
+  }
+
+  /** Whether a server was stopped on purpose (stop, stopAll) rather than crashed. */
+  wasStopped(server: DesignerServer): boolean {
+    return this.stopped.has(server);
+  }
+
+  /** Stops a server (no designer uses it any more, or it is to start again with new settings). */
+  stop(server: DesignerServer): void {
+    const child = this.children.get(server);
+    if (!child) return;
+    this.stopped.add(server);
+    this.forget(server);
+    this.log.appendLine(`Stopping the designer server${server.project ? ` for ${server.project}` : ''}.`);
+    child.kill();
+  }
+
+  /**
+   * Forgets a server that stopped or is stopping, so the next designer of its project starts a new one rather than
+   * get this one (its exit is noticed a little later).
+   */
+  forget(server: DesignerServer): void {
+    const key = server.project ?? '';
+    if (this.running.get(key) === server) {
+      this.servers.delete(key);
+      this.running.delete(key);
+      this.changed.fire();
+    }
+  }
+
+  /** Stops every running server; the designers that use one start a new one (the settings changed). */
+  stopAll(): void {
+    for (const server of [...this.children.keys()]) this.stop(server);
+  }
 
   /** The servers that are running, by project ('' for files outside a project). */
   get all(): readonly DesignerServer[] {
@@ -98,12 +142,14 @@ export class ServerManager implements vscode.Disposable {
   }
 
   dispose(): void {
+    this.disposed = true;
     for (const c of this.connections) c.close();
     this.connections.clear();
     for (const p of this.processes) p.kill();
     this.processes.clear();
     this.servers.clear();
     this.running.clear();
+    this.children.clear();
     this.changed.dispose();
   }
 
@@ -171,7 +217,10 @@ export class ServerManager implements vscode.Disposable {
       this.log.appendLine(`The designer server's log is not shown here: ${e instanceof Error ? e.message : String(e)}`);
     }
 
-    return { port, token, project, exited, mcp };
+    const server: DesignerServer = { port, token, project, exited, mcp, pid: child.pid };
+    this.children.set(server, child);
+    void exited.then(() => this.children.delete(server));
+    return server;
   }
 }
 

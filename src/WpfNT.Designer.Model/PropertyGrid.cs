@@ -915,8 +915,38 @@ public static class PropertyGrid
             return CursorNames.Value;
         }
 
+        // The font structs with named values (FontWeights, FontStyles, FontStretches), lightest or narrowest first.
+        if (t == typeof(System.Windows.FontWeight))
+        {
+            return FontWeightNames.Value;
+        }
+
+        if (t == typeof(System.Windows.FontStyle))
+        {
+            return FontStyleNames.Value;
+        }
+
+        if (t == typeof(System.Windows.FontStretch))
+        {
+            return FontStretchNames.Value;
+        }
+
         return t.IsEnum ? Enum.GetNames(t) : null;
     }
+
+    private static readonly Lazy<string[]> FontWeightNames = new(() => NamedValues<System.Windows.FontWeight>(typeof(System.Windows.FontWeights), w => w.ToOpenTypeWeight()));
+
+    private static readonly Lazy<string[]> FontStyleNames = new(() => NamedValues<System.Windows.FontStyle>(typeof(System.Windows.FontStyles), _ => 0));
+
+    private static readonly Lazy<string[]> FontStretchNames = new(() => NamedValues<System.Windows.FontStretch>(typeof(System.Windows.FontStretches), s => s.ToOpenTypeStretch()));
+
+    // The public static properties of a values class (FontWeights...) of a type, in order of a measure, then as declared.
+    private static string[] NamedValues<T>(Type values, Func<T, int> order) =>
+        [.. values.GetProperties(BindingFlags.Public | BindingFlags.Static)
+            .Where(p => p.PropertyType == typeof(T))
+            .Select((p, i) => (p.Name, Order: order((T)p.GetValue(null)!), Index: i))
+            .OrderBy(v => v.Order).ThenBy(v => v.Index)
+            .Select(v => v.Name)];
 
     // The font families the renderer has (the property grid offers them, and still takes any name).
     private static readonly Lazy<string[]> FontFamilies = new(() =>

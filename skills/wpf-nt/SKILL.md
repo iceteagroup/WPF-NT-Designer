@@ -73,7 +73,8 @@ Sdk line to `IceTeaGroup.WPF-NT/<version>`. A class library with XAML that uses 
 - After a change, fix what `wpf_check` reports (load errors, unknown types, broken bindings, overlaps), look with
   `wpf_render`, then `wpf_save`. The XAML reaches the disk only with `wpf_save`.
 - Event handlers: `wpf_set_event` writes the attribute and adds the handler stub to the `x:Class` code-behind (C# or
-  Visual Basic, written to disk at once); write the handler's body there.
+  Visual Basic; on disk at once, or in the IDE's unsaved buffer when the file is open in an IDE designer, saved by
+  `wpf_save`); write the handler's body there.
 - Code-behind, view models and other .cs files are normal source: edit them directly. Fluent markup windows are C#
   and do not open in the designer.
 - The designer's toolbox shows what the project references: WPF NT's controls, the modern controls, the project's

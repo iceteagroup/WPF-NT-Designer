@@ -166,7 +166,7 @@ internal sealed class DesignerTools(DesignerBridge bridge)
         bridge.DeleteAsync(bridge.Resolve(document), elements, cancellationToken);
 
     [McpServerTool(Name = "wpf_set_event", Title = "Wire an event", Destructive = false, OpenWorld = false)]
-    [Description("Wires an event to a handler: writes the attribute and adds the handler stub to the x:Class code-behind (written to disk at once, like a code edit). Needs a document with an x:Class.")]
+    [Description("Wires an event to a handler: writes the attribute and adds the handler stub to the x:Class code-behind: on disk at once, or, when the file is open in an IDE designer, in the IDE's unsaved buffer of the code-behind, which wpf_save saves with the XAML. Needs a document with an x:Class.")]
     public Task<string> SetEvent(
         [Description(ElementHelp)] string element,
         [Description("The event name, for example Click.")] string @event,

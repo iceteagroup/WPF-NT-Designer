@@ -56,7 +56,8 @@ test('every item has an icon; the filter and the categories narrow the list', as
 
   await page.fill('#toolbox-filter', 'grid');
   await expect(page.locator('#toolbox-items')).toHaveAttribute('data-items', '4');
-  await expect(items.locator('span')).toHaveText(['DataGrid', 'Grid', 'UniformGrid', 'GridSplitter']);
+  // By category (Controls, Items, Containers), then by name.
+  await expect(items.locator('span')).toHaveText(['GridSplitter', 'DataGrid', 'Grid', 'UniformGrid']);
 
   await page.fill('#toolbox-filter', 'nothing like this');
   await expect(page.locator('.toolbox-empty')).toBeVisible();
@@ -79,9 +80,10 @@ test('the toolbar shows names or icons only, refreshes, and items say where they
   await expect(page.locator('.toolbox-toolbar #toolbox-filter')).toBeVisible();
   await expect(page.locator('.toolbox-toolbar .toolbox-tool svg.tool-icon')).toHaveCount(2);
 
-  // The tooltip: name, description, type, assembly and version, source.
+  // The tooltip: name, description (the control's [Description], else what kind of control it is and what it
+  // derives from), type, assembly and version, source.
   const title = (await button.getAttribute('title'))!;
-  expect(title).toMatch(/^Button\nA button that raises Click when pressed\.\n\nType: System\.Windows\.Controls\.Button\nAssembly: \S+ \d+\.\d+[.\d]*\nSource: WPF NT$/);
+  expect(title).toMatch(/^Button\nShows one piece of content\. Derives from ButtonBase\.\n\nType: System\.Windows\.Controls\.Button\nAssembly: \S+ \d+\.\d+[.\d]*\nSource: WPF NT$/);
   await expect(button).toHaveAttribute('aria-label', 'Button');
 
   // Icons only: the names go, the icons stay, and the choice is remembered (the toolbox panel page uses it).
@@ -136,14 +138,17 @@ test('an item dragged from a separate toolbox drops into the container under the
   expect(saved).toMatch(/<StackPanel x:Name="stack">\s*<Button [^>]*Content="Button"[^>]*\/>\s*<\/StackPanel>/);
 });
 
-// a click in the IDE's toolbox adds into the selected container (after a StackPanel's last child), not at a
-// fixed point of the root.
-test('a click in a separate toolbox adds into the selected container', async ({ page }) => {
+// a double-click in the IDE's toolbox adds one control into the selected container (after a StackPanel's last child),
+// not at a fixed point of the root; a single click adds nothing.
+test('a double-click in a separate toolbox adds into the selected container', async ({ page }) => {
   await page.click('#tb-outline');
   await page.locator('.outline-row[data-id="e2"]').click();
   await expect(page.locator('#surface')).toHaveAttribute('data-selection', 'e2');
   const toolbox = await panel(page, 'toolbox');
   await toolbox.locator('.toolbox-item[data-item="wpf:Button"]').click();
+  await toolbox.waitForTimeout(300);
+  await expect(page.locator('body')).not.toHaveAttribute('data-dirty', 'true');
+  await toolbox.locator('.toolbox-item[data-item="wpf:Button"]').dblclick();
   await expect(page.locator('body')).toHaveAttribute('data-dirty', 'true');
   await page.keyboard.press('Control+S');
   await expect(page.locator('body')).toHaveAttribute('data-dirty', 'false');

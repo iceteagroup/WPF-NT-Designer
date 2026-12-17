@@ -606,6 +606,14 @@ export interface HostReadFileResult {
   text?: string;
 }
 
+export interface HostSaveFilesParams {
+  paths: string[];
+}
+
+export interface HostSaveFilesResult {
+  saved: string[];
+}
+
 export interface InitializeParams {
   protocolVersion: number;
   dpr: number;
@@ -1233,6 +1241,7 @@ export interface ServerRequests {
   'host/editFile': { params: HostEditFileParams; result: HostEditFileResult };
   'host/openDocument': { params: HostOpenDocumentParams; result: HostOpenDocumentResult };
   'host/readFile': { params: HostReadFileParams; result: HostReadFileResult };
+  'host/saveFiles': { params: HostSaveFilesParams; result: HostSaveFilesResult };
 }
 
 /** Client-to-server notifications. */
@@ -1310,6 +1319,7 @@ export const Methods = {
   'host/editFile': { kind: 'serverRequest', params: 'HostEditFileParams', result: 'HostEditFileResult' },
   'host/openDocument': { kind: 'serverRequest', params: 'HostOpenDocumentParams', result: 'HostOpenDocumentResult' },
   'host/readFile': { kind: 'serverRequest', params: 'HostReadFileParams', result: 'HostReadFileResult' },
+  'host/saveFiles': { kind: 'serverRequest', params: 'HostSaveFilesParams', result: 'HostSaveFilesResult' },
   'input/key': { kind: 'request', params: 'KeyInputParams', result: 'EmptyResult' },
   'input/pointer': { kind: 'request', params: 'PointerInputParams', result: 'EmptyResult' },
   'layout/arrange': { kind: 'request', params: 'LayoutArrangeParams', result: 'EmptyResult' },
@@ -1809,6 +1819,12 @@ export const schema: Readonly<Record<string, Readonly<Record<string, FieldSchema
   },
   HostReadFileResult: {
     text: { kind: 'string', optional: true },
+  },
+  HostSaveFilesParams: {
+    paths: { kind: 'array', items: { kind: 'string' } },
+  },
+  HostSaveFilesResult: {
+    saved: { kind: 'array', items: { kind: 'string' } },
   },
   InitializeParams: {
     protocolVersion: { kind: 'integer' },

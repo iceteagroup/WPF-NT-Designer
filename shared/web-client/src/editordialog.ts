@@ -52,10 +52,11 @@ export class EditorDialog {
     name: string,
     onError: (message: string) => void,
     extended = false,
+    owner?: string,
   ): Promise<EditorDialog> {
     const theme = editorColors('--chrome-background');
     const opened = await connection.request('property/openEditor', { documentId: ownerId, componentIds: [componentId], name, extended: extended || undefined, theme });
-    const dialog = new EditorDialog(connection, opened.editorDocumentId, `${name} — ${componentId}`, opened.size, onError, theme);
+    const dialog = new EditorDialog(connection, opened.editorDocumentId, owner ? `${name} — ${owner}` : name, opened.size, onError, theme);
     await dialog.surface.start(opened.size);
     dialog.dialog.focus();
     return dialog;

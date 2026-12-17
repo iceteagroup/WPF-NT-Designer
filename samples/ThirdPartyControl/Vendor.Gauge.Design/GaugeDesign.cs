@@ -98,14 +98,26 @@ public sealed class GaugeValueEditor : PropertyValueEditor
     public override FrameworkElement CreateInlineEditor(PropertyValue value)
     {
         ArgumentNullException.ThrowIfNull(value);
-        return new Slider
+        var slider = new Slider
         {
             Minimum = 0,
             Maximum = 100,
             Value = value.Value is double d ? d : 0,
             Width = 160,
             Height = 24,
+            IsSnapToTickEnabled = true,
+            TickFrequency = 1,
         };
+
+        // Moving the slider writes the value (whole numbers): an editor writes what the user picks through PropertyValue.
+        slider.ValueChanged += (_, e) =>
+        {
+            if (value.Value is not double current || Math.Round(current) != Math.Round(e.NewValue))
+            {
+                value.Value = Math.Round(e.NewValue);
+            }
+        };
+        return slider;
     }
 }
 

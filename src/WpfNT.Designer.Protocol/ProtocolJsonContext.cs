@@ -131,6 +131,8 @@ namespace WpfNT.Designer.Protocol;
 [JsonSerializable(typeof(HostReadFileResult))]
 [JsonSerializable(typeof(HostOpenDocumentParams))]
 [JsonSerializable(typeof(HostOpenDocumentResult))]
+[JsonSerializable(typeof(HostSaveFilesParams))]
+[JsonSerializable(typeof(HostSaveFilesResult))]
 [JsonSerializable(typeof(SourceChangedParams))]
 [JsonSerializable(typeof(SurfaceSizeChangedParams))]
 [JsonSerializable(typeof(EditorSurfaceResetParams))]

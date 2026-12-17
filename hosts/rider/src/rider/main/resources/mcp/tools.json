@@ -639,7 +639,7 @@
     {
       "name": "wpf_set_event",
       "title": "Wire an event",
-      "description": "Wires an event to a handler: writes the attribute and adds the handler stub to the x:Class code-behind (written to disk at once, like a code edit). Needs a document with an x:Class.",
+      "description": "Wires an event to a handler: writes the attribute and adds the handler stub to the x:Class code-behind: on disk at once, or, when the file is open in an IDE designer, in the IDE\u0027s unsaved buffer of the code-behind, which wpf_save saves with the XAML. Needs a document with an x:Class.",
       "inputSchema": {
         "type": "object",
         "properties": {

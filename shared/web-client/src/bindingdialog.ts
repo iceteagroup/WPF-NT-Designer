@@ -28,6 +28,8 @@ export class BindingDialog {
   private browsePath = '';
   private members: BindingMember[] = [];
   private generation = 0;
+  // Whether the property is bound already (Edit Data Binding…) rather than given a new binding.
+  private editing = false;
 
   private constructor(
     private readonly connection: DesignerConnection,
@@ -44,7 +46,9 @@ export class BindingDialog {
   static async open(connection: DesignerConnection, documentId: number, target: BindingTarget, commit: (text: string | null) => Promise<void>): Promise<void> {
     document.getElementById('binding-dialog')?.remove();
     const d = new BindingDialog(connection, documentId, target, commit);
-    d.spec = parseBinding(target.current) ?? { path: '', source: { kind: 'dataContext' } };
+    const existing = parseBinding(target.current);
+    d.editing = existing !== undefined;
+    d.spec = existing ?? { path: '', source: { kind: 'dataContext' } };
     d.nodes = (await connection.request('document/outline', { documentId })).nodes;
     try {
       d.resources = (await connection.request('binding/resources', { documentId, componentId: target.componentId })).resources;
@@ -64,7 +68,7 @@ export class BindingDialog {
 
   private build(): void {
     const title = document.createElement('h2');
-    title.textContent = `Create data binding: ${this.target.property}`;
+    title.textContent = `${this.editing ? 'Edit' : 'Create'} data binding: ${this.target.property}`;
 
     // Source. TemplatedParent only inside a template being edited (Phase 16q), or when the binding already says so.
     const inTemplate = this.templatedParent() !== undefined || this.spec.source.kind === 'templatedParent';

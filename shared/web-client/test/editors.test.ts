@@ -19,6 +19,9 @@ describe('property editors', () => {
     expect(editorKind(prop('CornerRadius'))).toBe('corner');
     expect(editorKind(prop('FontFamily', ['Arial']))).toBe('combo');
     expect(editorKind(prop('Cursor', ['Arrow']))).toBe('combo');
+    expect(editorKind(prop('FontWeight', ['Normal', 'Bold']))).toBe('combo');
+    expect(editorKind(prop('FontStretch', ['Normal', 'Condensed']))).toBe('combo');
+    expect(editorKind(prop('FontStyle', ['Normal', 'Italic']))).toBe('select');
     expect(editorKind(prop('HorizontalAlignment', ['Left', 'Right']))).toBe('select');
     expect(editorKind(prop('Double'))).toBe('number');
     expect(editorKind(prop('Int32'))).toBe('number');

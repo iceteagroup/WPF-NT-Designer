@@ -12,7 +12,8 @@ namespace WpfNT.Designer.Model;
 /// <param name="Message">The exception message.</param>
 /// <param name="StackTrace">The exception's stack trace.</param>
 /// <param name="Disabled">Whether the provider is now disabled for the session.</param>
-public sealed record FeatureFailure(string Provider, string Message, string StackTrace, bool Disabled);
+/// <param name="Exception">The exception with its frames, which the designer shows as a call stack, or null.</param>
+public sealed record FeatureFailure(string Provider, string Message, string StackTrace, bool Disabled, WpfNT.Designer.Serialization.Xaml.LoadException? Exception = null);
 
 /// <summary>
 /// Finds the feature providers attached to a type (from attribute tables and from attributes on the type itself) and
@@ -250,7 +251,7 @@ public sealed class FeatureHost
             disabled.Add(provider);
         }
 
-        var failure = new FeatureFailure(provider.FullName ?? provider.Name, e.Message, e.ToString(), off);
+        var failure = new FeatureFailure(provider.FullName ?? provider.Name, e.Message, e.ToString(), off, WpfNT.Designer.Serialization.Xaml.LoadException.From(e));
         reported.Add(failure);
         if (reported.Count > MaxReported)
         {

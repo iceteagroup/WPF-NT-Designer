@@ -135,6 +135,24 @@ export class SourceSync implements vscode.Disposable {
       void vscode.commands.executeCommand('vscode.openWith', uri, 'wpfnt.designer');
       return { opened: true };
     });
+    // An agent's save (MCP wpf_save): VS Code saves its buffers of the XAML and the code-behind, so its tabs are clean.
+    rpc.onRequest('host/saveFiles', async p => {
+      const paths = Array.isArray((p as { paths?: unknown }).paths) ? (p as { paths: unknown[] }).paths : [];
+      // The designer's last edits reach this buffer first.
+      for (let wait = 0; !this.inSync && wait < 30; wait++) await new Promise(r => setTimeout(r, 100));
+      const saved: string[] = [];
+      for (const path of paths) {
+        let uri: vscode.Uri;
+        try {
+          uri = workspaceFile(path);
+        } catch {
+          continue;
+        }
+        const open = vscode.workspace.textDocuments.find(d => d.uri.scheme === 'file' && isSameFile(uri.fsPath, d.uri.fsPath));
+        if (open?.isDirty && await open.save()) saved.push(uri.fsPath);
+      }
+      return { saved };
+    });
     this.dirty = document.isDirty;
     this.subscriptions.push(vscode.workspace.onDidChangeTextDocument(e => {
       if (e.document !== document) return;

@@ -55,6 +55,9 @@ internal static class SurfaceHostMain
         // Designer features: the built-ins, then the project's design assemblies (later tables win at the same type).
         var features = new FeatureHost();
         var startupFailures = new List<FeatureFailure>();
+        // A design assembly that does not load: its controls show without their designer features, and every document
+        // says so (the banner and the IDE's problems), not only the log.
+        var unloadedDesign = new List<HostDiagnostic>();
         features.Failed += startupFailures.Add;
         features.AddAssembly(typeof(WpfNT.Designer.Design.BuiltInMetadata).Assembly);
         foreach (string designAssembly in project?.DesignAssemblyPaths ?? [])
@@ -66,11 +69,16 @@ internal static class SurfaceHostMain
             catch (Exception e) when (e is IOException or BadImageFormatException)
             {
                 HostStderr.Write($"design assembly {Path.GetFileName(designAssembly)} could not be loaded ({e.GetType().Name})", e.Message);
+                unloadedDesign.Add(new HostDiagnostic
+                {
+                    Message = $"The design assembly {Path.GetFileName(designAssembly)} could not be loaded ({e.GetType().Name}), so its controls have no designer features (editors, adorners, smart tags, initializers).",
+                    Code = "design-assembly",
+                });
             }
         }
 
         features.Failed -= startupFailures.Add;
-        HostDiagnostic[] designProblems = HostDesign.Failures(startupFailures) ?? [];
+        HostDiagnostic[] designProblems = [.. unloadedDesign, .. HostDesign.Failures(startupFailures) ?? []];
 
         // App.xaml: its resources are visible to StaticResource lookups in every document, as in the running app.
         HostDiagnostic[] applicationProblems = [];
@@ -468,7 +476,7 @@ internal static class SurfaceHostMain
                                     }
 
                                     // With those of view subscribers during frames since the last report (Phase 16r), once each.
-                                    return (pixels, HostDesign.Failures([.. adorned.Design.TakeDeferredFailures().Concat(failed).Distinct()]), changed);
+                                    return (pixels, HostDesign.Failures([.. adorned.Design.TakeDeferredFailures().Concat(failed).DistinctBy(f => (f.Provider, f.Message, f.StackTrace, f.Disabled))]), changed);
                                 }
                                 finally
                                 {

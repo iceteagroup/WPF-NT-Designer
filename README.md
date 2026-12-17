@@ -36,10 +36,13 @@ applications never ship.
 
 ## Build and test
 
-Requires the .NET SDK (global.json). WPF NT is the IceTeaGroup.WPF-NT package from nuget.org, restored with the build
-(not pinned: the newest, Directory.Packages.props):
+Requires the .NET SDK (global.json) and Node.js. WPF NT is the IceTeaGroup.WPF-NT package from nuget.org, restored with
+the build (not pinned: the newest, Directory.Packages.props). Build the web client first: the server copies
+`shared/web-client/dist` into its `wwwroot` when it builds, and a server built without it has no web client (rebuild
+the server after the web client changes):
 
 ```bash
+cd shared && npm ci && npm run build && cd ..
 dotnet build WpfNT.Designer.slnx -c Release
 for p in samples/*/*.csproj samples/*/*.vbproj samples/*/*/*.csproj; do dotnet restore "$p"; done  # the tests open them
 dotnet test  WpfNT.Designer.slnx -c Release
@@ -52,7 +55,7 @@ Web client and protocol types (shared/, one npm package):
 
 ```bash
 cd shared && npm ci && npm run typecheck && npm test && npm run build
-# end to end against the real server (build the solution first)
+# end to end against the real server (built after the web client, as above)
 DESIGNER_SERVER=$PWD/../src/WpfNT.Designer.Server/bin/Release/net10.0/WpfNT.Designer.Server.dll npm run e2e
 ```
 
