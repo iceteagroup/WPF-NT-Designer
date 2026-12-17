@@ -1,1 +1,15 @@
 #nullable enable
+WpfNT.Designer.Extensibility.Interaction.SnapLine
+WpfNT.Designer.Extensibility.Interaction.SnapLine.IsHorizontal.get -> bool
+WpfNT.Designer.Extensibility.Interaction.SnapLine.Offset.get -> double
+WpfNT.Designer.Extensibility.Interaction.SnapLine.SnapLine(WpfNT.Designer.Extensibility.Interaction.SnapLineType type, double offset) -> void
+WpfNT.Designer.Extensibility.Interaction.SnapLine.Type.get -> WpfNT.Designer.Extensibility.Interaction.SnapLineType
+WpfNT.Designer.Extensibility.Interaction.SnapLineProvider
+WpfNT.Designer.Extensibility.Interaction.SnapLineProvider.SnapLineProvider() -> void
+WpfNT.Designer.Extensibility.Interaction.SnapLineType
+WpfNT.Designer.Extensibility.Interaction.SnapLineType.Baseline = 4 -> WpfNT.Designer.Extensibility.Interaction.SnapLineType
+WpfNT.Designer.Extensibility.Interaction.SnapLineType.Bottom = 3 -> WpfNT.Designer.Extensibility.Interaction.SnapLineType
+WpfNT.Designer.Extensibility.Interaction.SnapLineType.Left = 0 -> WpfNT.Designer.Extensibility.Interaction.SnapLineType
+WpfNT.Designer.Extensibility.Interaction.SnapLineType.Right = 1 -> WpfNT.Designer.Extensibility.Interaction.SnapLineType
+WpfNT.Designer.Extensibility.Interaction.SnapLineType.Top = 2 -> WpfNT.Designer.Extensibility.Interaction.SnapLineType
+virtual WpfNT.Designer.Extensibility.Interaction.SnapLineProvider.GetSnapLines(WpfNT.Designer.Extensibility.Model.ModelItem! item) -> System.Collections.Generic.IEnumerable<WpfNT.Designer.Extensibility.Interaction.SnapLine!>!

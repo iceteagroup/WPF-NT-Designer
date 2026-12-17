@@ -10,12 +10,13 @@ namespace WpfNT.Designer.Core.Editing;
 /// Snap lines for a drag, with WinForms <c>SnapLine</c> semantics (edges, margins, padding, text baseline). Each line's
 /// <see cref="SnapLine.Type"/> names the edge of the dragged box it attracts (<c>left</c>, <c>right</c>, <c>top</c>,
 /// <c>bottom</c>, <c>baseline</c>) and <see cref="SnapLine.Filter"/> says why (<c>edge</c>, <c>margin</c>,
-/// <c>padding</c>, <c>baseline</c>), so the client snaps by matching types only:
+/// <c>padding</c>, <c>baseline</c>, <c>custom</c>), so the client snaps by matching types only:
 /// <list type="bullet">
 /// <item>a sibling's left edge attracts the dragged left edge, and so on for every edge;</item>
 /// <item>a sibling's right edge plus <see cref="Spacing"/> attracts the dragged left edge (and the other three sides alike);</item>
 /// <item>the container's content box inset by <see cref="Spacing"/> attracts the matching dragged edge;</item>
-/// <item>a sibling's text baseline attracts the dragged baseline.</item>
+/// <item>a sibling's text baseline attracts the dragged baseline (a snap line provider's baseline replaces the measured one);</item>
+/// <item>the lines a sibling's snap line providers declare (<c>custom</c>) attract the dragged edge of their type.</item>
 /// </list>
 /// </summary>
 public static class SnapLineBuilder
@@ -59,6 +60,19 @@ public static class SnapLineBuilder
             if (sibling.Baseline is double baseline)
             {
                 lines.Add(Line(id, SnapLineOrientation.Horizontal, top + baseline, "baseline", "baseline"));
+            }
+
+            foreach (HostSnapLine custom in sibling.SnapLines ?? [])
+            {
+                switch (custom.Type)
+                {
+                    case "left" or "right":
+                        lines.Add(Line(id, SnapLineOrientation.Vertical, left + custom.Offset, custom.Type, "custom"));
+                        break;
+                    case "top" or "bottom":
+                        lines.Add(Line(id, SnapLineOrientation.Horizontal, top + custom.Offset, custom.Type, "custom"));
+                        break;
+                }
             }
         }
 

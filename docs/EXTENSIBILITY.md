@@ -20,6 +20,8 @@ source: a property element's `ModelItem`, null for the items of a collection pro
 content property's element text converted to the property type; markup extensions stay text), as the MAUI NT
 designer's does.
 
+**1.1** adds `SnapLineProvider`, `SnapLine` and `SnapLineType`: snap lines a control declares itself.
+
 - The assembly version is `1.0.0.0` for every 1.x release, so a design assembly built against any 1.x loads in every
   later 1.x designer. The package and file versions carry the minor and patch numbers.
 - A 1.x release may add members and types (listed in `PublicAPI.Unshipped.txt` until it ships, then moved to
@@ -116,6 +118,7 @@ win over earlier ones (the built-ins).
 | Layout | `PlacementAdapter`, `PlacementRequest`, `ParentAdapter` | How a panel positions children after a move, resize or drop; which elements take children and in which order. |
 | Visual | `AdornerProvider`, `AdornerPanel`, `AdornerPlacement` | WPF NT elements drawn above the selected element, in the server-rendered glyph layer. |
 | Context menu | `ContextMenuProvider`, `MenuAction` | Entries of the surface's and the outline's context menu for a selection (Phase 16r): a title, enabled, a check mark and children (a submenu). Choosing one runs `MenuAction.Execute(ModelItem[])` on the selection in one editing scope (one undo step), reverted when it throws. The providers of the primary selection's type are asked; their entries follow the designer's own under a separator. The built-in Edit Additional Templates submenu is such a provider (its entries name designer commands, `DesignerCommand`). |
+| Snap lines | `SnapLineProvider`, `SnapLine`, `SnapLineType` | Lines of a control's own that other elements snap to while dragged or resized, as a WinForms `ControlDesigner.SnapLines` (1.1). The designer already snaps to every element's edges, the standard 8-unit spacing around it, its container's padding and its measured text baseline; a provider adds lines inside the control, such as the left edge of its text past an icon or its padding, offsets from the control's top-left corner. A `Baseline` line replaces the measured baseline, also when the control itself is dragged; the first one declared, most specific provider first, wins. Asked again on every layout. |
 | Smart tags | `ActionProvider`, `DesignerActionMethod`, `DesignerActionProperty`, `DesignerActionHeader`, `DesignerActionText` | Entries of the smart-tag panel; a method runs in one editing scope. |
 | Defaults | `DefaultInitializer` | Values a control gets when dropped from the toolbox. |
 | Property editing | `PropertyValueEditor`, `ExtendedPropertyValueEditor`, `DialogPropertyValueEditor`, `CategoryEditor`, `PropertyValue` | Editors are ordinary WPF NT elements, rendered by the designer and streamed to every IDE. A `CategoryEditor` shows above its category (one element, category order); an `ExtendedPropertyValueEditor`'s extended part opens inline below its row. The sample in `samples/CustomControls/Design` shows both paths. |

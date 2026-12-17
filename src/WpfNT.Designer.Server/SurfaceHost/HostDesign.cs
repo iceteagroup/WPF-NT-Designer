@@ -1262,6 +1262,50 @@ internal sealed class HostDesign
     public bool HasActions(int index) =>
         index >= 0 && index < Model.Document.Elements.Count && Features.Get<ActionProvider>(Model.ItemAt(index).ItemType).Count > 0;
 
+    /// <summary>
+    /// The snap lines an element's <see cref="SnapLineProvider"/>s declare, most specific first, or null for none. Only
+    /// the first baseline counts. A provider that throws is reported and its lines left out.
+    /// </summary>
+    public HostSnapLine[]? SnapLines(int index)
+    {
+        if (index < 0 || index >= Model.Document.Elements.Count)
+        {
+            return null;
+        }
+
+        ModelItem item = Model.ItemAt(index);
+        IReadOnlyList<SnapLineProvider> providers = Features.Get<SnapLineProvider>(item.ItemType);
+        if (providers.Count == 0)
+        {
+            return null;
+        }
+
+        var lines = new List<HostSnapLine>();
+        bool baseline = false;
+        foreach (SnapLineProvider provider in providers)
+        {
+            try
+            {
+                foreach (SnapLine line in provider.GetSnapLines(item)?.ToArray() ?? [])
+                {
+                    if (line is null || (line.Type == SnapLineType.Baseline && baseline))
+                    {
+                        continue;
+                    }
+
+                    baseline |= line.Type == SnapLineType.Baseline;
+                    lines.Add(new HostSnapLine { Type = line.Type.ToString().ToLowerInvariant(), Offset = line.Offset });
+                }
+            }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                Features.ReportFailure(provider.GetType(), e);
+            }
+        }
+
+        return lines.Count == 0 ? null : [.. lines];
+    }
+
     /// <summary>The smart-tag entries of an element: every action provider's, most specific first.</summary>
     public HostResponse Actions(long id, int index)
     {

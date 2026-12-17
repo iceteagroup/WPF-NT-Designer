@@ -118,6 +118,8 @@ internal static class LayoutCapture
                 rows = Edges(grid.RowDefinitions.Select(r => r.ActualHeight), origin.Y, grid.ActualHeight);
             }
 
+            // A snap line provider's baseline replaces the measured one.
+            HostSnapLine[]? snapLines = design?.SnapLines(index);
             bool unscaled = Math.Abs(bounds.Width - element.ActualWidth) < 0.5 && Math.Abs(bounds.Height - element.ActualHeight) < 0.5;
             result.Add(new HostElementLayout
             {
@@ -129,7 +131,8 @@ internal static class LayoutCapture
                 Width = bounds.Width,
                 Height = bounds.Height,
                 Margin = [element.Margin.Left, element.Margin.Top, element.Margin.Right, element.Margin.Bottom],
-                Baseline = Baseline(element),
+                Baseline = snapLines?.FirstOrDefault(l => l.Type == "baseline")?.Offset ?? Baseline(element),
+                SnapLines = snapLines,
                 Container = container,
                 Columns = columns,
                 Rows = rows,

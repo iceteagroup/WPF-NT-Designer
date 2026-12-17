@@ -694,6 +694,16 @@ public enum HostContainerKind
     Content,
 }
 
+/// <summary>A snap line an element declares (a snap line provider's): the edge it attracts and its offset.</summary>
+public sealed class HostSnapLine
+{
+    /// <summary>Gets the edge the line attracts: left, right, top, bottom or baseline.</summary>
+    public required string Type { get; init; }
+
+    /// <summary>Gets the offset from the element's top (horizontal lines) or left (vertical lines) edge.</summary>
+    public required double Offset { get; init; }
+}
+
 /// <summary>The layout of one element of a XAML document, as laid out at 100% (design units, root coordinates).</summary>
 public sealed record HostElementLayout
 {
@@ -718,6 +728,12 @@ public sealed record HostElementLayout
 
     /// <summary>Gets the text baseline from the element's top, for elements that show text.</summary>
     public double? Baseline { get; init; }
+
+    /// <summary>
+    /// Gets the element's own snap lines (its snap line providers'), offsets from its top-left corner; null when it
+    /// declares none. A baseline line among them is already in <see cref="Baseline"/>.
+    /// </summary>
+    public HostSnapLine[]? SnapLines { get; init; }
 
     public required HostContainerKind Container { get; init; }
 

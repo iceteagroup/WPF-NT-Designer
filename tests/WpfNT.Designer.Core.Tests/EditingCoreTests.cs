@@ -63,6 +63,23 @@ public sealed class EditingCoreTests
     }
 
     [Fact]
+    public void LinesASiblingDeclaresAttractTheDraggedEdgeOfTheirType()
+    {
+        LayoutSnapshot layout = Layout();
+        HostElementLayout button = layout[1]! with
+        {
+            SnapLines = [new HostSnapLine { Type = "left", Offset = 6 }, new HostSnapLine { Type = "top", Offset = 4 }, new HostSnapLine { Type = "baseline", Offset = 15 }],
+        };
+        LayoutSnapshot declared = new([.. layout.Elements.Select(e => e.Index == 1 ? button : e)]);
+        SnapLine[] custom = [.. SnapLineBuilder.Build(declared, [2], 0).Where(l => l.Filter == "custom")];
+        Assert.Equal(
+            [("left", SnapLineOrientation.Vertical, 26.0), ("top", SnapLineOrientation.Horizontal, 34.0)],
+            custom.Select(l => (l.Type, l.Orientation, l.Offset)));
+        Assert.All(custom, l => Assert.Equal("e1", l.ComponentId));
+        Assert.DoesNotContain(SnapLineBuilder.Build(declared, [1], 0), l => l.Filter == "custom");
+    }
+
+    [Fact]
     public void DraggedElementsAndTheirContentHaveNoLines()
     {
         SnapLine[] lines = SnapLineBuilder.Build(Layout(), [1, 3], 0);

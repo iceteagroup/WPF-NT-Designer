@@ -348,3 +348,71 @@ public class MenuAction
     /// <param name="items">The selected items, the primary first.</param>
     public virtual void Execute(ModelItem[] items) => execute?.Invoke(items);
 }
+
+/// <summary>Which edge of a dragged or resized element a <see cref="SnapLine"/> attracts.</summary>
+public enum SnapLineType
+{
+    /// <summary>A vertical line that attracts left edges.</summary>
+    Left,
+
+    /// <summary>A vertical line that attracts right edges.</summary>
+    Right,
+
+    /// <summary>A horizontal line that attracts top edges.</summary>
+    Top,
+
+    /// <summary>A horizontal line that attracts bottom edges.</summary>
+    Bottom,
+
+    /// <summary>The baseline of the element's first line of text, which other text baselines line up with.</summary>
+    Baseline,
+}
+
+/// <summary>
+/// A line of an element that other elements snap to while they are dragged or resized, as a WinForms
+/// <c>ControlDesigner.SnapLines</c> entry. The offset is from the element's top edge (horizontal lines) or left edge
+/// (vertical lines), without its margin, in design units.
+/// </summary>
+public sealed class SnapLine
+{
+    /// <summary>Initializes a new instance of the <see cref="SnapLine"/> class.</summary>
+    /// <param name="type">Which edge the line attracts.</param>
+    /// <param name="offset">The position from the element's top or left edge, in design units.</param>
+    public SnapLine(SnapLineType type, double offset)
+    {
+        if (!double.IsFinite(offset))
+        {
+            throw new ArgumentOutOfRangeException(nameof(offset), offset, "The offset must be a finite number.");
+        }
+
+        Type = type;
+        Offset = offset;
+    }
+
+    /// <summary>Gets which edge the line attracts.</summary>
+    public SnapLineType Type { get; }
+
+    /// <summary>Gets the position from the element's top (horizontal lines) or left (vertical lines) edge, in design units.</summary>
+    public double Offset { get; }
+
+    /// <summary>Gets a value indicating whether the line is horizontal (top, bottom, baseline) rather than vertical.</summary>
+    public bool IsHorizontal => Type is SnapLineType.Top or SnapLineType.Bottom or SnapLineType.Baseline;
+}
+
+/// <summary>
+/// The snap lines an element declares besides the ones the designer adds for every element (its edges, the standard
+/// spacing around it, its container's padding and its measured text baseline). Use it for lines inside the element,
+/// such as the left edge of its text past an icon or its padding, or for a text baseline the designer cannot measure.
+/// <para>
+/// A <see cref="SnapLineType.Baseline"/> line replaces the measured baseline of the element, both when other elements
+/// line up with it and when it is dragged itself; the first provider (most specific first) that declares one wins. The
+/// other lines are lines that other elements snap to. The designer asks again whenever the layout changes.
+/// </para>
+/// </summary>
+public abstract class SnapLineProvider : FeatureProvider
+{
+    /// <summary>Gets the element's own snap lines (none by default).</summary>
+    /// <param name="item">The element; its <see cref="ModelItem.View"/> gives its laid-out size.</param>
+    /// <returns>The lines, offsets from the element's top-left corner.</returns>
+    public virtual IEnumerable<SnapLine> GetSnapLines(ModelItem item) => [];
+}
