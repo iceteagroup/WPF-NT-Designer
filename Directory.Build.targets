@@ -5,20 +5,29 @@
     restores it (ExcludeAssets=all, nothing of its build flows), and its assemblies are referenced directly.
     They go to the build output (the designer's own builds and tests run WPF NT), never to the publish output: the
     designer ships no WPF NT. The published server loads the WPF NT of the project it opens (Hosting/ProjectFramework).
+    SystemDrawing-NT (System.Drawing.Managed), a package the WPF NT package depends on, is referenced the same way.
   -->
   <ItemGroup Condition="'$(UsesWpfNt)' == 'true'">
     <PackageReference Include="IceTeaGroup.WPF-NT" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="IceTeaGroup.SystemDrawing-NT" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
   </ItemGroup>
   <PropertyGroup Condition="'$(UsesWpfNt)' == 'true' And '$(PkgIceTeaGroup_WPF-NT)' != ''">
     <WpfNtLib>$([MSBuild]::NormalizeDirectory('$(PkgIceTeaGroup_WPF-NT)', 'lib', 'net10.0'))</WpfNtLib>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(UsesWpfNt)' == 'true' And '$(PkgIceTeaGroup_SystemDrawing-NT)' != ''">
+    <WpfNtDrawingLib>$([MSBuild]::NormalizeDirectory('$(PkgIceTeaGroup_SystemDrawing-NT)', 'lib', 'net10.0'))</WpfNtDrawingLib>
   </PropertyGroup>
   <!-- A package made on Windows also has the native SDL3.dll in lib/; the headless designer does not use it. -->
   <ItemGroup Condition="'$(WpfNtLib)' != ''">
     <Reference Include="$(WpfNtLib)*.dll" Exclude="$(WpfNtLib)SDL3.dll" Private="true" />
   </ItemGroup>
+  <ItemGroup Condition="'$(WpfNtDrawingLib)' != ''">
+    <Reference Include="$(WpfNtDrawingLib)*.dll" Private="true" />
+  </ItemGroup>
   <Target Name="WpfNtNotPublished" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(WpfNtLib)' != ''">
     <ItemGroup>
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="$([System.String]::Copy('%(ResolvedFileToPublish.FullPath)').StartsWith('$(WpfNtLib)', System.StringComparison.OrdinalIgnoreCase))" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'$(WpfNtDrawingLib)' != '' And $([System.String]::Copy('%(ResolvedFileToPublish.FullPath)').StartsWith('$(WpfNtDrawingLib)', System.StringComparison.OrdinalIgnoreCase))" />
     </ItemGroup>
   </Target>
 

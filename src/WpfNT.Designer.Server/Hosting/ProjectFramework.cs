@@ -50,8 +50,46 @@ internal static partial class ProjectFramework
         }
 
         Environment.SetEnvironmentVariable(EnvironmentVariable, folder);
+        // WPF NT's own assemblies, then SystemDrawing-NT's (System.Drawing.Managed): a package of its own that the
+        // WPF NT package depends on.
+        string[] folders = DrawingFolder(folder) is { } drawing ? [folder, drawing] : [folder];
         AssemblyLoadContext.Default.Resolving += (context, name) =>
-            name.Name is { } n && Path.Combine(folder, n + ".dll") is var path && File.Exists(path) ? context.LoadFromAssemblyPath(path) : null;
+            name.Name is { } n && folders.Select(f => Path.Combine(f, n + ".dll")).FirstOrDefault(File.Exists) is { } path ? context.LoadFromAssemblyPath(path) : null;
+    }
+
+    private const string DrawingPackageId = "IceTeaGroup.SystemDrawing-NT";
+
+    /// <summary>
+    /// The lib/net10.0 folder of the SystemDrawing-NT package the WPF NT package in <paramref name="wpfNt"/> depends on
+    /// (the version its nuspec names, in the same package folder), or null when it is not there.
+    /// </summary>
+    internal static string? DrawingFolder(string wpfNt)
+    {
+        try
+        {
+            // lib/net10.0 or arm64/: the package's own folder, with its nuspec, is at most two levels up.
+            for (DirectoryInfo? package = new(wpfNt); package is not null; package = package.Parent)
+            {
+                string nuspec = Path.Combine(package.FullName, PackageId.ToLowerInvariant() + ".nuspec");
+                if (!File.Exists(nuspec))
+                {
+                    continue;
+                }
+
+                if (DrawingDependency().Match(File.ReadAllText(nuspec)) is not { Success: true } dependency || package.Parent?.Parent is not { } root)
+                {
+                    return null;
+                }
+
+                string drawing = Path.Combine(root.FullName, DrawingPackageId.ToLowerInvariant(), dependency.Groups[1].Value.ToLowerInvariant(), "lib", "net10.0");
+                return Directory.Exists(drawing) ? drawing : null;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -185,6 +223,9 @@ internal static partial class ProjectFramework
         {
         }
     }
+
+    [GeneratedRegex(@"<dependency\s+id=""IceTeaGroup\.SystemDrawing-NT""\s+version=""\[?([^""\],]+)", RegexOptions.IgnoreCase)]
+    private static partial Regex DrawingDependency();
 
     [GeneratedRegex(@"Sdk\s*=\s*[""']IceTeaGroup\.WPF-NT/([^""'/;]+)[""']", RegexOptions.IgnoreCase)]
     private static partial Regex SdkAttribute();
