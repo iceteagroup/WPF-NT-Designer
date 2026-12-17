@@ -426,3 +426,16 @@ test('"New" writes a ToolTip as a property element and shows its properties as s
   await prop(page, 'ToolTip').locator('.prop-subexpand').click();
   await expect(page.locator('.prop-subrows')).toHaveCount(0);
 });
+
+test('the component combo under the toolbar lists the elements and selects one on the surface too', async ({ page }) => {
+  const combo = page.locator('#prop-component');
+  await expect(combo).toHaveValue('e5');
+  await expect(combo.locator('option')).toHaveCount(4); // the empty entry, the UserControl, the Grid, the Button
+  const grid = await combo.locator('option', { hasText: /grid\s+Grid/ }).getAttribute('value');
+  await combo.selectOption(grid!);
+  await expect(page.locator('#surface')).toHaveAttribute('data-selection', grid!);
+  await expect(page.locator('#prop-target')).toHaveText('grid (Grid)');
+  // A selection made elsewhere shows in the combo.
+  await page.locator('.outline-row[data-id="e5"]').click();
+  await expect(combo).toHaveValue('e5');
+});

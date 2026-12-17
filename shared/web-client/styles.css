@@ -418,6 +418,18 @@ main {
   background: var(--pressed);
 }
 
+/* The component combo under the toolbar. */
+#prop-component {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 4px;
+  padding: 2px 4px;
+  border: 1px solid var(--chrome-border);
+  background: var(--control-background);
+  color: inherit;
+  font: inherit;
+}
+
 #prop-filter {
   width: 100%;
   box-sizing: border-box;

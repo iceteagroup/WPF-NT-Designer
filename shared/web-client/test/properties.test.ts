@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PropertyInfo } from '../../protocol-ts/src/protocol';
 import { brushTab, editorKind, NULL_BRUSH, resourceReference } from '../src/editors';
-import { resourceOf, SOURCE_GROUPS, sourceGroup } from '../src/properties';
+import { componentOptions, resourceOf, SOURCE_GROUPS, sourceGroup } from '../src/properties';
 
 function prop(type: string, extra: Partial<PropertyInfo> = {}): PropertyInfo {
   return { name: 'P', category: 'C', type, isReadOnly: false, valueSource: 'default', hasEditor: false, ...extra };
@@ -49,5 +49,21 @@ describe('the Properties window (Phase 16n)', () => {
     expect(editorKind(prop('ContextMenu', { canCreate: true }))).toBe('object');
     // An object property (ToolTip, Content) keeps its text box beside "New".
     expect(editorKind(prop('Object', { canCreate: true }))).toBe('text');
+  });
+});
+
+describe('the component combo', () => {
+  const node = (componentId: string, typeName: string, parentId?: string, name?: string, templateOf?: string) =>
+    ({ componentId, typeName, acceptsChildren: true, isTabStop: false, ...(parentId ? { parentId } : {}), ...(name ? { name } : {}), ...(templateOf ? { templateOf } : {}) });
+
+  it('lists every element in document order, with its name and type', () => {
+    const options = componentOptions([node('0', 'Window'), node('1', 'Grid', '0'), node('2', 'Button', '1', 'okButton'), node('3', 'TextBlock', '0')]);
+    expect(options.map(o => o.id)).toEqual(['0', '1', '2', '3']);
+    expect(options.map(o => o.label)).toEqual(['Window', 'Grid', 'okButton  Button', 'TextBlock']);
+  });
+
+  it('lists the control and its template parts in a template scope', () => {
+    const options = componentOptions([node('0', 'Window'), node('1', 'Button', '0', 'ok'), node('t1', 'Border', '1', undefined, '1')]);
+    expect(options.map(o => o.id)).toEqual(['1', 't1']);
   });
 });

@@ -1,7 +1,7 @@
 // Copyright (c) Ice Tea Group LLC.
 // Licensed under the MIT license.
 
-import type { EventInfo, PropertyCategory, PropertyInfo, PropertyLocateResult, ResourceInfo } from '../../protocol-ts/src/protocol';
+import type { EventInfo, OutlineNode, PropertyCategory, PropertyInfo, PropertyLocateResult, ResourceInfo } from '../../protocol-ts/src/protocol';
 import type { DesignerConnection } from './connection';
 import { handlerLocation, type CodeLocation } from './host';
 import { createEditor, EDITOR_CLOSED, editorKind, type EditorState } from './editors';
@@ -13,6 +13,25 @@ import { askDesignTimeValue } from './designtimedialog';
 import { askResource } from './resourcedialog';
 import { EditorDialog } from './editordialog';
 import { InlineEditors } from './inlineeditors';
+import { scopedNodes } from './outline';
+
+/**
+ * The component combo's entries: every element the outline shows (the template's parts in a template scope), in
+ * document order, as "name  Type" (only the type for an element without a name).
+ */
+export function componentOptions(nodes: readonly OutlineNode[]): { id: string; label: string }[] {
+  const shown = scopedNodes(nodes);
+  const ids = new Set(shown.map(n => n.componentId));
+  const options: { id: string; label: string }[] = [];
+  const add = (parent: string | undefined): void => {
+    for (const n of shown.filter(c => (c.parentId !== undefined && ids.has(c.parentId) ? c.parentId : undefined) === parent)) {
+      options.push({ id: n.componentId, label: n.name ? `${n.name}  ${n.typeName}` : n.typeName });
+      add(n.componentId);
+    }
+  };
+  add(undefined);
+  return options;
+}
 
 /** Visual Studio's "Arrange by source" groups, in its order (Phase 16n). */
 export const SOURCE_GROUPS = ['Local', 'Binding', 'Resource', 'Other expression', 'Style', 'Inherited', 'Default'] as const;
@@ -97,6 +116,9 @@ export class PropertiesPanel {
   private readonly extendedOpen = new Set<string>();
   private readonly extendedPinned = new Set<string>();
   private readonly inline: InlineEditors;
+  /** The component combo under the toolbar: the document's elements, the selection shown. */
+  private readonly component = document.createElement('select');
+  private componentGeneration = 0;
 
   constructor(
     private readonly connection: DesignerConnection,
@@ -173,6 +195,16 @@ export class PropertiesPanel {
     });
     toolbar.append(showAll);
     toolbar.append(tabs);
+    // The component combo under the toolbar (as Visual Studio's Properties window has one): every element of the
+    // document; picking one selects it, on the design surface too.
+    this.component.id = 'prop-component';
+    this.component.title = 'Component';
+    this.component.setAttribute('aria-label', 'Component');
+    this.component.addEventListener('change', () => {
+      const id = this.component.value;
+      if (!id) return;
+      void this.connection.request('selection/set', { documentId, componentIds: [id], primaryId: id }).catch(e => onError(e instanceof Error ? e.message : String(e)));
+    });
     const search = document.createElement('input');
     search.type = 'search';
     search.id = 'prop-filter';
@@ -219,7 +251,7 @@ export class PropertiesPanel {
     header.append(typeIcon, nameLabel, name, typeLabel);
     const list = document.createElement('div');
     list.id = 'prop-list';
-    panel.append(header, target, toolbar, search, list);
+    panel.append(header, target, toolbar, this.component, search, list);
     panel.addEventListener(EDITOR_CLOSED, () => this.refresh());
   }
 
@@ -244,6 +276,7 @@ export class PropertiesPanel {
 
   private async load(): Promise<void> {
     if (this.panel.hidden) return;
+    void this.loadComponents();
     const generation = ++this.generation;
     if (this.selection.length === 0) {
       this.properties = [];
@@ -284,7 +317,29 @@ export class PropertiesPanel {
     }
   }
 
+  /** Fills the component combo from the document's outline (after a selection or source change). */
+  private async loadComponents(): Promise<void> {
+    const generation = ++this.componentGeneration;
+    let nodes: OutlineNode[];
+    try {
+      nodes = (await this.connection.request('document/outline', { documentId: this.documentId })).nodes;
+    } catch {
+      return; // the combo keeps the elements it lists
+    }
+
+    if (generation !== this.componentGeneration) return;
+    const options = componentOptions(nodes).map(o => new Option(o.label, o.id));
+    this.component.replaceChildren(new Option('', ''), ...options);
+    this.syncComponent();
+  }
+
+  /** Shows the selection in the combo (empty for none or several). */
+  private syncComponent(): void {
+    this.component.value = this.selection.length === 1 ? this.selection[0]! : '';
+  }
+
   private render(): void {
+    this.syncComponent();
     // An open colour picker would be thrown away: wait until it closes (EDITOR_CLOSED refreshes).
     if (this.panel.querySelector('.color-picker')) return;
     const active = document.activeElement;
