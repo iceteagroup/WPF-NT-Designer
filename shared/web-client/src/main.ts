@@ -97,6 +97,21 @@ function setState(state: State, text: string): void {
   if (state === 'initialized') readyText = text;
 }
 
+// Whether the document is open: an error after that is a request the user made that failed (a drop with nothing to
+// take the control, a refused edit). It holds until the user's next click or key, then the ready status is back.
+let documentShown = false;
+
+function clearActionError(): void {
+  if (!documentShown || status.dataset.state !== 'error') return;
+  // The refusal while the XAML does not parse ends when it parses (diagnostics/update), not on a click.
+  if (status.textContent?.startsWith(INVALID_XAML_REFUSAL_PREFIX)) return;
+  setState('initialized', readyText);
+}
+
+// Capture: before the click or key's own handlers, so an error that the action itself meets is shown, not cleared.
+window.addEventListener('pointerdown', clearActionError, true);
+window.addEventListener('keydown', clearActionError, true);
+
 /** The server's refusal of designer edits while the XAML does not parse; it ends when the XAML parses. */
 export const INVALID_XAML_REFUSAL_PREFIX = 'The XAML has errors:';
 
@@ -439,6 +454,7 @@ async function openDocument(connection: DesignerConnection, file: string, connec
     await attachShell(connection, documentId, editor);
   }
 
+  documentShown = true;
   setState('initialized', `${connected} Document ${documentId}: ${Math.round(opened.rootBounds.width)}×${Math.round(opened.rootBounds.height)}.`);
   postToHost({ type: 'opened', documentId, path: file });
   if (templateKey) await enterTemplate?.(templateKey);
@@ -474,6 +490,7 @@ async function startPanel(connection: DesignerConnection, kind: PanelKind, docum
   // Closed while the panel waited for its XAML to parse: the status says so already.
   if (client.isClosed) return;
   document.body.dataset.documentId = String(documentId);
+  documentShown = true;
   setState('initialized', `${connected} Attached to document ${documentId}.`);
   postToHost({ type: 'attached', documentId, panel: kind });
 }
