@@ -4,7 +4,7 @@
 import type { EventInfo, OutlineNode, PropertyCategory, PropertyInfo, PropertyLocateResult, ResourceInfo } from '../../protocol-ts/src/protocol';
 import type { DesignerConnection } from './connection';
 import { handlerLocation, type CodeLocation } from './host';
-import { createEditor, EDITOR_CLOSED, editorKind, type EditorState } from './editors';
+import { createEditor, EDITOR_CLOSED, editorKind, keepInside, type EditorState } from './editors';
 import { icon, iconKey, toolIcon } from './icons';
 import { BindingDialog } from './bindingdialog';
 import { parseBinding } from './binding';
@@ -678,6 +678,13 @@ export class PropertiesPanel {
     list.setAttribute('role', 'listbox');
     picker.append(filter, list);
     row.append(picker);
+    // Under the New button, its right edge on the button's (not at the row's left end), kept inside the panel.
+    const button = row.querySelector<HTMLElement>('.prop-new');
+    if (button) {
+      picker.style.top = `${button.offsetTop + button.offsetHeight + 2}px`;
+      picker.style.left = `${Math.max(0, button.offsetLeft + button.offsetWidth - picker.offsetWidth)}px`;
+    }
+    keepInside(picker);
     let types: { typeId: string; name: string }[];
     try {
       types = (await this.connection.request('property/newTypes', { documentId: this.documentId, componentId: targets[0]!, name: p.name })).types;

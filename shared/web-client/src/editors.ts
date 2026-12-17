@@ -313,7 +313,7 @@ function colorEditor(value: string, id: string, commit: Commit, placeholder: str
  * Moves a popup opened in a property row to the left as far as it needs to end inside the panel that scrolls it (or
  * the window), and no wider than that panel, so a popup wider than the value column is not cut off at its right edge.
  */
-function keepInside(popup: HTMLElement): void {
+export function keepInside(popup: HTMLElement): void {
   let panel = popup.parentElement;
   while (panel && getComputedStyle(panel).overflowX === 'visible') panel = panel.parentElement;
   const bounds = (panel ?? document.documentElement).getBoundingClientRect();
