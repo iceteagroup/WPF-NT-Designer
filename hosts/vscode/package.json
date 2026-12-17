@@ -97,7 +97,7 @@
       "explorer/context": [
         {
           "command": "wpfnt.designer.open",
-          "when": "resourceExtname == .xaml",
+          "when": "resourceExtname == .xaml && resourcePath not in wpfntDesigner.mauiFiles",
           "group": "navigation"
         },
         {
@@ -109,7 +109,7 @@
       "editor/title": [
         {
           "command": "wpfnt.designer.open",
-          "when": "resourceExtname == .xaml && activeCustomEditorId != wpfnt.designer",
+          "when": "resourceExtname == .xaml && resourcePath not in wpfntDesigner.mauiFiles && activeCustomEditorId != wpfnt.designer",
           "group": "navigation"
         },
         {

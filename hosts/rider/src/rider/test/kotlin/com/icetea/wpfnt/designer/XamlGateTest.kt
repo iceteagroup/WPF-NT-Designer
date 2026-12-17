@@ -35,8 +35,26 @@ class XamlGateTest {
             val page = views.resolve("MainPage.xaml").apply { writeText("<ContentPage/>") }
             assertEquals("App.csproj", XamlGate.projectOf(page.path)?.name)
             assertFalse(XamlGate.claims(page.path))
-            val loose = root.resolve("Loose.xaml").apply { writeText("<Grid/>") }
+            val loose = root.resolve("Loose.xaml").apply { writeText("<Grid xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"/>") }
             assertTrue(XamlGate.projectOf(loose.path) == null || XamlGate.claims(loose.path))
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun mauiXamlIsTheMauiNtDesignersEvenInAProjectTheDesignerTakes() {
+        assertTrue(XamlGate.isMauiXaml("<ContentPage xmlns=\"http://schemas.microsoft.com/dotnet/2021/maui\"/>"))
+        assertTrue(XamlGate.isMauiXaml("<!-- <Window/> --><m:ContentPage xmlns:m=\"http://schemas.microsoft.com/dotnet/2021/maui\"/>"))
+        assertTrue(XamlGate.isMauiXaml("<ContentPage/>"))
+        assertFalse(XamlGate.isMauiXaml("<Window xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"/>"))
+        val root = Files.createTempDirectory("xamlgate").toFile()
+        try {
+            root.resolve("App.csproj").writeText("<Project Sdk=\"Microsoft.NET.Sdk\"/>")
+            val page = root.resolve("MainPage.xaml").apply { writeText("<ContentPage xmlns=\"http://schemas.microsoft.com/dotnet/2021/maui\"/>") }
+            val window = root.resolve("MainWindow.xaml").apply { writeText("<Window xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"/>") }
+            assertFalse(XamlGate.claims(page.path))
+            assertTrue(XamlGate.claims(window.path))
         } finally {
             root.deleteRecursively()
         }

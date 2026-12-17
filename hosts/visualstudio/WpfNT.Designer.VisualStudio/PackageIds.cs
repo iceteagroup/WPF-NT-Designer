@@ -9,6 +9,7 @@ namespace WpfNT.Designer.VisualStudio;
 internal static class PackageIds
 {
     public const string PackageGuidString = "4f6a1f2e-6b0e-4d8b-9a55-2a3a0f1c7e01";
+    public const string XamlSelectedContextGuidString = "4f6a1f2e-6b0e-4d8b-9a55-2a3a0f1c7e0a";
     public const string EditorFactoryGuidString = "4f6a1f2e-6b0e-4d8b-9a55-2a3a0f1c7e02";
     public const string CommandSetGuidString = "4f6a1f2e-6b0e-4d8b-9a55-2a3a0f1c7e03";
     public const string PropertiesWindowGuidString = "4f6a1f2e-6b0e-4d8b-9a55-2a3a0f1c7e04";

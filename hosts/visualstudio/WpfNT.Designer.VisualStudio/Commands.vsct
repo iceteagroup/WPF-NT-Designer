@@ -47,6 +47,9 @@
         <Parent guid="guidSHLMainMenu" id="IDG_VS_CTXT_ITEM_OPEN" />
         <Icon guid="ImageCatalogGuid" id="WPFFile" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <!-- Hidden until the package is loaded and its query has looked at the selection (XamlFiles.OffersOpenIn): visible by
+             default, it showed on the other designer's XAML whenever this package was not loaded yet. -->
+        <CommandFlag>DefaultInvisible</CommandFlag>
         <CommandFlag>DynamicVisibility</CommandFlag>
         <CommandFlag>AllowParams</CommandFlag>
         <Strings>

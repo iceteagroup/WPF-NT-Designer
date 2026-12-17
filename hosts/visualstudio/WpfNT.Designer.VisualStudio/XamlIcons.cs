@@ -61,12 +61,19 @@ internal static class XamlFiles
     private static readonly ConcurrentDictionary<string, (DateTime Stamp, bool Result)> Projects = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Regex Root = new(@"<(?![?!])([\w.:-]+)", RegexOptions.CultureInvariant);
 
+    private static readonly Regex Comments = new("<!--.*?-->", RegexOptions.Singleline | RegexOptions.CultureInvariant);
+    private static readonly Regex RootTag = new(@"<(?![?!])([\w.:-]+)((?:[^>""']|""[^""]*""|'[^']*')*)>?", RegexOptions.CultureInvariant);
+    private static readonly Regex Xmlns = new(@"xmlns(?::([\w.-]+))?\s*=\s*(?:""([^""]*)""|'([^']*)')", RegexOptions.CultureInvariant);
+
     /// <summary>
     /// Whether "Open in WPF NT Designer" is offered for a selection: with no hierarchy selection (the Command
-    /// Window) always; in Solution Explorer only when exactly one item is selected and it is a .xaml file, the selection
-    /// the command opens.
+    /// Window) always; in Solution Explorer only when exactly one item is selected and it is a .xaml file that is not
+    /// MAUI XAML (<see cref="IsDesignable"/>), the selection the command opens.
     /// </summary>
-    public static bool OffersOpenIn(System.Collections.Generic.IEnumerable<string>? selected)
+    public static bool OffersOpenIn(System.Collections.Generic.IEnumerable<string>? selected) => OffersOpenIn(selected, IsDesignable);
+
+    /// <summary><see cref="OffersOpenIn(System.Collections.Generic.IEnumerable{string}?)"/> with the test of a .xaml file.</summary>
+    public static bool OffersOpenIn(System.Collections.Generic.IEnumerable<string>? selected, Func<string, bool> designable)
     {
         if (selected is null)
         {
@@ -84,7 +91,60 @@ internal static class XamlFiles
             only = path;
         }
 
-        return only is not null && only.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase);
+        return only is not null && only.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase) && designable(only);
+    }
+
+    /// <summary>
+    /// Whether the designer is offered on a .xaml file: any but MAUI XAML (<see cref="IsMauiXaml"/>), which is the MAUI NT
+    /// Designer's, so the two designers never both offer themselves on one file. A file that cannot be read keeps it.
+    /// </summary>
+    public static bool IsDesignable(string path)
+    {
+        try
+        {
+            char[] buffer = new char[8192];
+            int read;
+            using (var reader = new StreamReader(path))
+            {
+                read = reader.ReadBlock(buffer, 0, buffer.Length);
+            }
+
+            return !IsMauiXaml(new string(buffer, 0, read));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Whether a XAML text is MAUI XAML: its root element is in MAUI's namespace or MAUI's global one (the default
+    /// namespace, or the prefix the root element uses), or it has no prefix and no default namespace (MAUI's implicit
+    /// xmlns). The MAUI NT Designer's own rule (its hosts/common/MauiNtProjects.IsMauiXaml); WPF XAML is not.
+    /// </summary>
+    public static bool IsMauiXaml(string text)
+    {
+        Match root = RootTag.Match(Comments.Replace(text, string.Empty));
+        if (!root.Success)
+        {
+            return false;
+        }
+
+        string name = root.Groups[1].Value;
+        int colon = name.IndexOf(':');
+        string prefix = colon < 0 ? string.Empty : name.Substring(0, colon);
+        foreach (Match xmlns in Xmlns.Matches(root.Groups[2].Value))
+        {
+            string declared = xmlns.Groups[1].Success ? xmlns.Groups[1].Value : string.Empty;
+            string uri = xmlns.Groups[2].Success ? xmlns.Groups[2].Value : xmlns.Groups[3].Value;
+            if (declared == prefix)
+            {
+                return uri is "http://schemas.microsoft.com/dotnet/2021/maui" or "http://schemas.microsoft.com/dotnet/maui/global";
+            }
+        }
+
+        // No declaration of the root's namespace: MAUI's implicit xmlns (the global namespace) for an unprefixed root.
+        return prefix.Length == 0;
     }
 
     /// <summary>A view's .xaml (by its root element) or its .xaml.cs or .xaml.vb (beside a view); null for any other file.</summary>

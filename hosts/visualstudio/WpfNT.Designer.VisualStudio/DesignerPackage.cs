@@ -23,6 +23,10 @@ namespace WpfNT.Designer.VisualStudio;
 [Guid(PackageIds.PackageGuidString)]
 [InstalledProductRegistration("#110", "#112", "1.0.0")]
 [ProvideMenuResource("Menus.ctmenu", 1)]
+// "Open in WPF NT Designer" is hidden until the package has looked at the selection (Commands.vsct): a .xaml file
+// selected in Solution Explorer loads the package in the background, so its query decides whether the command shows.
+[ProvideUIContextRule(PackageIds.XamlSelectedContextGuidString, name: "XAML file selected", expression: "Xaml", termNames: new[] { "Xaml" }, termValues: new[] { @"HierSingleSelectionName:\.xaml$" })]
+[ProvideAutoLoad(PackageIds.XamlSelectedContextGuidString, PackageAutoLoadFlags.BackgroundLoad)]
 [ProvideOptionPage(typeof(DesignerOptions), "WPF NT Designer", "General", 0, 0, true)]
 [ProvideEditorFactory(typeof(DesignerEditorFactory), 110, TrustLevel = __VSEDITORTRUSTLEVEL.ETL_AlwaysTrusted)]
 [ProvideEditorExtension(typeof(DesignerEditorFactory), ".xaml", 0x10, NameResourceID = 110)]

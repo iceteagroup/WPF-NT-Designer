@@ -9,6 +9,7 @@ import { designerSetting, resolveServerPath, ServerManager } from './server';
 import { ViewDecorationProvider } from './decorations';
 import { affectsSnapping, SnapMirror, snapSettings, writeSnapSettings } from './snapping';
 import { XamlSymbolProvider } from './symbols';
+import { MauiFiles } from './mauixaml';
 import { registerTemplates } from './templates';
 
 /** What the extension's tests can inspect (exported only when VS Code runs the extension's tests). */
@@ -77,7 +78,9 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
   // The designer's problems in the Problems view.
   const problems = vscode.languages.createDiagnosticCollection('wpfnt');
   const designers = new DesignerEditorProvider(clientRoot, servers, log, snapping, problems);
+  const mauiFiles = new MauiFiles();
   context.subscriptions.push(
+    mauiFiles,
     channel,
     problems,
     servers,
@@ -156,7 +159,14 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
   context.subscriptions.push(
     vscode.commands.registerCommand('wpfnt.designer.open', async (uri?: vscode.Uri) => {
       const target = uri ?? vscode.window.activeTextEditor?.document.uri;
-      if (target) await vscode.commands.executeCommand('vscode.openWith', target, DesignerEditorProvider.viewType);
+      if (!target) return;
+      // From the command palette on any file: MAUI XAML is the MAUI NT Designer's, so the user confirms.
+      if (mauiFiles.has(target)) {
+        const open = 'Open Anyway';
+        const name = target.path.split('/').pop();
+        if (await vscode.window.showWarningMessage(`${name} is MAUI XAML, not WPF XAML.`, open) !== open) return;
+      }
+      await vscode.commands.executeCommand('vscode.openWith', target, DesignerEditorProvider.viewType);
     }),
     vscode.commands.registerCommand('wpfnt.designer.chooseToolboxItems', async () => {
       await vscode.commands.executeCommand('wpfntDesigner.toolbox.focus');
