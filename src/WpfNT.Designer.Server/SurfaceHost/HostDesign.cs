@@ -706,14 +706,7 @@ internal sealed class HostDesign
             {
                 HostEditKind.Move => Commands.Move(Placements(edit), edit.Target),
                 HostEditKind.Resize => Commands.Resize(Placements(edit)),
-                HostEditKind.Add => WithValues($"Add {edit.TypeName}", edit, () => ReplacingText(edit.ReplaceContent, () => Commands.Add(
-                    ResolveType(edit.TypeNamespace, edit.TypeName),
-                    edit.Target ?? 0,
-                    edit.Items.Length > 0 ? new Rect(edit.Items[0].X, edit.Items[0].Y, edit.Items[0].Width, edit.Items[0].Height) : default,
-                    new Size(edit.DefaultWidth, edit.DefaultHeight),
-                    edit.Position,
-                    !edit.NoPlacement,
-                    edit.Sizing is { } sizing ? Enum.Parse<AddSizing>(sizing, ignoreCase: true) : AddSizing.Sized)), result => result.Selection),
+                HostEditKind.Add => WithValues($"Add {edit.TypeName}", edit, () => ReplacingText(edit.ReplaceContent, () => AddSized(edit)), result => result.Selection),
                 HostEditKind.SetProperties => InScope(edit.Values.Length == 1 ? $"Set {edit.Values[0].Name}" : $"Set {edit.Values.Length} properties", [.. edit.Indexes.Select(Model.ItemAt)], items =>
                 {
                     foreach (HostPropertyValue v in edit.Values)
@@ -1910,6 +1903,82 @@ internal sealed class HostDesign
     }
 
     private static Placement[] Placements(HostEdit edit) => [.. edit.Items.Select(p => new Placement(p.Index, new Rect(p.X, p.Y, p.Width, p.Height)))];
+
+    // A toolbox drop (HostEditKind.Add).
+    private CommandResult AddSized(HostEdit edit)
+    {
+        Type type = ResolveType(edit.TypeNamespace, edit.TypeName);
+        Rect box = edit.Items.Length > 0 ? new Rect(edit.Items[0].X, edit.Items[0].Y, edit.Items[0].Width, edit.Items[0].Height) : default;
+        var defaultSize = new Size(edit.DefaultWidth, edit.DefaultHeight);
+        AddSizing sizing = edit.Sizing is { } named ? Enum.Parse<AddSizing>(named, ignoreCase: true) : AddSizing.Sized;
+        int parent = edit.Target ?? 0;
+        if (sizing == AddSizing.Auto && !edit.NoPlacement && box.Width <= 0 && box.Height <= 0 && NaturalDropSize(type, parent, box) is { } size)
+        {
+            (sizing, defaultSize) = (AddSizing.Sized, size);
+        }
+
+        return Commands.Add(type, parent, box, defaultSize, edit.Position, !edit.NoPlacement, sizing);
+    }
+
+    // P9: a WPF NT control dropped at its natural size that has hardly any (under 12 px: a closed InfoBar, an empty SplitView or
+    // ChipGroup) or one larger than the room its parent has from the drop point (a GanttView in a small window) gets a
+    // size: a 100 px length for one it lacks, the room left for one too long. Null when its natural size fits. Only WPF
+    // NT's own controls are measured (WPF's drop as Visual Studio drops them): measuring creates one, and a project's
+    // code runs only in the document (Disable project code).
+    private Size? NaturalDropSize(Type type, int parentIndex, Rect box)
+    {
+        if (!(type.Assembly.GetName().Name ?? string.Empty).StartsWith("WpfNt.", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        // Measured in the parent, where its styles and inherited values (font, theme) reach it, then taken out.
+        if (!LiveOf([Model.ItemAt(parentIndex)]).TryGetValue(((XamlModelItem)Model.ItemAt(parentIndex)).LoadIndex, out FrameworkElement? parent)
+            || parent is not System.Windows.Controls.Panel panel)
+        {
+            return null;
+        }
+
+        Size natural;
+        UIElement? probe = null;
+        try
+        {
+            probe = Activator.CreateInstance(type) as UIElement;
+            if (probe is null)
+            {
+                return null;
+            }
+
+            panel.Children.Add(probe);
+            probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            natural = probe.DesiredSize;
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            return null;
+        }
+        finally
+        {
+            if (probe is not null)
+            {
+                panel.Children.Remove(probe);
+            }
+        }
+
+        const double Small = 12;
+        const double Box = 100;
+        Rect room = BoundsOf(parent);
+        double roomWidth = room.IsEmpty ? double.PositiveInfinity : Math.Max(Box, room.Right - box.X);
+        double roomHeight = room.IsEmpty ? double.PositiveInfinity : Math.Max(Box, room.Bottom - box.Y);
+        if (natural.Width >= Small && natural.Height >= Small && natural.Width <= roomWidth && natural.Height <= roomHeight)
+        {
+            return null;
+        }
+
+        double width = natural.Width < Small ? Box : Math.Min(Math.Ceiling(natural.Width), Math.Floor(roomWidth));
+        double height = natural.Height < Small ? Box : Math.Min(Math.Ceiling(natural.Height), Math.Floor(roomHeight));
+        return new Size(width, height);
+    }
 
     private static Type ResolveType(string? ns, string? name)
     {
