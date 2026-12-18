@@ -224,8 +224,17 @@ export class Editor {
       if (!e.dataTransfer?.types.includes(TOOLBOX_MIME)) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = 'copy';
+      // Where it will land (F-9), as during the toolbox's own drag: the container under the pointer highlighted, a flow
+      // panel's insertion gap, a DockPanel's edge, a Grid's cells.
+      const r = surface.getBoundingClientRect();
+      this.nativeDragOver(this.view.toDesign(e.clientX - r.left, e.clientY - r.top));
+    });
+    surface.addEventListener('dragleave', e => {
+      if (e.relatedTarget instanceof Node && surface.contains(e.relatedTarget)) return;
+      this.nativeDragOver(undefined);
     });
     surface.addEventListener('drop', e => {
+      this.nativeDragOver(undefined);
       const id = e.dataTransfer?.getData(TOOLBOX_MIME);
       if (!id) return;
       e.preventDefault();
@@ -548,6 +557,42 @@ export class Editor {
    * report of a drop placed here a moment ago is the same drop, not a second one.
    */
   private nativeDrop: { itemId: string; time: number } | undefined;
+
+  /**
+   * The drop feedback of a drag from another view (an IDE's toolbox, the Data panel; F-9): the item is not known until
+   * the drop, so the target is the innermost container under the point; undefined clears it.
+   */
+  private nativeDragOver(point: { x: number; y: number } | undefined): void {
+    if (this.drag) return;
+    const clear = (): void => {
+      this.overlay.setDrag(undefined);
+      delete this.surface.dataset.dropIndicator;
+      delete this.surface.dataset.dropGridLines;
+      delete this.surface.dataset.dropTarget;
+    };
+    if (!point) {
+      clear();
+      return;
+    }
+
+    const inside = (b: Rect): boolean => point.x >= b.x && point.y >= b.y && point.x < b.x + b.width && point.y < b.y + b.height;
+    // The nodes are in document order: the last container that holds the point is the innermost.
+    let target: OutlineNode | undefined;
+    for (const n of this.nodes) if (n.acceptsChildren && n.bounds && inside(n.bounds)) target = n;
+    if (!target) {
+      clear();
+      return;
+    }
+
+    const marker = 8 / this.zoom;
+    const to = { x: point.x, y: point.y, width: marker, height: marker };
+    const indicator = dropIndicator(this.nodes, target.componentId, to, []);
+    const gridLines = targetGridLines(this.nodes, target.componentId);
+    this.surface.dataset.dropTarget = target.componentId;
+    this.surface.dataset.dropIndicator = indicator ? `${indicator.kind}${indicator.side ? ` ${indicator.side}` : ''}` : '';
+    this.surface.dataset.dropGridLines = gridLines ? `${gridLines.columns.length} ${gridLines.rows.length}` : '';
+    this.overlay.setDrag({ from: [], to: [to], lines: [], target: target.bounds, indicator, gridLines, crop: false });
+  }
 
   /** Whether the browser's drop placed this toolbox item in the last `within` milliseconds. */
   droppedNatively(itemId: string, within = 2000): boolean {
