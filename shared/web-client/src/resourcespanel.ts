@@ -161,6 +161,10 @@ export class ResourcesPanel {
   }
 
   private render(): void {
+    // A brush editor left open stays open across a refresh (a change elsewhere in the document lists the resources
+    // again while it is used), beside its resource's new row.
+    const open = this.list.querySelector<HTMLElement>('.res-editor');
+    const focused = open?.contains(document.activeElement) ? document.activeElement as HTMLElement : undefined;
     this.list.replaceChildren();
     let rows = 0;
     for (const scope of this.scopes) {
@@ -206,6 +210,14 @@ export class ResourcesPanel {
 
       rows += shown.length;
       this.list.append(group);
+    }
+
+    if (open) {
+      const row = [...this.list.querySelectorAll<HTMLElement>('.res-row')].find(r => r.dataset.key === open.dataset.key && r.dataset.scope === open.dataset.scope);
+      if (row) {
+        row.after(open);
+        focused?.focus();
+      }
     }
 
     this.list.dataset.rows = String(rows);
@@ -451,6 +463,8 @@ export class ResourcesPanel {
     const wrap = document.createElement('div');
     wrap.className = 'res-editor';
     wrap.dataset.key = r.key;
+    wrap.dataset.scope = scope.id;
+    wrap.setAttribute('role', 'listitem');
     wrap.append(editor.element);
     row.after(wrap);
     // The picker opens at once, as from the property grid's swatch.
