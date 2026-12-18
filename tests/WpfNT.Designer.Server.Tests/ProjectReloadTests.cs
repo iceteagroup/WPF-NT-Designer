@@ -88,6 +88,26 @@ public sealed class ProjectReloadTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UndoingASizeOfAControlWhoseConstructorSizesItRestoresThatSize()
+    {
+        // WPF-3: Badge's constructor sets Width="160" Height="80"; removing the written Width (undo) cleared the local
+        // value instead, and the badge stretched to 200 x 4.
+        await using TestServer server = await TestServer.StartAsync(project);
+        using Editing.Peer designer = await Editing.Peer.ConnectAsync(server);
+        int documentId = (await designer.Request("document/open", $$$"""{"path":{{{JsonSerializer.Serialize(Path.Combine(projectDir, "BadgeView.xaml"))}}}}""")).GetProperty("documentId").GetInt32();
+        async Task<string?> At(int x, int y) =>
+            (await designer.Request("selection/hitTest", $$$"""{"documentId":{{{documentId}}},"position":{"x":{{{x}}},"y":{{{y}}}}}""")).GetProperty("componentId").GetString();
+        Assert.Equal("e1", await At(100, 60));
+        Assert.Equal("e0", await At(10, 60));
+
+        await designer.Request("property/set", $$$"""{"documentId":{{{documentId}}},"componentIds":["e1"],"name":"Height","text":"30"}""");
+        Assert.Equal("e2", await At(100, 60));
+        await designer.Request("undo", $$$"""{"documentId":{{{documentId}}}}""");
+        Assert.Equal("e1", await At(100, 60));
+        Assert.Equal("e0", await At(10, 60)); // 160 wide still, not stretched
+    }
+
+    [Fact]
     public async Task TheToolboxOffersTheProjectsControlsAndDeclaresTheirNamespace()
     {
         // A view that does not declare the project's namespace yet.

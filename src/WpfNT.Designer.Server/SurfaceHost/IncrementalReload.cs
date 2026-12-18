@@ -131,6 +131,7 @@ internal static partial class IncrementalReload
                     || target is Window or System.Windows.Controls.Page || XamlLoader.DesignOverrideAttribute(now, name) is not null
                     || name.Contains(':', StringComparison.Ordinal) || name is "Name" or "Visibility" or "Style" or "Template"
                     || IsMarkup(was) || IsMarkup(value)
+                    || (value is null && !IsFrameworkType(target.GetType()))
                     || Resolve(now, name, target) is not { } property
                     || !TryConvert(target, property, name, value, out object? converted))
                 {
@@ -143,6 +144,12 @@ internal static partial class IncrementalReload
 
         return true;
     }
+
+    // Whether a type is WPF's own. Clearing a removed attribute's value gives a control from elsewhere (the project's, a
+    // vendor's) the property's default, not what its constructor set (WPF-3: an undone resize collapsed a Badge whose
+    // constructor sizes it): only a load builds it as the text says.
+    private static bool IsFrameworkType(Type type) =>
+        type.Assembly == typeof(FrameworkElement).Assembly || type.Assembly == typeof(UIElement).Assembly || type.Assembly == typeof(DependencyObject).Assembly;
 
     // ---------------------------------------------------------------- structural edits (Phase 16h)
 
