@@ -124,6 +124,9 @@ export class DataPanel {
       for (const [k, v] of children) this.children.set(k, v);
       this.render();
     } catch (e) {
+      // A read that a newer one replaced is not reported: after a delete the read of the deleted element's context
+      // fails, and the selection moving off it reads again (P8).
+      if (generation !== this.generation) return;
       this.error(e instanceof Error ? e.message : String(e));
     }
   }

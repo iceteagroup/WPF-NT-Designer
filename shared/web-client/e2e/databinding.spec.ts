@@ -219,6 +219,33 @@ test('the data panel works as a separate panel page', async ({ page }) => {
   expect(await saved(page)).toMatch(/<TextBox Text="\{Binding Email\}"[^>]*\/>/);
 });
 
+test('the data panel page shows no error for a pasted element that was deleted', async ({ page }) => {
+  // P8: the panel read the members of the deleted element's context before the selection moved off it, and its
+  // "e2 does not exist." stayed.
+  const documentId = await page.locator('body').getAttribute('data-document-id');
+  const url = new URL(server.url);
+  url.searchParams.set('panel', 'data');
+  url.searchParams.set('document', documentId!);
+  const panel = await page.context().newPage();
+  await panel.goto(url.toString());
+  await expect(panel.locator('#status')).toHaveAttribute('data-state', 'initialized');
+
+  const box = (await page.locator('#overlay').boundingBox())!;
+  await page.mouse.click(box.x + 60, box.y + 20);
+  await expect(page.locator('#surface')).toHaveAttribute('data-selection', 'e1');
+  await page.keyboard.press('Control+C');
+  await page.keyboard.press('Control+V');
+  await expect(page.locator('#outline-tree')).toHaveAttribute('data-nodes', '3');
+  await expect(page.locator('#surface')).toHaveAttribute('data-selection', 'e2');
+  await page.keyboard.press('Delete');
+  await expect(page.locator('#outline-tree')).toHaveAttribute('data-nodes', '2');
+  await page.keyboard.press('Control+Z');
+  await expect(page.locator('#outline-tree')).toHaveAttribute('data-nodes', '3');
+  await page.waitForTimeout(1000);
+  await expect(panel.locator('#status')).toHaveAttribute('data-state', 'initialized');
+  await expect(page.locator('#status')).not.toHaveAttribute('data-state', 'error');
+});
+
 test('the binding editor suggests the converters and resources in scope', async ({ page }) => {
   await server.stop();
   writeFileSync(file, `<Canvas xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
