@@ -3808,6 +3808,9 @@ a.error-location:hover, a.problems-link:hover, a.frame-link:hover {
 
 .prop-category-editor, .prop-extended-editor {
   margin: 2px 0 4px 14px;
+  /* A narrow column scales a server-drawn block down instead of cutting it off (X3). */
+  min-width: 0;
+  max-width: calc(100% - 14px);
 }
 
 .prop-extended-editor {

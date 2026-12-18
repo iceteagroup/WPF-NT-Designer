@@ -60,18 +60,19 @@ export class StreamedSurface {
     opened?: EditorTheme,
   ) {
     this.canvas = document.createElement('canvas');
-    this.canvas.style.width = `${size.width}px`;
-    this.canvas.style.height = `${size.height}px`;
+    this.size(size);
     this.view = new SurfaceView(this.canvas);
     // The colours the server draws it in (tests read their kind as data-theme; `retheme` changes them).
     this.applied = opened ?? { kind: 'light' };
     this.canvas.dataset.theme = this.applied.kind;
     const pointer = (kind: 'down' | 'up') => (e: PointerEvent): void => {
       const r = this.canvas.getBoundingClientRect();
+      // Shown narrower than drawn in a narrow panel (X3): the pointer in the editor's own units.
+      const scale = r.width > 0 ? this.width / r.width : 1;
       void this.send('input/pointer', {
         documentId,
         kind,
-        position: { x: e.clientX - r.left, y: e.clientY - r.top },
+        position: { x: (e.clientX - r.left) * scale, y: (e.clientY - r.top) * scale },
         buttons: e.buttons,
         modifiers: { shift: e.shiftKey, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey },
         clickCount: e.detail || 1,
@@ -127,6 +128,7 @@ export class StreamedSurface {
     route(this.documentId, undefined);
     surfaces.delete(this.documentId);
     this.view.dispose();
+    this.resized?.disconnect();
     this.canvas.dataset.closed = 'true';
     if (this.onServerClose) this.onServerClose();
     else this.onError(message);
@@ -135,8 +137,7 @@ export class StreamedSurface {
   /** Redraws the surface after the server opened its editor again (Phase 16h): its size and a new viewport. */
   async reset(size: { width: number; height: number }): Promise<void> {
     if (this.closed) return;
-    this.canvas.style.width = `${size.width}px`;
-    this.canvas.style.height = `${size.height}px`;
+    this.size(size);
     this.canvas.dataset.resets = String(Number(this.canvas.dataset.resets ?? '0') + 1);
     try {
       await this.start(size);
@@ -158,6 +159,31 @@ export class StreamedSurface {
     });
   }
 
+  // The editor's width in its own units, for the pointer.
+  private width = 1;
+
+  // The canvas at the editor's size, scaled down with its aspect ratio kept when its column is narrower (X3: the
+  // Layout block's 256 units cut off the Stretch button and the Margin box in a narrow property column).
+  private size(size: { width: number; height: number }): void {
+    this.width = size.width;
+    this.canvas.style.width = `${size.width}px`;
+    this.canvas.style.maxWidth = '100%';
+    this.canvas.style.height = `${size.height}px`;
+    this.fit = (): void => {
+      const shown = this.canvas.clientWidth;
+      const height = `${shown > 0 && shown < size.width ? (size.height * shown) / size.width : size.height}px`;
+      if (this.canvas.style.height !== height) this.canvas.style.height = height;
+    };
+    this.resized?.disconnect();
+    this.resized = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => this.fit());
+    this.resized?.observe(this.canvas);
+    if (this.canvas.parentElement) this.resized?.observe(this.canvas.parentElement);
+  }
+
+  private resized: ResizeObserver | undefined;
+  // Sets the canvas's height for the width it is shown at; also after every frame (a full frame sizes the canvas).
+  private fit: () => void = () => undefined;
+
   /** Asks the server for the surface's frames at its size. */
   async start(size: { width: number; height: number }): Promise<void> {
     await this.connection.request('viewport/set', {
@@ -175,6 +201,8 @@ export class StreamedSurface {
     if (this.closed) return;
     const seq = frame.header.frameSeq;
     this.view.paint(frame, window.devicePixelRatio, () => {
+      // A full frame sets the canvas's size to the frame's again: its height follows the width it is shown at.
+      this.fit();
       this.canvas.dataset.frames = String(Number(this.canvas.dataset.frames ?? '0') + 1);
       this.connection.notify('frame/ack', { documentId: this.documentId, seq });
     });
@@ -195,6 +223,7 @@ export class StreamedSurface {
     route(this.documentId, undefined);
     surfaces.delete(this.documentId);
     this.view.dispose();
+    this.resized?.disconnect();
     try {
       await this.connection.request('document/close', { documentId: this.documentId });
     } catch {

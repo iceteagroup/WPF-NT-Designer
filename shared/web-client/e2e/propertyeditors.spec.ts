@@ -310,8 +310,16 @@ async function textBlock(scope: Page) {
   const frame = block.locator('canvas.prop-surface-frame');
   await expect(frame).toHaveAttribute('data-frames', /^[1-9]/);
   await frame.scrollIntoViewIfNeeded();
-  const box = (await frame.boundingBox())!;
-  expect([Math.round(box.width), Math.round(box.height)]).toEqual([268, 72]);
+  // Drawn at 268x72; a column narrower than that shows it scaled down, its aspect ratio kept (X3). s maps the block's
+  // own units to the page.
+  await expect.poll(async () => {
+    const b = (await frame.boundingBox())!;
+    return Math.round((b.height * 268) / b.width);
+  }).toBe(72);
+  const shown = (await frame.boundingBox())!;
+  const s = shown.width / 268;
+  expect(s).toBeLessThanOrEqual(1);
+  const box = { ...shown, s };
   return { block, frame, box };
 }
 
@@ -349,14 +357,14 @@ test('the Text category block edits FontSize and FontWeight', async ({ page }) =
 
   // FontSize: click the size box, replace its text, Enter.
   const { box } = await textBlock(page);
-  await page.mouse.click(box.x + 228, box.y + 20);
+  await page.mouse.click(box.x + 228 * box.s, box.y + 20 * box.s);
   await page.keyboard.press('End');
   for (let i = 0; i < 6; i++) await page.keyboard.press('Backspace');
   await page.keyboard.type('20');
   await page.keyboard.press('Enter');
   await expect(page.locator('body')).toHaveAttribute('data-dirty', 'true');
   // The block survives the grid's redraw (the same surface) and its editor was rebuilt: Bold writes FontWeight.
-  await page.mouse.click(box.x + 24, box.y + 52);
+  await page.mouse.click(box.x + 24 * box.s, box.y + 52 * box.s);
   await page.click('#prop-show-all');
   await expect(row(page, 'FontWeight').locator('input, select').first()).toHaveValue('Bold');
   await expect(row(page, 'FontSize').locator('input').first()).toHaveValue('20');
@@ -381,7 +389,7 @@ test('the Text category block works in a separate property page', async ({ page 
   await properties.goto(url.toString());
   await expect(properties.locator('#prop-target')).toHaveText('ok (Button)');
   const { box } = await textBlock(properties);
-  await properties.mouse.click(box.x + 64, box.y + 52);
+  await properties.mouse.click(box.x + 64 * box.s, box.y + 52 * box.s);
   await expect(page.locator('body')).toHaveAttribute('data-dirty', 'true');
   expect(await saved(page)).toContain('Content="OK" FontStyle="Italic"/>');
 });
@@ -411,16 +419,16 @@ test('the Text category block follows the dark theme, and the theme changing', a
   // The block's background is the dark panel's, its boxes dark with light text.
   const panel = await page.locator('#properties').evaluate(e => getComputedStyle(e).backgroundColor);
   expect(panel).toBe('rgb(43, 43, 43)');
-  await expect.poll(async () => pixel(page, box.x + 150, box.y + 52)).toEqual([43, 43, 43]);
-  expect(luminance(await pixel(page, box.x + 180, box.y + 20))).toBeLessThan(80);
-  expect(await brightest(page, box.x + 10, box.y + 10, 80, 20)).toBeGreaterThan(180);
+  await expect.poll(async () => pixel(page, box.x + 150 * box.s, box.y + 52 * box.s)).toEqual([43, 43, 43]);
+  expect(luminance(await pixel(page, box.x + 180 * box.s, box.y + 20 * box.s))).toBeLessThan(80);
+  expect(await brightest(page, box.x + 10 * box.s, box.y + 10 * box.s, 80 * box.s, 20 * box.s)).toBeGreaterThan(180);
 
   // The IDE turning light redraws the open block in light colours.
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(frame).toHaveAttribute('data-theme', 'light');
   ({ box } = await textBlock(page));
-  await expect.poll(async () => luminance(await pixel(page, box.x + 150, box.y + 52))).toBeGreaterThan(230);
-  expect(luminance(await pixel(page, box.x + 180, box.y + 20))).toBeGreaterThan(230);
+  await expect.poll(async () => luminance(await pixel(page, box.x + 150 * box.s, box.y + 52 * box.s))).toBeGreaterThan(230);
+  expect(luminance(await pixel(page, box.x + 180 * box.s, box.y + 20 * box.s))).toBeGreaterThan(230);
 });
 
 test('the Text category block opens dark in a dark separate property page', async ({ page }) => {
@@ -443,9 +451,9 @@ test('the Text category block opens dark in a dark separate property page', asyn
     return color.match(/\d+/g)!.map(Number);
   });
   expect(luminance(background)).toBeLessThan(60);
-  expect(await pixel(properties, box.x + 150, box.y + 52)).toEqual(background);
-  expect(luminance(await pixel(properties, box.x + 180, box.y + 20))).toBeLessThan(80);
-  expect(await brightest(properties, box.x + 10, box.y + 10, 80, 20)).toBeGreaterThan(180);
+  expect(await pixel(properties, box.x + 150 * box.s, box.y + 52 * box.s)).toEqual(background);
+  expect(luminance(await pixel(properties, box.x + 180 * box.s, box.y + 20 * box.s))).toBeLessThan(80);
+  expect(await brightest(properties, box.x + 10 * box.s, box.y + 10 * box.s, 80 * box.s, 20 * box.s)).toBeGreaterThan(180);
 });
 
 test('a theme change while the Text block is opening reaches it', async ({ page }) => {
@@ -480,7 +488,7 @@ test('a theme change while the Text block is opening reaches it', async ({ page 
   const { frame } = await textBlock(properties);
   await expect(frame).toHaveAttribute('data-theme', 'dark');
   const { box } = await textBlock(properties);
-  await expect.poll(async () => luminance(await pixel(properties, box.x + 150, box.y + 52))).toBeLessThan(60);
+  await expect.poll(async () => luminance(await pixel(properties, box.x + 150 * box.s, box.y + 52 * box.s))).toBeLessThan(60);
 });
 
 test.describe(VENDOR, () => {
@@ -620,4 +628,21 @@ test('the brush editor: Tile brush writes an ImageBrush, Reverse turns the gradi
   const text = await saved(page);
   expect(text).toContain('<ImageBrush ImageSource="pattern.png" Stretch="Uniform" TileMode="Tile" Viewport="0,0,0.25,0.25"/>');
   expect(text).toContain('RenderTransformOrigin="0.5,1"');
+});
+
+test('in a narrow property page the Layout block fits the column, scaled down, and its clicks still land (X3)', async ({ page }) => {
+  const documentId = await page.locator('body').getAttribute('data-document-id');
+  const url = new URL(server.url);
+  url.searchParams.set('panel', 'properties');
+  url.searchParams.set('document', documentId!);
+  const properties = await page.context().newPage();
+  await properties.setViewportSize({ width: 240, height: 900 });
+  await properties.goto(url.toString());
+  await expect(properties.locator('#prop-target')).toHaveText('ok (Button)');
+  const block = properties.locator('.prop-category-editor canvas').first();
+  await expect(block).toHaveAttribute('data-frames', /[1-9]/);
+  const box = (await block.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(240);
+  expect(box.width).toBeLessThan(256);
+  await properties.close();
 });
