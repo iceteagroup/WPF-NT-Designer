@@ -69,6 +69,25 @@ public sealed class ProjectReloadTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task RenderOutWithTheProjectRendersItsControlsAndAppResources()
+    {
+        // F-21: --render-out with --project loads the project's assemblies and App.xaml, as the live surface does.
+        string output = Path.Combine(projectDir, "badge.bgra");
+        string serverDll = System.Reflection.CustomAttributeExtensions.GetCustomAttributes<System.Reflection.AssemblyMetadataAttribute>(typeof(ProjectReloadTests).Assembly).Single(a => a.Key == "ServerDll").Value!;
+        using var server = new ServerProcess(serverDll, ["--file", Path.Combine(projectDir, "BadgeView.xaml"), "--project", project, "--render-out", output], token: null);
+        Assert.True(await server.ExitAsync(TimeSpan.FromSeconds(120)) == 0, server.Stderr);
+        Assert.DoesNotContain("not loaded", server.Stderr, StringComparison.Ordinal);
+        byte[] data = await File.ReadAllBytesAsync(output);
+        int width = BitConverter.ToInt32(data, 4);
+        int height = BitConverter.ToInt32(data, 8);
+        Assert.Equal((200, 140), (width, height));
+
+        // The 40px Border under the 80px Badge has App.xaml's Accent (SeaGreen, BGRA).
+        int at = 12 + (((100 * width) + 100) * 4);
+        Assert.Equal((0x57, 0x8B, 0x2E), (data[at], data[at + 1], data[at + 2]));
+    }
+
+    [Fact]
     public async Task TheToolboxOffersTheProjectsControlsAndDeclaresTheirNamespace()
     {
         // A view that does not declare the project's namespace yet.

@@ -25,9 +25,39 @@ internal static class RenderOnce
 
         byte[]? xaml = isXaml ? await File.ReadAllBytesAsync(file) : null;
 
+        // With --project, the project's assemblies and App.xaml, as the live surface host has them (F-21): its controls
+        // render instead of "(not loaded)".
+        string? application = null;
+        if (options.Project is { } projectPath)
+        {
+            ProjectSystem.DesignTimeBuildResult result = await ProjectSystem.DesignTimeBuild.RunAsync(projectPath, "Debug");
+            if (result.Project is { } project && File.Exists(project.TargetPath))
+            {
+                var manifest = new Core.Hosting.HostProjectManifest { TargetPath = project.TargetPath, CopyLocalPaths = [.. project.CopyLocalPaths], ApplicationDefinition = project.ApplicationDefinition, ProjectDirectory = Path.GetDirectoryName(project.ProjectPath) };
+                SurfaceHost.ProjectAssemblies loaded = SurfaceHost.ProjectAssemblies.Load(manifest);
+                Serialization.Xaml.XamlLoader.SetLocalAssembly(loaded.Main, manifest.ProjectDirectory);
+                application = project.ApplicationDefinition is { } app && File.Exists(app) ? app : null;
+            }
+            else
+            {
+                Console.Error.WriteLine(result.Project is null
+                    ? $"warning: the project could not be read: {string.Join("; ", result.Errors)}"
+                    : "warning: the project has not been built; rendering without its assembly.");
+            }
+        }
+
         using UiThread ui = UiThread.Start("Designer render");
         PixelBuffer? buffer = await ui.InvokeAsync(() =>
         {
+            if (application is not null)
+            {
+                (System.Windows.ResourceDictionary? resources, _) = Serialization.Xaml.XamlLoader.LoadApplicationResources(application);
+                if (resources is not null)
+                {
+                    (System.Windows.Application.Current ?? new System.Windows.Application()).Resources = resources;
+                }
+            }
+
             System.Windows.FrameworkElement? root = xaml is not null
                 ? Serialization.Xaml.XamlLoader.LoadFile(xaml, file).Result.Root
                 : SampleSurfaces.Create(file[SampleSurfaces.Prefix.Length..]);
