@@ -1,6 +1,7 @@
 // Copyright (c) Ice Tea Group LLC.
 // Licensed under the MIT license.
 
+using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using WpfNT.Designer.Core.Hosting;
 using WpfNT.Designer.Core.Rendering;
@@ -222,7 +223,7 @@ internal sealed partial class SurfaceHostManager : IAsyncDisposable
         try
         {
             bool reopened = document.Generation != generation;
-            await EnsureOpenLockedAsync(document, cancellationToken);
+            await EnsureLiveLockedAsync(document, cancellationToken);
             return await host!.RenderFrameAsync(document.HostDocumentId, frameDocumentId, viewport, full || reopened, compression, cancellationToken);
         }
         finally
@@ -240,7 +241,7 @@ internal sealed partial class SurfaceHostManager : IAsyncDisposable
             FollowEditors(document, document.Text ?? OpenedText(document.Path), text);
             document.Text = text;
             bool reopened = document.Generation != generation;
-            await EnsureOpenLockedAsync(document, cancellationToken);
+            await EnsureLiveLockedAsync(document, cancellationToken);
             if (!reopened)
             {
                 (double width, double height, HostDiagnostic[] diagnostics, bool inPlace) = await host!.ReloadAsync(document.HostDocumentId, text, cancellationToken, removed);
@@ -259,7 +260,7 @@ internal sealed partial class SurfaceHostManager : IAsyncDisposable
         await swapLock.WaitAsync(cancellationToken);
         try
         {
-            await EnsureOpenLockedAsync(document, cancellationToken);
+            await EnsureLiveLockedAsync(document, cancellationToken);
             (HostElementLayout[] elements, HostViewState[]? viewState) = await host!.LayoutAsync(document.HostDocumentId, cancellationToken);
             document.TemplateScope = elements.FirstOrDefault(e => e.TemplateOf is not null)?.TemplateOf;
             if (document.TemplateScope is null)
@@ -286,7 +287,7 @@ internal sealed partial class SurfaceHostManager : IAsyncDisposable
         await swapLock.WaitAsync(cancellationToken);
         try
         {
-            await EnsureOpenLockedAsync(document, cancellationToken);
+            await EnsureLiveLockedAsync(document, cancellationToken);
             return await host!.EditAsync(document.HostDocumentId, edit, cancellationToken);
         }
         finally
@@ -376,7 +377,7 @@ internal sealed partial class SurfaceHostManager : IAsyncDisposable
         await swapLock.WaitAsync(cancellationToken);
         try
         {
-            await EnsureOpenLockedAsync(document, cancellationToken);
+            await EnsureLiveLockedAsync(document, cancellationToken);
             return await call(host!);
         }
         finally
@@ -429,60 +430,7 @@ internal sealed partial class SurfaceHostManager : IAsyncDisposable
         SurfaceHostProcess? old;
         try
         {
-            SurfaceHostProcess next = await StartHostAsync(cancellationToken);
-            if (applicationText is not null && Project?.ApplicationDefinition is not null)
-            {
-                try
-                {
-                    await next.QueryAsync(new HostRequest { Id = 0, Operation = HostOperation.ApplicationResources, Text = applicationText }, cancellationToken);
-                }
-                catch (SurfaceHostException e)
-                {
-                    // The file's resources stay in effect; the documents still open.
-                    LogApplicationTextFailed(logger, e.GetType().Name);
-                    LogFailureDetail(logger, e.Message);
-                }
-            }
-
-            if (editorTypes is { } types)
-            {
-                try
-                {
-                    await next.QueryAsync(new HostRequest { Id = 0, Operation = HostOperation.EditorTypes, Types = types }, cancellationToken);
-                }
-                catch (SurfaceHostException e)
-                {
-                    // The reopened editors offer the project's types only.
-                    LogReopenFailed(logger, "editor types", e.GetType().Name);
-                    LogFailureDetail(logger, e.Message);
-                }
-            }
-
-            old = host;
-            host = next;
-            generation++;
-            HostDocument[] open;
-            lock (documents)
-            {
-                open = documents.ToArray();
-            }
-
-            // Documents first, then their editor surfaces (which name their document's new id, Phase 16h).
-            foreach (HostDocument document in open.OrderBy(d => d.EditorOwner is null ? 0 : 1))
-            {
-                try
-                {
-                    await EnsureOpenLockedAsync(document, cancellationToken);
-                }
-                catch (SurfaceHostException e)
-                {
-                    // An editor that cannot open again (its element is gone or no longer has the editor) is lost: the
-                    // session closes it and tells its clients.
-                    document.EditorLost |= document.EditorOwner is not null;
-                    LogReopenFailed(logger, document.Path, e.GetType().Name);
-                    LogFailureDetail(logger, e.Message);
-                }
-            }
+            old = await SwapHostLockedAsync(applicationText, cancellationToken);
         }
         finally
         {
@@ -494,8 +442,113 @@ internal sealed partial class SurfaceHostManager : IAsyncDisposable
             await old.DisposeAsync();
         }
 
-        LogReloaded(logger, generation, host.ProcessId);
+        LogReloaded(logger, generation, host!.ProcessId);
         Reloaded?.Invoke();
+    }
+
+
+    // Starts a new host, gives it the application's text and the editors' types, and opens the documents in it; returns
+    // the old host for the caller to dispose. Called with the swap lock held.
+    private async Task<SurfaceHostProcess?> SwapHostLockedAsync(string? applicationText, CancellationToken cancellationToken)
+    {
+        SurfaceHostProcess next = await StartHostAsync(cancellationToken);
+        if (applicationText is not null && Project?.ApplicationDefinition is not null)
+        {
+            try
+            {
+                await next.QueryAsync(new HostRequest { Id = 0, Operation = HostOperation.ApplicationResources, Text = applicationText }, cancellationToken);
+            }
+            catch (SurfaceHostException e)
+            {
+                // The file's resources stay in effect; the documents still open.
+                LogApplicationTextFailed(logger, e.GetType().Name);
+                LogFailureDetail(logger, e.Message);
+            }
+        }
+
+        if (editorTypes is { } types)
+        {
+            try
+            {
+                await next.QueryAsync(new HostRequest { Id = 0, Operation = HostOperation.EditorTypes, Types = types }, cancellationToken);
+            }
+            catch (SurfaceHostException e)
+            {
+                // The reopened editors offer the project's types only.
+                LogReopenFailed(logger, "editor types", e.GetType().Name);
+                LogFailureDetail(logger, e.Message);
+            }
+        }
+
+        SurfaceHostProcess? old = host;
+        host = next;
+        generation++;
+        HostDocument[] open;
+        lock (documents)
+        {
+            open = documents.ToArray();
+        }
+
+        // Documents first, then their editor surfaces (which name their document's new id, Phase 16h).
+        foreach (HostDocument document in open.OrderBy(d => d.EditorOwner is null ? 0 : 1))
+        {
+            try
+            {
+                await EnsureOpenLockedAsync(document, cancellationToken);
+            }
+            catch (SurfaceHostException e)
+            {
+                // An editor that cannot open again (its element is gone or no longer has the editor) is lost: the
+                // session closes it and tells its clients.
+                document.EditorLost |= document.EditorOwner is not null;
+                LogReopenFailed(logger, document.Path, e.GetType().Name);
+                LogFailureDetail(logger, e.Message);
+            }
+        }
+
+        return old;
+    }
+
+    /// <summary>
+    /// Gets or sets how soon after a restart of a host that stopped (crashed, or killed for not answering) another such
+    /// restart is refused: a document that stops every host it opens in must not restart it in a loop (WPF-4).
+    /// </summary>
+    internal TimeSpan RecoveryInterval { get; set; } = TimeSpan.FromSeconds(10);
+
+    private long lastRecovery;
+
+    /// <summary>
+    /// Gets or sets how long a host may take to answer before it is taken for stuck and killed (WPF-4); a new host is
+    /// started with it.
+    /// </summary>
+    internal TimeSpan HostRequestTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+    // WPF-4: a host that stopped (a control crashed it, or it was killed for not answering) is replaced before a
+    // document's request goes on; its documents open again in the new one, edited text and view state included, and
+    // the sessions are told as after a reload. Called with the swap lock held.
+    private async Task EnsureLiveLockedAsync(HostDocument document, CancellationToken cancellationToken)
+    {
+        if (host is { HasExited: true } dead)
+        {
+            if (lastRecovery != 0 && Stopwatch.GetElapsedTime(lastRecovery) < RecoveryInterval)
+            {
+                throw new SurfaceHostException("The designer's surface host stopped again right after it was restarted. Fix the XAML or the control that stops it, then Reload designer.");
+            }
+
+            lastRecovery = Stopwatch.GetTimestamp();
+            LogHostStopped(logger, dead.ProcessId);
+            SurfaceHostProcess? old = await SwapHostLockedAsync(null, cancellationToken);
+            if (old is not null)
+            {
+                await old.DisposeAsync();
+            }
+
+            LogReloaded(logger, generation, host!.ProcessId);
+            // The sessions refresh their documents once this request lets the lock go.
+            _ = Task.Run(() => Reloaded?.Invoke(), CancellationToken.None);
+        }
+
+        await EnsureOpenLockedAsync(document, cancellationToken);
     }
 
     public async ValueTask DisposeAsync()
@@ -514,7 +567,7 @@ internal sealed partial class SurfaceHostManager : IAsyncDisposable
         await swapLock.WaitAsync(cancellationToken);
         try
         {
-            await EnsureOpenLockedAsync(document, cancellationToken);
+            await EnsureLiveLockedAsync(document, cancellationToken);
         }
         finally
         {
@@ -671,7 +724,7 @@ internal sealed partial class SurfaceHostManager : IAsyncDisposable
             }
         }
 
-        SurfaceHostProcess started = await SurfaceHostProcess.StartAsync(manifest, logger, cancellationToken);
+        SurfaceHostProcess started = await SurfaceHostProcess.StartAsync(manifest, logger, cancellationToken, HostRequestTimeout);
         if (!EffectsEnabled)
         {
             // Effects rendering off (Phase 16p) is the server's: a new host gets it before any document.
@@ -794,6 +847,9 @@ internal sealed partial class SurfaceHostManager : IAsyncDisposable
             }
         });
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Surface host {Pid} stopped; starting a new one.")]
+    private static partial void LogHostStopped(ILogger logger, int pid);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Project reloaded (generation {Generation}, surface host {Pid}).")]
     private static partial void LogReloaded(ILogger logger, int generation, int pid);

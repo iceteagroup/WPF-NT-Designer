@@ -405,6 +405,13 @@ internal sealed partial class DesignerSession(WebSocket socket, ServerInfo serve
         {
             return RpcCodec.WriteError(request.Id, e.Error);
         }
+        catch (SurfaceHostException e)
+        {
+            // WPF-4: the surface host stopped or was stopped for not answering; its message is for people, and the next
+            // request starts a new host.
+            LogHandlerFailed(logger, e, sessionId, request.Method);
+            return Error(request, RpcErrorCodes.InternalError, e.Message);
+        }
         catch (Exception e) when (e is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             // Also a cancellation the session did not ask for (a timeout inside a handler): an error, not the end.

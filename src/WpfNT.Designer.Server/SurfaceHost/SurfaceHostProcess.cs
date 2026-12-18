@@ -29,11 +29,17 @@ internal sealed partial class SurfaceHostProcess : IAsyncDisposable
     /// <summary>Gets the process id.</summary>
     public int ProcessId => process.Id;
 
+    /// <summary>
+    /// Gets or sets how long the server waits for an answer before it takes the host for stuck (a control in an endless
+    /// loop, a deadlock) and kills it; the next request then starts a new host (WPF-4).
+    /// </summary>
+    internal TimeSpan RequestTimeout { get; private init; } = TimeSpan.FromSeconds(30);
+
     /// <summary>Gets a value indicating whether the process has exited.</summary>
     public bool HasExited => process.HasExited;
 
     /// <summary>Starts a host, with or without project code, and waits until it answers.</summary>
-    public static async Task<SurfaceHostProcess> StartAsync(HostProjectManifest? manifest, ILogger logger, CancellationToken cancellationToken = default)
+    public static async Task<SurfaceHostProcess> StartAsync(HostProjectManifest? manifest, ILogger logger, CancellationToken cancellationToken = default, TimeSpan? requestTimeout = null)
     {
         string? manifestPath = null;
         if (manifest is not null)
@@ -70,7 +76,7 @@ internal sealed partial class SurfaceHostProcess : IAsyncDisposable
         };
         process.Start();
         process.BeginErrorReadLine();
-        var host = new SurfaceHostProcess(process, manifestPath, logger);
+        var host = new SurfaceHostProcess(process, manifestPath, logger) { RequestTimeout = requestTimeout ?? TimeSpan.FromSeconds(30) };
         await host.SendAsync(new HostRequest { Id = 0, Operation = HostOperation.Ping }, cancellationToken);
         LogStarted(logger, process.Id, manifest is not null);
         return host;
@@ -175,9 +181,19 @@ internal sealed partial class SurfaceHostProcess : IAsyncDisposable
             }
 
             request = request with { Id = nextId++ };
-            await channel.WriteAsync(request, cancellationToken);
-            (HostResponse Response, byte[] Binary) reply = await channel.ReadResponseAsync(cancellationToken)
-                ?? throw new SurfaceHostException("The surface host closed its output.");
+            (HostResponse Response, byte[] Binary) reply;
+            try
+            {
+                reply = await ExchangeAsync(request, cancellationToken).WaitAsync(RequestTimeout, cancellationToken)
+                    ?? throw new SurfaceHostException("The surface host closed its output.");
+            }
+            catch (TimeoutException)
+            {
+                // WPF-4: a host that does not answer is stuck; it is killed so the designer does not hang with it.
+                LogStuck(logger, process.Id, request.Operation.ToString(), RequestTimeout.TotalSeconds);
+                Kill();
+                throw new SurfaceHostException($"The designer's surface host did not answer within {RequestTimeout.TotalSeconds:0} seconds (a control may be stuck in a loop) and was stopped. The designer starts it again with the next change.");
+            }
             if (reply.Response.Id != request.Id)
             {
                 throw new SurfaceHostException($"The surface host answered request {reply.Response.Id} instead of {request.Id}.");
@@ -192,6 +208,25 @@ internal sealed partial class SurfaceHostProcess : IAsyncDisposable
         finally
         {
             gate.Release();
+        }
+    }
+
+    private async Task<(HostResponse Response, byte[] Binary)?> ExchangeAsync(HostRequest request, CancellationToken cancellationToken)
+    {
+        await channel.WriteAsync(request, cancellationToken);
+        return await channel.ReadResponseAsync(cancellationToken);
+    }
+
+    private void Kill()
+    {
+        try
+        {
+            process.Kill(entireProcessTree: true);
+            process.WaitForExit(5000); // the next request sees it exited and starts a new host
+        }
+        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            // It ended by itself.
         }
     }
 
@@ -210,6 +245,9 @@ internal sealed partial class SurfaceHostProcess : IAsyncDisposable
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Surface host {Pid} started (project code: {HasProject}).")]
     private static partial void LogStarted(ILogger logger, int pid, bool hasProject);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Surface host {Pid} did not answer {Operation} within {Seconds} seconds; it is stopped.")]
+    private static partial void LogStuck(ILogger logger, int pid, string operation, double seconds);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Surface host {Pid} stopped.")]
     private static partial void LogStopped(ILogger logger, int pid);
