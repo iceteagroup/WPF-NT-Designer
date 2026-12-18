@@ -126,7 +126,7 @@ export class PropertiesPanel {
     private readonly documentId: number,
     private readonly panel: HTMLElement,
     private readonly onError: (message: string) => void,
-    private readonly openEditor: (componentId: string, name: string, owner?: string) => void,
+    private readonly openEditor: (componentId: string, name: string, owner?: string, anchor?: HTMLElement) => void,
     /** Shows a location in the source (Go To Source, Edit Resource); without it those items are disabled. */
     private readonly reveal?: (location: PropertyLocateResult) => void,
     /** Opens the code-behind at a handler just created or picked (Phase 16q); without it nothing opens. */
@@ -600,7 +600,7 @@ export class PropertiesPanel {
           this.render();
         });
       } else {
-        more.addEventListener('click', () => this.openEditor(targets[0]!, p.name, this.title));
+        more.addEventListener('click', () => this.openEditor(targets[0]!, p.name, this.title, more));
       }
 
       row.append(more);

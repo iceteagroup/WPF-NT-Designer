@@ -65,21 +65,34 @@ export class StreamedSurface {
     // The colours the server draws it in (tests read their kind as data-theme; `retheme` changes them).
     this.applied = opened ?? { kind: 'light' };
     this.canvas.dataset.theme = this.applied.kind;
-    const pointer = (kind: 'down' | 'up') => (e: PointerEvent): void => {
+    const pointer = (kind: 'down' | 'move' | 'up') => (e: PointerEvent): void => {
+      // A move goes to the editor while a button is down: a drag (a slider's thumb, P2), not every hover.
+      if (kind === 'move' && (e.buttons & 1) === 0) return;
       const r = this.canvas.getBoundingClientRect();
       // Shown narrower than drawn in a narrow panel (X3): the pointer in the editor's own units.
       const scale = r.width > 0 ? this.width / r.width : 1;
-      void this.send('input/pointer', {
+      const params: Requests['input/pointer']['params'] = {
         documentId,
         kind,
         position: { x: (e.clientX - r.left) * scale, y: (e.clientY - r.top) * scale },
         buttons: e.buttons,
         modifiers: { shift: e.shiftKey, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey },
         clickCount: e.detail || 1,
-      });
+      };
+      if (kind === 'down') {
+        // The drag keeps going to the editor outside its canvas.
+        try {
+          this.canvas.setPointerCapture(e.pointerId);
+        } catch {
+          // a pointer that is not active (a synthetic event)
+        }
+      }
+
+      this.queuePointer(params);
       if (kind === 'down') focusTarget.focus();
     };
     this.canvas.addEventListener('pointerdown', pointer('down'));
+    this.canvas.addEventListener('pointermove', pointer('move'));
     this.canvas.addEventListener('pointerup', pointer('up'));
     focusTarget.addEventListener('keydown', e => {
       if (e.key === 'Escape' && onEscape) {
@@ -93,13 +106,15 @@ export class StreamedSurface {
       // The key is the editor's: not the page's shortcuts, not the grid's.
       e.preventDefault();
       e.stopPropagation();
-      void this.send('input/key', {
+      const key = {
         documentId,
         kind: 'down' as const,
         key: e.key,
         code: e.code,
         modifiers: { shift: e.shiftKey, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey },
-      });
+      };
+      // After the pointer's input before it (the click that put the caret in a text box).
+      this.inputChain = this.inputChain.then(() => this.send('input/key', key));
     });
     route(documentId, frame => this.paint(frame));
     surfaces.set(documentId, this);
@@ -206,6 +221,27 @@ export class StreamedSurface {
       this.canvas.dataset.frames = String(Number(this.canvas.dataset.frames ?? '0') + 1);
       this.connection.notify('frame/ack', { documentId: this.documentId, seq });
     });
+  }
+
+  // The input in order, one request at a time; the pointer's moves that arrive while one is on its way become one (the
+  // last), so a drag does not queue a request for every pointer event.
+  private inputChain: Promise<void> = Promise.resolve();
+  private pendingMove?: Requests['input/pointer']['params'];
+
+  private queuePointer(params: Requests['input/pointer']['params']): void {
+    if (params.kind === 'move') {
+      const queued = this.pendingMove !== undefined;
+      this.pendingMove = params;
+      if (queued) return;
+      this.inputChain = this.inputChain.then(() => {
+        const move = this.pendingMove;
+        this.pendingMove = undefined;
+        return move ? this.send('input/pointer', move) : undefined;
+      });
+      return;
+    }
+
+    this.inputChain = this.inputChain.then(() => this.send('input/pointer', params));
   }
 
   private async send<M extends 'input/pointer' | 'input/key'>(method: M, params: Requests[M]['params']): Promise<void> {

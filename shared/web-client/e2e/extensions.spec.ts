@@ -83,3 +83,30 @@ test('the vendor\'s "Reset needle" is appended under a separator and runs as one
   await page.keyboard.press('Control+S');
   await expect.poll(() => readFileSync(file, 'utf8')).toContain('Height="16" Value="30"/>');
 });
+
+test('the vendor\'s Value editor opens beside its row and its slider writes the value', async ({ page }) => {
+  // P2: the editor opened in the middle of the page, far from its row.
+  const overlay = (await page.locator('#overlay').boundingBox())!;
+  await page.mouse.click(overlay.x + 100, overlay.y + 28);
+  await expect(page.locator('#surface')).toHaveAttribute('data-selection', 'e1');
+  await page.getByRole('button', { name: 'Properties', exact: true }).click();
+  await page.getByText('MISCELLANEOUS', { exact: false }).last().click();
+  const row = page.locator('.prop-row[data-name="Value"]');
+  await row.evaluate(r => r.scrollIntoView());
+  await row.locator('.prop-editor').click();
+  const dialog = page.locator('#editor-dialog');
+  await expect(dialog).toBeVisible();
+  const r = (await row.boundingBox())!;
+  const d = (await dialog.boundingBox())!;
+  // Next to the row: just above or below it, its right edge at the row's button.
+  expect(Math.min(Math.abs(d.y - (r.y + r.height)), Math.abs(d.y + d.height - r.y))).toBeLessThan(8);
+  expect(d.x + d.width).toBeGreaterThan(r.x + r.width - 40);
+
+  // Dragging the slider's thumb (at 30) to the right end writes a larger value: the editor gets the pointer's moves.
+  const frame = (await page.locator('#editor-frame').boundingBox())!;
+  await page.mouse.move(frame.x + 48, frame.y + frame.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(frame.x + frame.width - 2, frame.y + frame.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(async () => Number(await row.locator('input').inputValue())).toBeGreaterThan(60);
+});

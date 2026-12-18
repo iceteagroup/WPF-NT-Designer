@@ -881,6 +881,11 @@ body[data-editing="true"] .ruler {
   overflow: auto;
 }
 
+/* Opened from a property row's button: placed beside it (left and top set by the script). */
+#editor-dialog.anchored {
+  transform: none;
+}
+
 #editor-dialog header {
   display: flex;
   align-items: center;

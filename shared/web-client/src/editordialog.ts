@@ -53,13 +53,28 @@ export class EditorDialog {
     onError: (message: string) => void,
     extended = false,
     owner?: string,
+    anchor?: HTMLElement,
   ): Promise<EditorDialog> {
     const theme = editorColors('--chrome-background');
     const opened = await connection.request('property/openEditor', { documentId: ownerId, componentIds: [componentId], name, extended: extended || undefined, theme });
     const dialog = new EditorDialog(connection, opened.editorDocumentId, owner ? `${name} — ${owner}` : name, opened.size, onError, theme);
     await dialog.surface.start(opened.size);
+    if (anchor?.isConnected) dialog.placeBeside(anchor.getBoundingClientRect());
     dialog.dialog.focus();
     return dialog;
+  }
+
+  // Below the button that opened it, its right edge at the button's (above it when there is no room below), inside the
+  // window: not in the middle of the page, away from its row (P2).
+  private placeBeside(button: DOMRect): void {
+    const box = this.dialog.getBoundingClientRect();
+    const margin = 4;
+    const left = Math.max(margin, Math.min(button.right - box.width, window.innerWidth - box.width - margin));
+    const below = button.bottom + 2;
+    const top = below + box.height <= window.innerHeight - margin ? below : Math.max(margin, button.top - 2 - box.height);
+    this.dialog.classList.add('anchored');
+    this.dialog.style.left = `${left}px`;
+    this.dialog.style.top = `${top}px`;
   }
 
   async close(): Promise<void> {

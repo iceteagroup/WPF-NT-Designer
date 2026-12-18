@@ -102,10 +102,23 @@ internal sealed class EditorSurface
         Pump();
     }
 
+    /// <summary>
+    /// Gets a value indicating whether the button is down on the editor, and where the pointer was last: an editor rebuilt
+    /// in the middle of a drag (its edit reloaded the document) is pressed there again, so the drag goes on (P2).
+    /// </summary>
+    public (double X, double Y)? PressedAt { get; private set; }
+
     /// <summary>Injects pointer input (design units = window pixels).</summary>
     public void Pointer(string kind, double x, double y, int clickCount, double deltaY)
     {
         Focus();
+        PressedAt = kind switch
+        {
+            "down" => (x, y),
+            "move" when PressedAt is not null => (x, y),
+            "up" => null,
+            _ => PressedAt,
+        };
         switch (kind)
         {
             case "move":
@@ -124,6 +137,20 @@ internal sealed class EditorSurface
         }
 
         Pump();
+    }
+
+    /// <summary>
+    /// Lets go of the button on an editor that is being replaced (the platform has one pointer: the rebuilt editor is
+    /// pressed after it).
+    /// </summary>
+    public void Release()
+    {
+        if (PressedAt is var (x, y))
+        {
+            PressedAt = null;
+            input.MouseUp(x, y);
+            Pump();
+        }
     }
 
     /// <summary>Injects a key: printable characters are typed, named keys pressed.</summary>

@@ -481,7 +481,7 @@ async function startPanel(connection: DesignerConnection, kind: PanelKind, docum
   const client = await PanelClient.attach(connection, kind, documentId, host, {
     error: message => setState('error', message),
     closed: () => setState('disconnected', `Document ${documentId} was closed.`),
-    openEditor: (componentId, name, owner) => void openEditor(connection, documentId, componentId, name, owner),
+    openEditor: (componentId, name, owner, anchor) => void openEditor(connection, documentId, componentId, name, owner, anchor),
     // Go To Source in a panel page goes to the IDE; a standalone panel page has nowhere to show it (disabled there).
     ...(hostKind !== 'standalone' ? { reveal: (location: PropertyLocateResult) => postToHost({ type: 'reveal', path: location.path, line: location.line, column: location.column }) } : {}),
     ...(hostKind !== 'standalone' ? { openHandler: (_handler: string, location: CodeLocation) => openCode(location) } : {}),
@@ -562,7 +562,7 @@ async function attachShell(connection: DesignerConnection, documentId: number, e
   // Go To Source and Edit Resource (Phase 16n): the IDE's editor at the line, standalone the split view's XAML with the
   // text selected (set once the XAML pane exists).
   let revealInXaml: (location: PropertyLocateResult) => void = () => undefined;
-  const properties = new PropertiesPanel(connection, documentId, element('properties'), message => setState('error', message), (componentId, name, owner) => void openEditor(connection, documentId, componentId, name, owner), location => {
+  const properties = new PropertiesPanel(connection, documentId, element('properties'), message => setState('error', message), (componentId, name, owner, anchor) => void openEditor(connection, documentId, componentId, name, owner, anchor), location => {
     if (hostKind !== 'standalone') postToHost({ type: 'reveal', path: location.path, line: location.line, column: location.column });
     else revealInXaml(location);
   }, (handler, location) => openHandler(handler, location));
@@ -1259,10 +1259,10 @@ async function showSource(connection: DesignerConnection, documentId: number, li
   }
 }
 
-/** Opens a property's streamed editor in a dialog. */
-async function openEditor(connection: DesignerConnection, documentId: number, componentId: string, name: string, owner?: string): Promise<void> {
+/** Opens a property's streamed editor in a dialog, beside the button that asked for it. */
+async function openEditor(connection: DesignerConnection, documentId: number, componentId: string, name: string, owner?: string, anchor?: HTMLElement): Promise<void> {
   try {
-    await EditorDialog.open(connection, documentId, componentId, name, message => setState('error', message), false, owner);
+    await EditorDialog.open(connection, documentId, componentId, name, message => setState('error', message), false, owner, anchor);
   } catch (e) {
     setState('error', e instanceof Error ? e.message : String(e));
   }

@@ -837,6 +837,13 @@ internal static class SurfaceHostMain
             {
                 // The new window first, then the old one closes (the host always has an editor window meanwhile).
                 var rebuilt = new EditorSurface(owner, at, old.Property, element, old.Catalog, old.Theme, EditorTheming.Themes(provider));
+                if (old.PressedAt is var (x, y))
+                {
+                    // A drag that changed the value (a slider's thumb) goes on in the rebuilt editor (P2).
+                    old.Release();
+                    rebuilt.Pointer("down", x, y, 1, 0);
+                }
+
                 old.Close();
                 documents[id] = new HostSurface(rebuilt.Renderer, null, null, null) { Editor = rebuilt };
             }

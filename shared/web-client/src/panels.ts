@@ -28,7 +28,8 @@ export function isPanelKind(value: string | null): value is PanelKind {
 export interface PanelCallbacks {
   error(message: string): void;
   closed(): void;
-  openEditor(componentId: string, name: string, owner?: string): void;
+  /** Opens a property's editor; anchor is the button that asked for it (the dialog opens beside it). */
+  openEditor(componentId: string, name: string, owner?: string, anchor?: HTMLElement): void;
   /** Shows a location in the IDE's editor (the property grid's Go To Source; Phase 16n). */
   reveal?(location: PropertyLocateResult): void;
   /** Opens the code-behind at a handler the events tab created or picked (Phase 16q). */
@@ -152,7 +153,7 @@ export class PanelClient {
         void this.contextMenu(row.dataset.id, e.clientX, e.clientY);
       });
     } else if (this.kind === 'properties') {
-      this.properties = new PropertiesPanel(this.connection, this.documentId, host, m => this.callbacks.error(m), (componentId, name, owner) => this.callbacks.openEditor(componentId, name, owner),
+      this.properties = new PropertiesPanel(this.connection, this.documentId, host, m => this.callbacks.error(m), (componentId, name, owner, anchor) => this.callbacks.openEditor(componentId, name, owner, anchor),
         this.callbacks.reveal ? location => this.callbacks.reveal!(location) : undefined,
         this.callbacks.openHandler ? (handler, location) => this.callbacks.openHandler!(handler, location) : undefined);
     } else if (this.kind === 'data') {
