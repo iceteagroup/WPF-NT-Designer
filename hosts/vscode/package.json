@@ -279,6 +279,7 @@
         "label": "WPF NT",
         "languages": [
           "csharp",
+          "vb",
           "xaml"
         ],
         "configurationAttributes": {
