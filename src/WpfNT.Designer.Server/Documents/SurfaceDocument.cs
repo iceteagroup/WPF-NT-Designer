@@ -44,6 +44,18 @@ internal sealed class SurfaceDocument
 
     public HostDocument Host { get; }
 
+    /// <summary>
+    /// Gets or sets the watcher of the document's file in standalone mode (WPF-1): a write by another editor is taken
+    /// while the designer has no unsaved changes. Disposed when the document closes.
+    /// </summary>
+    public FileSystemWatcher? FileWatcher { get; set; }
+
+    /// <summary>
+    /// Gets or sets the disk text a save was refused for (it changed on disk under unsaved designer changes): the next
+    /// save over that same text overwrites it.
+    /// </summary>
+    public string? RefusedDiskText { get; set; }
+
     // Set while a request of this document waits for its IDE host with the request gate left (Phase 16g).
     private TaskCompletionSource? hostWait;
 

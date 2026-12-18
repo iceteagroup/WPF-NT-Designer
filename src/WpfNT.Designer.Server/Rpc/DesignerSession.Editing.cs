@@ -1138,6 +1138,26 @@ internal sealed partial class DesignerSession
         }
 
         bool wasDirty = ClientsDirty(editor, saved);
+        if (await DiskChangeAsync(editor, saved, cancellationToken) is { } disk)
+        {
+            // WPF-1: another editor wrote the file after the designer read or saved it. Without unsaved changes here
+            // that text is the document's (nothing is written); with them, the save is refused once, so the other
+            // editor's change is not lost without a word, and the same save again overwrites it.
+            if (!wasDirty)
+            {
+                await TakeDiskTextAsync(saved, editor, disk, cancellationToken);
+                return Empty();
+            }
+
+            if (saved.RefusedDiskText != disk)
+            {
+                saved.RefusedDiskText = disk;
+                throw new RpcException(RpcErrorCodes.InvalidRequest,
+                    $"{System.IO.Path.GetFileName(editor.Path)} was changed on disk by another program after the designer read it. Save again to overwrite that change with the designer's, or Reload designer after undoing the designer's changes to take it.");
+            }
+        }
+
+        saved.RefusedDiskText = null;
         // While the XAML has errors the text the user typed is the document's: that is what is written.
         await File.WriteAllBytesAsync(editor.Path, editor.Save(saved.TextError is not null ? saved.UnparsedText : null), cancellationToken);
         if (wasDirty)
@@ -1146,6 +1166,94 @@ internal sealed partial class DesignerSession
         }
 
         return Empty();
+    }
+
+    // The file's text when another program changed it since the designer read or saved it (standalone mode), else null.
+    private async Task<string?> DiskChangeAsync(DocumentEditor editor, SurfaceDocument document, CancellationToken cancellationToken)
+    {
+        if (clientHost != HostKind.Standalone || FileHost(document) is not null || !File.Exists(editor.Path))
+        {
+            return null;
+        }
+
+        try
+        {
+            string disk = await File.ReadAllTextAsync(editor.Path, cancellationToken);
+            return disk == editor.SavedText || disk == editor.Model.Text ? null : disk;
+        }
+        catch (IOException)
+        {
+            return null; // being written: the watcher reads it again when the write ends
+        }
+    }
+
+    // Takes the file's text as the document's, saved (standalone mode; WPF-1).
+    private async Task TakeDiskTextAsync(SurfaceDocument document, DocumentEditor editor, string disk, CancellationToken cancellationToken)
+    {
+        await TakeTextAsync(editor, disk, cancellationToken);
+        _ = editor.Save(document.UnparsedText);
+        document.RefusedDiskText = null;
+        await NotifyAsync(document.Id, "document/dirtyChanged", new DirtyChangedParams { DocumentId = document.Id, IsDirty = false }, ProtocolJsonContext.Default.DirtyChangedParams);
+    }
+
+    // WPF-1: standalone, the file is the document's only source. A write by another program (an editor, an agent, git)
+    // is taken at once while the designer has no unsaved changes, as an IDE takes a file changed on disk; with unsaved
+    // changes it is left for the next save to report.
+    private void WatchFile(SurfaceDocument document)
+    {
+        if (clientHost != HostKind.Standalone || document.Editor is not { } editor || document.FileWatcher is not null
+            || System.IO.Path.GetDirectoryName(editor.Path) is not { } directory || !Directory.Exists(directory))
+        {
+            return;
+        }
+
+        var watcher = new FileSystemWatcher(directory, System.IO.Path.GetFileName(editor.Path))
+        {
+            NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName | NotifyFilters.CreationTime,
+        };
+        CancellationTokenSource? pending = null;
+        object gate = new();
+        void Changed()
+        {
+            CancellationTokenSource next = new();
+            lock (gate)
+            {
+                pending?.Cancel();
+                pending = next;
+            }
+
+            // A burst of events (truncate, write, rename over) is read once it settles.
+            _ = Task.Delay(150, next.Token).ContinueWith(t => t.IsCanceled ? Task.CompletedTask : TakeFileChangeAsync(document), TaskScheduler.Default).Unwrap();
+        }
+
+        watcher.Changed += (_, _) => Changed();
+        watcher.Created += (_, _) => Changed();
+        watcher.Renamed += (_, _) => Changed();
+        watcher.EnableRaisingEvents = true;
+        document.FileWatcher = watcher;
+    }
+
+    private async Task TakeFileChangeAsync(SurfaceDocument document)
+    {
+        await registry.Gate.WaitAsync();
+        try
+        {
+            if (document.FileWatcher is null || document.Editor is not { } editor || ClientsDirty(editor, document)
+                || await DiskChangeAsync(editor, document, CancellationToken.None) is not { } disk)
+            {
+                return;
+            }
+
+            await TakeDiskTextAsync(document, editor, disk, CancellationToken.None);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            LogIgnoredNotification(logger, sessionId, "taking the file's text changed on disk failed: " + e.Message);
+        }
+        finally
+        {
+            registry.Gate.Release();
+        }
     }
 
     private async Task<JsonElement> DocumentTextAsync(object parameters, CancellationToken cancellationToken)
