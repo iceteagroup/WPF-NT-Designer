@@ -1105,6 +1105,17 @@ internal sealed partial class DesignerSession
     private async Task<JsonElement> UndoAsync(object parameters, CancellationToken cancellationToken)
     {
         DocumentEditor editor = Editor(((UndoParams)parameters).DocumentId);
+        SurfaceDocument document = DocumentOf(editor);
+        if (document.UnparsedText is { } broken)
+        {
+            // WPF-2: the last change is a text that did not parse (the designer keeps the last one that did): undoing
+            // it brings that one back to every client, and redo brings the broken text again.
+            await TakeTextAsync(editor, editor.Model.Text, cancellationToken, notifySender: true);
+            document.UndoneUnparsedText = (broken, editor.Model.Text);
+            return Empty();
+        }
+
+        document.UndoneUnparsedText = null;
         await ApplyAsync(editor, () => Task.FromResult(editor.Undo()), cancellationToken, whileInvalid: true);
         return Empty();
     }
@@ -1112,6 +1123,15 @@ internal sealed partial class DesignerSession
     private async Task<JsonElement> RedoAsync(object parameters, CancellationToken cancellationToken)
     {
         DocumentEditor editor = Editor(((RedoParams)parameters).DocumentId);
+        SurfaceDocument document = DocumentOf(editor);
+        if (document.UndoneUnparsedText is ({ } broken, { } kept) && document.UnparsedText is null && kept == editor.Model.Text)
+        {
+            document.UndoneUnparsedText = null;
+            await TakeTextAsync(editor, broken, cancellationToken, notifySender: true);
+            return Empty();
+        }
+
+        document.UndoneUnparsedText = null;
         await ApplyAsync(editor, () => Task.FromResult(editor.Redo()), cancellationToken, whileInvalid: true);
         return Empty();
     }
@@ -1549,10 +1569,10 @@ internal sealed partial class DesignerSession
     // Takes a text as the document's (the IDE buffer, or the designer's edits rebased on it): every client but the one
     // it came from (this one by default) gets document/sourceChanged. A text that does not parse is reported and remembered as the sender's agreed text,
     // the designer keeping the last text that did. With a warning, it is shown in the problems strip.
-    private async Task TakeTextAsync(DocumentEditor editor, string text, CancellationToken cancellationToken, HostDiagnostic? warning = null, IDocumentClient? except = null)
+    private async Task TakeTextAsync(DocumentEditor editor, string text, CancellationToken cancellationToken, HostDiagnostic? warning = null, IDocumentClient? except = null, bool notifySender = false)
     {
         SurfaceDocument document = DocumentOf(editor);
-        IDocumentClient sender = except ?? this;
+        IDocumentClient? sender = notifySender ? null : except ?? this;
         bool unchanged = text == editor.Model.Text;
         string? unparsed = document.UnparsedText;
         bool dirtyBefore = ClientsDirty(editor, document);

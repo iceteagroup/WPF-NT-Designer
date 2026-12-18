@@ -95,6 +95,23 @@ public sealed class McpBulkTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AWriteThatLeavesXamlThatDoesNotParseIsUndoneAndRedone()
+    {
+        // WPF-2: undo after a write of XAML that does not parse brings the text back, and redo the broken text again.
+        string before = await mcp.Source();
+        await mcp.Call("wpf_write_source", new { edits = new[] { new { oldText = "<Button x:Name=\"ok\"", newText = "<Button x:Name=\"ok\" <" } } });
+        string broken = await mcp.Source();
+        Assert.NotEqual(before, broken);
+
+        await mcp.Call("wpf_invoke_command", new { command = "undo" });
+        Assert.Equal(before, await mcp.Source());
+        await mcp.Call("wpf_invoke_command", new { command = "redo" });
+        Assert.Equal(broken, await mcp.Source());
+        await mcp.Call("wpf_invoke_command", new { command = "undo" });
+        Assert.Equal(before, await mcp.Source());
+    }
+
+    [Fact]
     public async Task CheckFindsOverlapsAndElementsOutsideTheirParent()
     {
         Assert.DoesNotContain((await mcp.Call("wpf_check", new { })).GetProperty("problems").EnumerateArray(), p => p.GetProperty("code").GetString() is "overlap" or "outside-parent");

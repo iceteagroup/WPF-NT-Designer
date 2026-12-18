@@ -86,6 +86,12 @@ internal sealed class SurfaceDocument
     public string? UnparsedText { get; set; }
 
     /// <summary>
+    /// Gets or sets the text that did not parse that an undo took back (WPF-2) and the text the undo left, for redo to
+    /// bring the broken text again while nothing changed since; null when the last undo was not of such a text.
+    /// </summary>
+    public (string Broken, string Kept)? UndoneUnparsedText { get; set; }
+
+    /// <summary>
     /// Gets the document's recent changes and the IDE updates already taken (Phase 16h): what an IDE update
     /// computed against an older text is rebased through.
     /// </summary>
