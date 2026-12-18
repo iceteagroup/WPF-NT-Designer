@@ -20,9 +20,9 @@ const FORM = resolve(here, '../../../tests/WpfNT.Designer.Server.Tests/Editing/F
 const LIGHT = { chrome: [0xf5, 0xf5, 0xf5], highlight: [0xcc, 0xe4, 0xf7] };
 const DARK = { chrome: [0x2b, 0x2b, 0x2b], highlight: [0x09, 0x47, 0x71] };
 
-// Theme, zoom, toolbox, data, outline, properties, tab order, show hidden, artboard, XAML, split view and the three
+// Zoom, toolbox, data, outline, properties, tab order, show hidden, artboard, XAML, split view and the three
 // snapping buttons.
-const COMMANDS = 14;
+const COMMANDS = 13;
 
 let server: RunningServer;
 
@@ -75,11 +75,9 @@ async function expectHighlight(page: Page, id: 'ruler-top' | 'ruler-left', start
   expect(await rulerPixel(page, ruler, end, horizontal)).toEqual(colors.chrome);
 }
 
-// The theme is an icon in the toolbar with a menu (Phase 9c).
-async function chooseTheme(page: Page, theme: string): Promise<void> {
-  await page.click('#tb-theme');
-  await page.click(`#theme-menu [data-theme="${theme}"]`);
-  await expect(page.locator('#theme-menu')).toBeHidden();
+// The designer has no theme of its own: it follows the IDE's, in a browser alone the operating system's.
+async function chooseTheme(page: Page, theme: 'light' | 'dark'): Promise<void> {
+  await page.emulateMedia({ colorScheme: theme });
 }
 
 test('light and dark themes restyle the chrome but not the surface', async ({ page }) => {
@@ -103,16 +101,11 @@ test('light and dark themes restyle the chrome but not the surface', async ({ pa
   // The designed surface renders as the app would, whatever the designer's theme (SteelBlue rectangle).
   expect(await pixel(page, o.x + 60, o.y + 50)).toEqual(surfaceLight);
   expect(surfaceLight).toEqual([0x46, 0x82, 0xb4]);
-
-  // The choice is remembered (the client removes the token from the address bar, so open the server's URL again).
-  await page.goto(server.url);
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('#theme-menu [data-theme="dark"]')).toHaveAttribute('aria-checked', 'true');
 });
 
-test('"Follow IDE" follows the host theme', async ({ page }) => {
+test('the designer follows the host theme, and has no theme selector of its own', async ({ page }) => {
   await open(page);
-  await chooseTheme(page, 'ide');
+  await expect(page.locator('#tb-theme')).toHaveCount(0);
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.emulateMedia({ colorScheme: 'light' });

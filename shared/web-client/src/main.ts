@@ -34,7 +34,7 @@ import { SmartTagPanel } from './smarttag';
 import { TabOrderView } from './taborder';
 import { Rulers } from './rulers';
 import { rethemeEditorSurfaces, setEditorThemeSource } from './streamedsurface';
-import { ideTheme, ThemeManager, type ThemeChoice } from './theme';
+import { ideTheme, ThemeManager } from './theme';
 import { Toolbar } from './toolbar';
 import { fitZoom, frameTransform, stepZoom, View, ZOOM_STEPS } from './view';
 import { SurfaceView } from './surface';
@@ -750,45 +750,6 @@ async function attachShell(connection: DesignerConnection, documentId: number, e
   // Design size (Phase 9e): d:DesignWidth/d:DesignHeight presets for a root that sets no size of its own.
   setupDesignSize(connection, documentId, editor);
 
-  // Theme: an icon with a menu (Follow IDE, Light, Dark).
-  const themeButton = element<HTMLButtonElement>('tb-theme');
-  const themeMenu = element('theme-menu');
-  const showTheme = (): void => {
-    for (const item of themeMenu.querySelectorAll<HTMLElement>('[data-theme]')) item.setAttribute('aria-checked', String(item.dataset.theme === themes.current));
-    themeButton.dataset.theme = themes.current;
-  };
-  const openThemeMenu = (open: boolean): void => {
-    themeMenu.hidden = !open;
-    themeButton.setAttribute('aria-expanded', String(open));
-    if (open) {
-      const b = themeButton.getBoundingClientRect();
-      const bar = toolbarElement.getBoundingClientRect();
-      themeMenu.style.left = `${Math.max(0, b.left - bar.left)}px`;
-      themeMenu.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
-    }
-  };
-  themeButton.addEventListener('click', e => {
-    e.stopPropagation();
-    openThemeMenu(themeMenu.hidden);
-  });
-  for (const item of themeMenu.querySelectorAll<HTMLElement>('[data-theme]')) {
-    item.addEventListener('click', () => {
-      themes.set(item.dataset.theme as ThemeChoice);
-      showTheme();
-      openThemeMenu(false);
-    });
-  }
-
-  document.addEventListener('pointerdown', e => {
-    if (!themeMenu.hidden && !themeMenu.contains(e.target as Node) && !themeButton.contains(e.target as Node)) openThemeMenu(false);
-  });
-  themeMenu.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      openThemeMenu(false);
-      themeButton.focus();
-    }
-  });
-  showTheme();
   themes.onChange(() => {
     editor.themeChanged();
     rulers.themeChanged();

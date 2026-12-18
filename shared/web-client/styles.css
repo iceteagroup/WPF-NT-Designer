@@ -1433,46 +1433,6 @@ body[data-panel] #center {
   accent-color: var(--glyph);
 }
 
-#theme-menu {
-  position: absolute;
-  bottom: 30px;
-  left: 6px;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  min-width: 140px;
-  padding: 4px;
-  background: var(--chrome-background);
-  border: 1px solid var(--chrome-border);
-  border-radius: 3px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-}
-
-#theme-menu[hidden] {
-  display: none;
-}
-
-#theme-menu button {
-  padding: 4px 8px 4px 22px;
-  border: none;
-  border-radius: 2px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  position: relative;
-}
-
-#theme-menu button:hover {
-  background: var(--hover);
-}
-
-#theme-menu button[aria-checked="true"]::before {
-  content: "\2713";
-  position: absolute;
-  left: 6px;
-}
 
 /* The surface's context menu (Phase 15a): menus and submenus positioned in page coordinates. */
 .context-menu-layer {

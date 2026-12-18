@@ -46,7 +46,6 @@
       </div>
       <div id="toolbar" role="toolbar" aria-label="Designer" hidden>
         <div id="toolbar-commands">
-          <button type="button" class="tb-item tb-icon" id="tb-theme" title="Theme" aria-label="Theme" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 0 0 11z" fill="currentColor"/></svg></button>
           <div class="tb-item tb-zoom" id="tb-zoom" role="group" aria-label="Zoom">
             <button type="button" class="tb-icon" id="zoom-out" title="Zoom out (Ctrl+-)" aria-label="Zoom out"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M10.5 10.5l3.5 3.5"/></svg></button>
             <input type="range" id="zoom-slider" min="-2" max="3" step="0.01" value="0" aria-label="Zoom">
@@ -71,11 +70,6 @@
         <span id="selection-info" aria-live="polite"></span>
         <button type="button" id="toolbar-more" aria-label="More commands" aria-haspopup="true" aria-expanded="false" hidden>⋯</button>
         <div id="toolbar-menu" role="menu" hidden></div>
-        <div id="theme-menu" role="menu" aria-label="Theme" hidden>
-          <button type="button" role="menuitemradio" data-theme="ide" aria-checked="true">Follow IDE</button>
-          <button type="button" role="menuitemradio" data-theme="light" aria-checked="false">Light</button>
-          <button type="button" role="menuitemradio" data-theme="dark" aria-checked="false">Dark</button>
-        </div>
       </div>
       <!-- The component tray (non-visual components) goes here in designers that have one. -->
       <!-- Split view (Phase 15c): the XAML below the designer, with a splitter; Phase 16f's layout buttons sit on its bar. -->

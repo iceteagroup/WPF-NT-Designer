@@ -4,11 +4,6 @@
 import type { EditorTheme, ThemeKind } from '../../protocol-ts/src/protocol';
 import { currentHostColors, currentHostTheme, onHostThemeChanged, vscodeColors, vscodeTheme, type HostColors } from './host';
 
-/** What the user picked in the toolbar: follow the IDE, or a fixed theme. */
-export type ThemeChoice = 'ide' | 'light' | 'dark';
-
-const STORAGE_KEY = 'designer.theme';
-
 /** The theme the IDE uses: the host's (Rider), VS Code's body classes in its webviews, else the browser's. */
 export function ideTheme(): ThemeKind {
   const host = currentHostTheme();
@@ -213,50 +208,28 @@ export function ideColors(): HostColors | undefined {
 }
 
 /**
- * Applies the theme to the client's chrome (toolbar, rulers, panels, glyphs) through `data-theme` on the root
- * element, which selects the colour tokens in styles.css. The designed surface is never re-themed.
+ * Applies the IDE's theme to the client's chrome (toolbar, rulers, panels, glyphs) through `data-theme` on the root
+ * element, which selects the colour tokens in styles.css, and follows its changes. The designer has no theme of its own:
+ * in a browser alone it follows the operating system's. The designed surface is never re-themed.
  */
 export class ThemeManager {
-  private choice: ThemeChoice;
   private readonly listeners: ((theme: ThemeKind) => void)[] = [];
 
   constructor() {
-    this.choice = ThemeManager.load();
     for (const query of ['(prefers-color-scheme: dark)', '(forced-colors: active)']) {
-      matchMedia(query).addEventListener('change', () => {
-        if (this.choice === 'ide') this.apply();
-      });
+      matchMedia(query).addEventListener('change', () => this.apply());
     }
 
-    onHostThemeChanged(() => {
-      if (this.choice === 'ide') this.apply();
-    });
+    onHostThemeChanged(() => this.apply());
     // VS Code changes the body classes and theme attributes when the user switches the colour theme, then its colour
     // variables on the root element (in the same task, so they are set when this runs). The root's style itself is
     // not observed: apply() writes the host's colours there.
-    new MutationObserver(() => {
-      if (this.choice === 'ide') this.apply();
-    }).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-vscode-theme-id', 'data-vscode-theme-name'] });
+    new MutationObserver(() => this.apply()).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-vscode-theme-id', 'data-vscode-theme-name'] });
     this.apply();
-  }
-
-  get current(): ThemeChoice {
-    return this.choice;
   }
 
   get effective(): ThemeKind {
-    return this.choice === 'ide' ? ideTheme() : this.choice;
-  }
-
-  set(choice: ThemeChoice): void {
-    this.choice = choice;
-    try {
-      localStorage.setItem(STORAGE_KEY, choice);
-    } catch {
-      // Storage can be unavailable (private windows, blocked storage); the choice then lasts for this page only.
-    }
-
-    this.apply();
+    return ideTheme();
   }
 
   onChange(listener: (theme: ThemeKind) => void): void {
@@ -271,10 +244,10 @@ export class ThemeManager {
     // a dark one (VS Code's Default High Contrast, Windows' Night sky) is black, not white, also where the OS does not
     // force colours (VS Code's own high-contrast themes, macOS, Linux).
     root.style.colorScheme = theme === 'highContrast' ? highContrastScheme() : theme === 'dark' ? 'dark' : 'light';
-    // The IDE theme's own colours (Phase 16j) over the base tokens, only while following the IDE and not in high
-    // contrast (which keeps the system colours); a fixed light or dark choice shows the base tokens alone.
+    // The IDE theme's own colours (Phase 16j) over the base tokens, except in high contrast (which keeps the system
+    // colours).
     for (const token of HOST_TOKENS) root.style.removeProperty(token);
-    const colors = this.choice === 'ide' && theme !== 'highContrast' ? ideColors() : undefined;
+    const colors = theme !== 'highContrast' ? ideColors() : undefined;
     if (colors) {
       const style = getComputedStyle(root);
       const tokens = hostColorTokens(colors, token => style.getPropertyValue(token));
@@ -282,16 +255,5 @@ export class ThemeManager {
     }
 
     for (const l of this.listeners) l(theme);
-  }
-
-  private static load(): ThemeChoice {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved === 'light' || saved === 'dark' || saved === 'ide') return saved;
-    } catch {
-      // See set().
-    }
-
-    return 'ide';
   }
 }

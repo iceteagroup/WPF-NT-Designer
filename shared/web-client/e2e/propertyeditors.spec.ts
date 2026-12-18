@@ -413,9 +413,8 @@ test('the Text category block follows the dark theme, and the theme changing', a
   expect(luminance(await pixel(page, box.x + 180, box.y + 20))).toBeLessThan(80);
   expect(await brightest(page, box.x + 10, box.y + 10, 80, 20)).toBeGreaterThan(180);
 
-  // The designer's own choice (Light) redraws the open block in light colours.
-  await page.click('#tb-theme');
-  await page.click('#theme-menu [data-theme="light"]');
+  // The IDE turning light redraws the open block in light colours.
+  await page.emulateMedia({ colorScheme: 'light' });
   await expect(frame).toHaveAttribute('data-theme', 'light');
   ({ box } = await textBlock(page));
   await expect.poll(async () => luminance(await pixel(page, box.x + 150, box.y + 52))).toBeGreaterThan(230);
