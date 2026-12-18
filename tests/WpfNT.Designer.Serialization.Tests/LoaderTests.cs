@@ -12,6 +12,7 @@ using Path = System.IO.Path;
 namespace WpfNT.Designer.Serialization.Tests;
 
 /// <summary>Instantiation: live trees from the corpus, the object-to-node map, x:Class, d:, and resilience.</summary>
+[Collection(MarkupPolicyTests.WpfLoads)] // one WPF UI thread at a time, as in the surface host
 public sealed class LoaderTests : IDisposable
 {
     private readonly UiThread ui = UiThread.Start("Loader test UI");

@@ -230,6 +230,12 @@ public static partial class XamlLoader
                 xaml = $"<ResourceDictionary{namespaces}>{document.Text[start..end]}</ResourceDictionary>";
             }
 
+            if (RefusedMarkup(xaml, path) is [{ } refusal, ..])
+            {
+                return (null, new LoadDiagnostic($"The resources of {Path.GetFileName(path)} were not loaded: {refusal.Message}", resources, null, null, Code: "app-resources"));
+            }
+
+            EnsureLooseXamlChecked();
             var context = new System.Windows.Markup.ParserContext { BaseUri = new Uri(Path.GetFullPath(path)) };
             using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xaml));
             object loaded = System.Windows.Markup.XamlReader.Load(stream, context);
@@ -307,13 +313,26 @@ public static partial class XamlLoader
         }
 
         var replaced = new Dictionary<XamlElement, string>(); // element → error message, shown as placeholders
+        EnsureLooseXamlChecked();
+        var refusedElements = new HashSet<XamlElement>();
+        int[] documentOffsets = LineOffsets(document.Text);
+        foreach (MarkupRefusal refusal in RefusedMarkup(document.Text, baseUri is { IsFile: true } ? baseUri.LocalPath : null))
+        {
+            // Markup that would run code the designer does not run: a placeholder that says why, never the object.
+            if (ElementAt(document, Offset(documentOffsets, refusal.Line, refusal.Column)) is { } refused)
+            {
+                replaced.TryAdd(refused, $"{refused.Name} was not created: {refusal.Message}");
+                refusedElements.Add(refused);
+            }
+        }
+
         var thrown = new Dictionary<XamlElement, LoadException>(); // element → what its code threw
         IReadOnlyList<DesignOverride> overrides = DesignOverrides(document, LocalAssemblyFor(baseUri is { IsFile: true } ? baseUri.LocalPath : null)); // d:Text and the like (Phase 16p)
         var withoutOverrides = new HashSet<XamlElement>(); // elements whose d: values made them fail: loaded without
         var overrideWarnings = new Dictionary<XamlElement, LoadDiagnostic>(); // their warnings, dropped if they fail anyway
         for (int attempt = 0; attempt <= MaxPlaceholders + overrides.Count; attempt++)
         {
-            string text = LoadText(document, replaced, overrides, withoutOverrides);
+            string text = LoadText(document, replaced, overrides, withoutOverrides, refusedElements);
             var nodes = new Dictionary<object, XamlElement>(ReferenceEqualityComparer.Instance);
             int[] offsets = LineOffsets(text);
             XamlElement? current = null;
@@ -828,7 +847,7 @@ public static partial class XamlLoader
 
     // The text WPF NT's reader loads: the document with the failed elements replaced by placeholders and the d: values
     // in place of the real ones. The document itself never changes.
-    private static string LoadText(XamlDocument document, IReadOnlyDictionary<XamlElement, string> replaced, IReadOnlyList<DesignOverride> overrides, HashSet<XamlElement> withoutOverrides)
+    private static string LoadText(XamlDocument document, IReadOnlyDictionary<XamlElement, string> replaced, IReadOnlyList<DesignOverride> overrides, HashSet<XamlElement> withoutOverrides, HashSet<XamlElement>? refused = null)
     {
         if (replaced.Count == 0 && overrides.Count == 0)
         {
@@ -871,8 +890,12 @@ public static partial class XamlLoader
                 string escaped = XamlEditor.EscapeAttribute(message, '"');
                 // The element's name, so the surface says what is missing; the designer page lists why.
                 string label = XamlEditor.EscapeAttribute($"{element.Name[(element.Name.IndexOf(':') + 1)..]} (not loaded)", '"');
+                // A refused resource keeps its key, so the dictionary it is in still loads (markup policy).
+                string key = refused?.Contains(element) == true && element.Attributes.FirstOrDefault(a => a.Name.EndsWith(":Key", StringComparison.Ordinal) && !a.Name.Contains('.', StringComparison.Ordinal)) is { } keyAttribute
+                    ? $" xmlns:{keyAttribute.Name[..keyAttribute.Name.IndexOf(':')]}=\"http://schemas.microsoft.com/winfx/2006/xaml\" {keyAttribute.Name}=\"{XamlEditor.EscapeAttribute(keyAttribute.Value, '"')}\""
+                    : string.Empty;
                 edits.Add(new SourceEdit(element.Span.Start, element.Span.Length,
-                    $"<Border xmlns=\"{Presentation}\"{PlaceholderLayout(element)} Background=\"#33FF0000\" BorderBrush=\"Red\" BorderThickness=\"1\" MinWidth=\"24\" MinHeight=\"24\" ToolTip=\"{escaped}\"><TextBlock Text=\"{label}\" Foreground=\"#B3261E\" Margin=\"6,2\" TextTrimming=\"CharacterEllipsis\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\"/></Border>"));
+                    $"<Border xmlns=\"{Presentation}\"{key}{PlaceholderLayout(element)} Background=\"#33FF0000\" BorderBrush=\"Red\" BorderThickness=\"1\" MinWidth=\"24\" MinHeight=\"24\" ToolTip=\"{escaped}\"><TextBlock Text=\"{label}\" Foreground=\"#B3261E\" Margin=\"6,2\" TextTrimming=\"CharacterEllipsis\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\"/></Border>"));
             }
         }
 

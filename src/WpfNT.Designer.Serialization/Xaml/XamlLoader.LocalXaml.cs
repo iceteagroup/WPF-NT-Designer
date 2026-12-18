@@ -64,23 +64,42 @@ public static partial class XamlLoader
     /// <param name="path">The file.</param>
     internal static Stream OpenXaml(string path)
     {
-        if (LocalAssemblyFor(path) is not { } local)
-        {
-            return File.OpenRead(path);
-        }
-
+        byte[] bytes = File.ReadAllBytes(path);
         XamlDocument document;
         try
         {
-            document = XamlDocument.Load(File.ReadAllBytes(path));
+            document = XamlDocument.Load(bytes);
         }
         catch (Exception e) when (e is XamlSyntaxException or DecoderFallbackException)
         {
-            return File.OpenRead(path); // WPF's reader reports the problem
+            return new MemoryStream(bytes); // WPF's reader reports the problem
         }
 
-        string text = WithLocalAssemblies(document, local);
-        return ReferenceEquals(text, document.Text) ? File.OpenRead(path) : new MemoryStream(Encoding.UTF8.GetBytes(text));
+        if (RefusedFile(document.Text, path) is { } refused)
+        {
+            // Markup that would run code the designer does not run (XamlLoader.MarkupPolicy): the file does not load.
+            throw new System.Xaml.XamlException(refused);
+        }
+
+        string text = WithLocalAssemblies(document, LocalAssemblyFor(path));
+        return ReferenceEquals(text, document.Text) ? new MemoryStream(bytes) : new MemoryStream(Encoding.UTF8.GetBytes(text));
+    }
+
+    private static int looseXamlChecked;
+
+    /// <summary>
+    /// Makes WPF read every loose XAML file (a <c>ResourceDictionary Source</c>, at any depth, in any folder) through
+    /// <see cref="OpenXaml"/>, so its markup is checked as a document's is. A prefix for all file URIs, longer than
+    /// <c>file:</c>, wins over the default file request.
+    /// </summary>
+    private static void EnsureLooseXamlChecked()
+    {
+        if (Interlocked.Exchange(ref looseXamlChecked, 1) == 0)
+        {
+#pragma warning disable SYSLIB0014 // WPF loads loose XAML through WebRequest
+            WebRequest.RegisterPrefix("file:///", new LocalXamlRequestCreator());
+#pragma warning restore SYSLIB0014
+        }
     }
 
     /// <summary>
@@ -110,7 +129,7 @@ public static partial class XamlLoader
         public WebRequest Create(Uri uri)
         {
 #pragma warning disable SYSLIB0014
-            return uri.IsFile && uri.LocalPath.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase) && LocalAssemblyFor(uri.LocalPath) is not null
+            return uri.IsFile && uri.LocalPath.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase)
                 ? new LocalXamlRequest(uri)
                 : WebRequest.CreateDefault(uri); // the default file request: registered prefixes are not consulted
 #pragma warning restore SYSLIB0014

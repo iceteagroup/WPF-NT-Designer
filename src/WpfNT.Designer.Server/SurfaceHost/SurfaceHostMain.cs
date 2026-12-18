@@ -26,6 +26,9 @@ internal static class SurfaceHostMain
         using Stream stdout = Console.OpenStandardOutput();
         var channel = new HostChannel(stdin, stdout);
 
+        // "Disable project code" (Phase 16p): markup then calls no factory method or ObjectDataProvider either.
+        XamlLoader.ProjectCodeDisabled = Environment.GetEnvironmentVariable(CodeDisabledVariable) == "1";
+
         ProjectAssemblies? project = null;
         string? projectError = null;
         if (manifestPath is not null)
@@ -686,6 +689,11 @@ internal static class SurfaceHostMain
             return null;
         }
 
+        if (XamlLoader.RefusedMarkup(text, previous.Path).Count > 0)
+        {
+            return null; // the full load shows what it does not run as placeholders, and never sets it on a live object
+        }
+
         // Structural edits in place (Phase 16h) need the document's view: not inside a template being edited.
         LoadResult load;
         try
@@ -862,6 +870,9 @@ internal static class SurfaceHostMain
 
     /// <summary>The prefix of documents that show a property editor.</summary>
     public const string EditorPrefix = "editor:";
+
+    /// <summary>The environment variable that tells a surface host the project's code is disabled.</summary>
+    public const string CodeDisabledVariable = "WPFNT_DESIGNER_CODE_DISABLED";
 
     // The glyph layer as a frame: the adorners in one full rectangle, or no rectangles to clear the layer.
     private static byte[] GlyphFrame(PixelBuffer? layer, RenderViewport viewport, uint documentId, bool compression)

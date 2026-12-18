@@ -724,7 +724,7 @@ internal sealed partial class SurfaceHostManager : IAsyncDisposable
             }
         }
 
-        SurfaceHostProcess started = await SurfaceHostProcess.StartAsync(manifest, logger, cancellationToken, HostRequestTimeout);
+        SurfaceHostProcess started = await SurfaceHostProcess.StartAsync(manifest, logger, cancellationToken, HostRequestTimeout, ProjectCodeDisabled);
         if (!EffectsEnabled)
         {
             // Effects rendering off (Phase 16p) is the server's: a new host gets it before any document.

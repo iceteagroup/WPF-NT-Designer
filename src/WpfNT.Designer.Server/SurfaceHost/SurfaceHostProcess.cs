@@ -39,7 +39,7 @@ internal sealed partial class SurfaceHostProcess : IAsyncDisposable
     public bool HasExited => process.HasExited;
 
     /// <summary>Starts a host, with or without project code, and waits until it answers.</summary>
-    public static async Task<SurfaceHostProcess> StartAsync(HostProjectManifest? manifest, ILogger logger, CancellationToken cancellationToken = default, TimeSpan? requestTimeout = null)
+    public static async Task<SurfaceHostProcess> StartAsync(HostProjectManifest? manifest, ILogger logger, CancellationToken cancellationToken = default, TimeSpan? requestTimeout = null, bool codeDisabled = false)
     {
         string? manifestPath = null;
         if (manifest is not null)
@@ -66,6 +66,14 @@ internal sealed partial class SurfaceHostProcess : IAsyncDisposable
         }
 
         info.Environment.Remove("WPFNT_DESIGNER_TOKEN"); // the host needs no token
+        if (codeDisabled)
+        {
+            info.Environment[SurfaceHostMain.CodeDisabledVariable] = "1";
+        }
+        else
+        {
+            info.Environment.Remove(SurfaceHostMain.CodeDisabledVariable);
+        }
         var process = new Process { StartInfo = info, EnableRaisingEvents = true };
         process.ErrorDataReceived += (_, e) =>
         {
