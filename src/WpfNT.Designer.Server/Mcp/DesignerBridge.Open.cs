@@ -49,6 +49,8 @@ internal sealed partial class DesignerBridge
             throw new McpException($"{full} does not exist.");
         }
 
+        CheckContained(full);
+
         // The IDE host of the designer the user worked in last, else of any open designer.
         IDocumentClient? ide = (Active() is { } active ? [active] : Array.Empty<SurfaceDocument>())
             .Concat(registry.Documents())
@@ -104,6 +106,10 @@ internal sealed partial class DesignerBridge
             client ??= await LoopbackClient.ConnectAsync(runSession, cancellationToken);
             opened = await client.RequestAsync("document/open", new DocumentOpenParams { Path = full }, ProtocolJsonContext.Default.DocumentOpenParams, ProtocolJsonContext.Default.DocumentOpenResult, cancellationToken);
             attached.Add(opened.DocumentId);
+            lock (openedHere)
+            {
+                openedHere.Add(opened.DocumentId);
+            }
         }
         finally
         {
@@ -113,6 +119,93 @@ internal sealed partial class DesignerBridge
         registry.Activate(opened.DocumentId);
         SurfaceDocument d = registry.TryGet(opened.DocumentId, out SurfaceDocument found) ? found : throw new McpException($"{full} did not open.");
         return Opened(d, "headless", alreadyOpen: false, note: refused is null ? null : $"The IDE did not open it ({refused}); it is open in the designer server only.");
+    }
+
+    // The documents open_document opened headless (not the user's).
+    private readonly HashSet<int> openedHere = [];
+
+    // The MCP tools act only on files of the user's projects: the server's project, and the projects of the documents
+    // the user opened in a designer (the folder with their .csproj, else their own folder). The file's real path is
+    // compared, so a link inside a project does not lead out of it.
+    private void CheckContained(string full)
+    {
+        string file = RealPath(full);
+        string[] roots = [.. ProjectRoots().Select(RealPath).Distinct(PathComparer)];
+        if (roots.Length == 0)
+        {
+            throw new McpException($"{System.IO.Path.GetFileName(full)} is not opened: the designer tools open files of the user's project only, and no project is known yet. Ask the user to open a file of the project in the designer first.");
+        }
+
+        if (!roots.Any(root => Inside(file, root)))
+        {
+            throw new McpException($"{full} is outside the user's project ({string.Join(", ", roots)}){(file != full ? $": it leads to {file}" : "")}. The designer tools open files of the project only.");
+        }
+    }
+
+    private IEnumerable<string> ProjectRoots()
+    {
+        if (hosts.ProjectPath is { } project && System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(project)) is { } projectDir)
+        {
+            yield return projectDir;
+        }
+
+        int[] own;
+        lock (openedHere)
+        {
+            own = [.. openedHere];
+        }
+
+        foreach (SurfaceDocument d in registry.Documents())
+        {
+            // Not a document the tools opened themselves: that would let them widen the scope one file at a time.
+            if (own.Contains(d.Id) || d.Host.Path.StartsWith(SurfaceHost.SurfaceHostMain.EditorPrefix, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            string? folder = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(d.Path));
+            for (string? up = folder; up is not null; up = System.IO.Path.GetDirectoryName(up))
+            {
+                if (Directory.Exists(up) && Directory.EnumerateFiles(up, "*.csproj").Any())
+                {
+                    folder = up;
+                    break;
+                }
+            }
+
+            if (folder is not null)
+            {
+                yield return folder;
+            }
+        }
+    }
+
+    private static StringComparer PathComparer => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
+    private static bool Inside(string file, string root)
+    {
+        StringComparison comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        string prefix = root.EndsWith(System.IO.Path.DirectorySeparatorChar) ? root : root + System.IO.Path.DirectorySeparatorChar;
+        return file.StartsWith(prefix, comparison);
+    }
+
+    /// <summary>The path with every link on it (a folder or the file) followed to its final target.</summary>
+    internal static string RealPath(string path, int depth = 0)
+    {
+        string full = System.IO.Path.GetFullPath(path);
+        string root = System.IO.Path.GetPathRoot(full) ?? "";
+        string current = root;
+        foreach (string part in full[root.Length..].Split([System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries))
+        {
+            current = System.IO.Path.Combine(current, part);
+            FileSystemInfo info = Directory.Exists(current) ? new DirectoryInfo(current) : new FileInfo(current);
+            if (depth < 40 && info.Exists && info.LinkTarget is not null && info.ResolveLinkTarget(returnFinalTarget: true) is { } target)
+            {
+                current = RealPath(target.FullName, depth + 1);
+            }
+        }
+
+        return System.IO.Path.TrimEndingDirectorySeparator(current) is { Length: > 0 } trimmed && trimmed.Length >= root.Length ? trimmed : current;
     }
 
     private string Opened(SurfaceDocument d, string shownIn, bool alreadyOpen, string? note = null) => new JsonObject
