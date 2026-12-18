@@ -98,7 +98,7 @@ public class ItemsCollectionEditor : DialogPropertyValueEditor
         ModelItemCollection items = Collection(owner);
         foreach (ModelItem item in items)
         {
-            list.Items.Add(Describe(item));
+            list.Items.Add(DescribeItem(item));
         }
 
         IReadOnlyList<Type> types = ItemTypes(owner);
@@ -192,6 +192,11 @@ public class ItemsCollectionEditor : DialogPropertyValueEditor
         scope.Complete();
     }
 
+    /// <summary>Gets how the list shows an entry.</summary>
+    /// <param name="item">The entry.</param>
+    /// <returns>The text.</returns>
+    protected virtual string DescribeItem(ModelItem item) => Describe(item);
+
     private static string Describe(ModelItem item)
     {
         string? text = item.Properties["Content"].SourceText ?? item.Properties["Header"].SourceText ?? item.Properties["Text"].SourceText;
@@ -221,6 +226,219 @@ public class ItemsCollectionEditor : DialogPropertyValueEditor
         : type.IsAssignableTo(typeof(ContentControl)) ? "Content"
         : type.GetProperty("Text", typeof(string)) is { CanWrite: true, SetMethod.IsPublic: true } ? "Text"
         : null;
+}
+
+/// <summary>
+/// An editor of a collection property written as a property element (<c>&lt;Grid.RowDefinitions&gt;</c>,
+/// <c>&lt;TextBlock.Inlines&gt;</c>): its own item types, the typed text in one property of a new entry. Layout as
+/// <see cref="ItemsCollectionEditor"/>.
+/// </summary>
+public abstract class PropertyItemsEditor : ItemsCollectionEditor
+{
+    /// <summary>Gets the collection property.</summary>
+    protected abstract string PropertyName { get; }
+
+    /// <summary>Gets the types of entry, the default first.</summary>
+    protected abstract IReadOnlyList<Type> Types { get; }
+
+    /// <summary>Gets the property a new entry of a type gets the typed text in, or null.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns>The property name, or null.</returns>
+    protected abstract string? EntryTextProperty(Type type);
+
+    /// <summary>Gets the text a new entry gets when none is typed, or null for none.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns>The text, or null.</returns>
+    protected virtual string? DefaultText(Type type) => null;
+
+    /// <inheritdoc/>
+    public override string Title => PropertyName;
+
+    /// <inheritdoc/>
+    protected override ModelItemCollection Collection(ModelItem owner)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        return Items(owner, PropertyName);
+    }
+
+    /// <summary>
+    /// The collection of a property: the element's content when it is its content property (a TextBlock's Inlines are
+    /// written as its content, not as &lt;TextBlock.Inlines&gt;), else the property element's.
+    /// </summary>
+    /// <param name="owner">The element.</param>
+    /// <param name="property">The collection property.</param>
+    /// <returns>The collection.</returns>
+    internal static ModelItemCollection Items(ModelItem owner, string property) =>
+        System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Windows.Markup.ContentPropertyAttribute>(owner.ItemType, inherit: true)?.Name == property
+            ? owner.Content
+            : owner.Properties[property].Collection;
+
+    /// <inheritdoc/>
+    protected override IReadOnlyList<Type> ItemTypes(ModelItem owner) => Types;
+
+    /// <inheritdoc/>
+    protected override string TypeLabel(ModelItem owner, Type type)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        return type.Name;
+    }
+
+    /// <inheritdoc/>
+    protected override void AddItem(ModelItem owner, ModelItemCollection items, Type type, string text)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(type);
+        ModelItem item = ModelFactory.CreateItem(owner.Context, type);
+        // The numbered default ("Item 3") is the base editor's; a typed text, else this editor's default.
+        string? value = text.StartsWith(DefaultName + " ", StringComparison.Ordinal) ? DefaultText(type) : text;
+        if (EntryTextProperty(type) is { } property && !string.IsNullOrEmpty(value))
+        {
+            item.Properties[property].SetValue(value);
+        }
+
+        items.Add(item);
+    }
+
+    /// <inheritdoc/>
+    protected override string DescribeItem(ModelItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        string? text = EntryTextProperty(item.ItemType) is { } property ? item.Properties[property].SourceText : null;
+        return text is null ? item.ItemType.Name : $"{item.ItemType.Name}: {text}";
+    }
+}
+
+/// <summary>A Grid's RowDefinitions or ColumnDefinitions (W5): the typed size (*, Auto, 2*, 100) as Height or Width.</summary>
+public abstract class GridDefinitionsEditor : PropertyItemsEditor
+{
+    private readonly bool rows;
+
+    /// <summary>Initializes a new instance of the <see cref="GridDefinitionsEditor"/> class.</summary>
+    /// <param name="rows">Whether it edits the rows (else the columns).</param>
+    protected GridDefinitionsEditor(bool rows) => this.rows = rows;
+
+    /// <inheritdoc/>
+    protected override string PropertyName => rows ? "RowDefinitions" : "ColumnDefinitions";
+
+    /// <inheritdoc/>
+    protected override string DefaultName => rows ? "Row" : "Column";
+
+    /// <inheritdoc/>
+    protected override IReadOnlyList<Type> Types => rows ? [typeof(RowDefinition)] : [typeof(ColumnDefinition)];
+
+    /// <inheritdoc/>
+    protected override string? EntryTextProperty(Type type) => rows ? "Height" : "Width";
+
+    /// <inheritdoc/>
+    protected override string DescribeItem(ModelItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return $"{item.ItemType.Name}: {item.Properties[EntryTextProperty(item.ItemType)!].SourceText ?? "*"}";
+    }
+}
+
+/// <summary>The editor of <c>Grid.RowDefinitions</c>.</summary>
+public sealed class RowDefinitionsEditor() : GridDefinitionsEditor(rows: true);
+
+/// <summary>The editor of <c>Grid.ColumnDefinitions</c>.</summary>
+public sealed class ColumnDefinitionsEditor() : GridDefinitionsEditor(rows: false);
+
+/// <summary>
+/// The Inlines of a TextBlock, Paragraph or Span (W5), as Visual Studio's Inlines editor: Run (the typed text), LineBreak,
+/// Bold, Italic, Underline, Hyperlink and Span (the typed text as a Run inside).
+/// </summary>
+public sealed class InlinesEditor : PropertyItemsEditor
+{
+    private static readonly Type[] InlineTypes =
+    [
+        typeof(System.Windows.Documents.Run), typeof(System.Windows.Documents.LineBreak), typeof(System.Windows.Documents.Bold),
+        typeof(System.Windows.Documents.Italic), typeof(System.Windows.Documents.Underline), typeof(System.Windows.Documents.Hyperlink),
+        typeof(System.Windows.Documents.Span),
+    ];
+
+    /// <inheritdoc/>
+    protected override string PropertyName => "Inlines";
+
+    /// <inheritdoc/>
+    protected override string DefaultName => "Text";
+
+    /// <inheritdoc/>
+    protected override IReadOnlyList<Type> Types => InlineTypes;
+
+    /// <inheritdoc/>
+    protected override string? EntryTextProperty(Type type) => type == typeof(System.Windows.Documents.Run) ? "Text" : null;
+
+    /// <inheritdoc/>
+    protected override string? DefaultText(Type type) => type == typeof(System.Windows.Documents.Run) ? "Text" : null;
+
+    /// <inheritdoc/>
+    protected override void AddItem(ModelItem owner, ModelItemCollection items, Type type, string text)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(type);
+        if (type == typeof(System.Windows.Documents.Run) || type == typeof(System.Windows.Documents.LineBreak))
+        {
+            base.AddItem(owner, items, type, text);
+            return;
+        }
+
+        // A span (Bold, Italic, Underline, Hyperlink, Span) holds its text as a Run.
+        ModelItem span = ModelFactory.CreateItem(owner.Context, type);
+        items.Add(span);
+        ModelItem run = ModelFactory.CreateItem(owner.Context, typeof(System.Windows.Documents.Run));
+        run.Properties["Text"].SetValue(text.StartsWith(DefaultName + " ", StringComparison.Ordinal) ? type.Name : text);
+        Items(span, "Inlines").Add(run);
+    }
+
+    /// <inheritdoc/>
+    protected override string DescribeItem(ModelItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        string? text = item.Properties["Text"].SourceText;
+        if (text is null && item.ItemType != typeof(System.Windows.Documents.Run) && item.ItemType != typeof(System.Windows.Documents.LineBreak))
+        {
+            text = string.Join(" ", Items(item, "Inlines").Select(i => i.Properties["Text"].SourceText).OfType<string>());
+        }
+
+        return string.IsNullOrEmpty(text) ? item.ItemType.Name : $"{item.ItemType.Name}: {text}";
+    }
+}
+
+/// <summary>A panel's Children (W5): the toolbox's controls, the typed text as a new control's content or text.</summary>
+public sealed class ChildrenEditor : ItemsCollectionEditor
+{
+    /// <inheritdoc/>
+    public override string Title => "Children";
+
+    /// <inheritdoc/>
+    protected override IReadOnlyList<Type> ItemTypes(ModelItem owner)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        ItemTypeCatalog? catalog = owner.Context.Services.GetService<ItemTypeCatalog>();
+        IEnumerable<Type> controls = (catalog?.ToolboxTypes ?? []).Concat(catalog?.ProjectTypes ?? []).Where(t => t.IsAssignableTo(typeof(UIElement)));
+        return [.. new[] { typeof(Button) }.Concat(controls).Distinct()];
+    }
+}
+
+/// <summary>An element's Triggers (W5): EventTriggers, the typed routed event (FrameworkElement.Loaded by default).</summary>
+public sealed class TriggersEditor : PropertyItemsEditor
+{
+    /// <inheritdoc/>
+    protected override string PropertyName => "Triggers";
+
+    /// <inheritdoc/>
+    protected override string DefaultName => "Trigger";
+
+    /// <inheritdoc/>
+    protected override IReadOnlyList<Type> Types => [typeof(System.Windows.EventTrigger)];
+
+    /// <inheritdoc/>
+    protected override string? EntryTextProperty(Type type) => "RoutedEvent";
+
+    /// <inheritdoc/>
+    protected override string? DefaultText(Type type) => "FrameworkElement.Loaded";
 }
 
 /// <summary>

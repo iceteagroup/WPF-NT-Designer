@@ -42,6 +42,16 @@ public sealed class BuiltInMetadata : IProvideAttributeTable
             // Editors.
             b.AddCustomAttributes(typeof(ItemsControl), "Items", new PropertyValueEditorAttribute(typeof(ItemsCollectionEditor)));
             b.AddCustomAttributes(typeof(DataGrid), "Columns", new PropertyValueEditorAttribute(typeof(DataGridColumnsEditor)));
+            // Visual Studio's other collection editors (W5).
+            b.AddCustomAttributes(typeof(Grid), "RowDefinitions", new PropertyValueEditorAttribute(typeof(RowDefinitionsEditor)));
+            b.AddCustomAttributes(typeof(Grid), "ColumnDefinitions", new PropertyValueEditorAttribute(typeof(ColumnDefinitionsEditor)));
+            foreach (Type inlines in new[] { typeof(TextBlock), typeof(System.Windows.Documents.Span) })
+            {
+                b.AddCustomAttributes(inlines, "Inlines", new PropertyValueEditorAttribute(typeof(InlinesEditor)));
+            }
+
+            b.AddCustomAttributes(typeof(Panel), "Children", new PropertyValueEditorAttribute(typeof(ChildrenEditor)));
+            b.AddCustomAttributes(typeof(System.Windows.FrameworkElement), "Triggers", new PropertyValueEditorAttribute(typeof(TriggersEditor)));
 
             // Category editors (Phase 16d): the Layout block for every element, the Text block for elements with fonts.
             b.AddCustomAttributes(typeof(System.Windows.FrameworkElement), new CategoryEditorAttribute(typeof(LayoutCategoryEditor)));

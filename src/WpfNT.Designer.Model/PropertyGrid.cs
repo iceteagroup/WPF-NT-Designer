@@ -335,6 +335,20 @@ public static class PropertyGrid
                 continue;
             }
 
+            if (IsResourceValued(p))
+            {
+                // Template, ContentTemplate, ItemTemplate, ItemsPanel, Resources and CommandTarget, as Visual Studio lists
+                // them: usually set from a resource or a binding (the marker's menu), or written in the XAML; the row
+                // shows the expression, or the kind of object the XAML or a style gives it.
+                PropertyRow row = Row(item, features, PropertyIdentifier.Of(p.Name), p.PropertyType, live, dp, Category(p.Name, p.PropertyType), readOnly: false);
+                string? shown = row.ValueSource == "expression" ? row.DisplayValue
+                    : row.ObjectType is { } written && p.PropertyType != typeof(ResourceDictionary) ? $"({written})"
+                    : LiveValue(live, dp, p) is { } current && !(current is ResourceDictionary { Count: 0, MergedDictionaries.Count: 0 }) ? $"({current.GetType().Name})"
+                    : null;
+                yield return row with { DisplayValue = shown };
+                continue;
+            }
+
             if (!IsEditable(p))
             {
                 // Collections and other values without a text form appear only when an editor handles them.
@@ -748,7 +762,7 @@ public static class PropertyGrid
         {
             PropertyInfo? p = item.ItemType.GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
             // Object values (Phase 16n) too: reset, resources, bindings and markup; text is refused by the converter check.
-            return p is not null && !HiddenNames.Contains(name) && (IsEditable(p) || IsObjectValued(p) || IsReference(p)) ? (PropertyIdentifier.Of(name), p.PropertyType, false) : null;
+            return p is not null && !HiddenNames.Contains(name) && (IsEditable(p) || IsObjectValued(p) || IsReference(p) || IsResourceValued(p)) ? (PropertyIdentifier.Of(name), p.PropertyType, false) : null;
         }
 
         PropertyIdentifier? id = null;
@@ -771,6 +785,25 @@ public static class PropertyGrid
 
     // A command: no text form of its own but a command's name (ApplicationCommands.Copy), set from a binding
     // or a resource. Templates stay off the list: Edit Template makes and applies them.
+    // A template, a resource dictionary or an element reference: no text form, set from a resource or a binding.
+    private static bool IsResourceValued(PropertyInfo p) =>
+        p.SetMethod is { IsPublic: true } && p.GetIndexParameters().Length == 0
+        && p.GetCustomAttribute<BrowsableAttribute>() is not { Browsable: false } && p.GetCustomAttribute<ObsoleteAttribute>() is null
+        && (typeof(FrameworkTemplate).IsAssignableFrom(p.PropertyType) || p.PropertyType == typeof(ResourceDictionary)
+            || p.PropertyType == typeof(System.Windows.IInputElement));
+
+    private static object? LiveValue(object? live, DependencyProperty? dp, PropertyInfo p)
+    {
+        try
+        {
+            return live is DependencyObject d && dp is not null ? d.GetValue(dp) : live is not null ? p.GetValue(live) : null;
+        }
+        catch (Exception e) when (e is TargetInvocationException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
     private static bool IsReference(PropertyInfo p) =>
         p.SetMethod is { IsPublic: true } && p.GetIndexParameters().Length == 0
         && p.GetCustomAttribute<BrowsableAttribute>() is not { Browsable: false } && p.GetCustomAttribute<ObsoleteAttribute>() is null

@@ -45,13 +45,39 @@ public sealed class PropertyGridTests : IDisposable
         Assert.DoesNotContain(rows, r => r.Name.StartsWith("Grid.", StringComparison.Ordinal));
         Assert.Equal(["Left", "Center", "Right", "Stretch"], Row("HorizontalAlignment").StandardValues!);
         Assert.Equal(["True", "False"], Row("IsEnabled").StandardValues!);
-        // Not editable as text: templates, styles, collections. Templates and collections are not listed; a style is an
-        // object value with "New" (Phase 16n), not a text row.
-        Assert.DoesNotContain(rows, r => r.Name is "Template" or "Resources");
+        // Not editable as text: templates, styles, collections. Templates, Resources and CommandTarget are listed as
+        // Visual Studio lists them (W4): the template a style gives, nothing for empty resources; a style is an object
+        // value with "New" (Phase 16n), not a text row.
+        Assert.Equal(("(ControlTemplate)", "style"), (Row("Template").DisplayValue, Row("Template").ValueSource));
+        Assert.Null(Row("Resources").DisplayValue);
+        Assert.Null(Row("CommandTarget").DisplayValue);
+        Assert.True(Row("ContentTemplate").IsBindable);
         Assert.True(Row("Style").CanCreate);
         Assert.Null(Row("Style").DisplayValue);
         Assert.Contains(events, e => e.Name == "Click" && e.Handler is null);
         Assert.Equal("Common", rows[0].Category);
+        return true;
+    });
+
+    // A template set from a resource shows the expression, and a resource keeps its text when set from the grid (W4).
+    [Fact]
+    public Task ListsTemplatesAndItemsPanel() => On(() =>
+    {
+        var doc = new LiveDocument("""
+            <StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                <StackPanel.Resources>
+                    <DataTemplate x:Key="Row"><TextBlock Text="{Binding}"/></DataTemplate>
+                </StackPanel.Resources>
+                <ListBox x:Name="list" ItemTemplate="{StaticResource Row}"/>
+            </StackPanel>
+            """);
+        (PropertyRow[] rows, _) = PropertyGrid.List([Item(doc, "list")], doc.Features, withEvents: false);
+        PropertyRow Row(string name) => rows.Single(r => r.Name == name);
+        Assert.Equal(("{StaticResource Row}", "expression"), (Row("ItemTemplate").DisplayValue, Row("ItemTemplate").ValueSource));
+        Assert.Contains(rows, r => r.Name == "ItemsPanel");
+        PropertyGrid.Set([Item(doc, "list")], doc.Features, "ItemTemplate", null);
+        Assert.DoesNotContain("ItemTemplate=", doc.Text, StringComparison.Ordinal);
         return true;
     });
 
