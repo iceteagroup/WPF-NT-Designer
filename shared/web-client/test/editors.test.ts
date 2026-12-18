@@ -66,3 +66,18 @@ describe('property editors', () => {
     expect(stepNumber('', 1, false)).toBe('');
   });
 });
+
+describe('opacity as a percentage (X6)', () => {
+  it('shows 0 to 1 as a percentage and writes a typed percentage back as 0 to 1', async () => {
+    const { percentText, percentValue, editorKind } = await import('../src/editors');
+    expect(percentText('0.37')).toBe('37%');
+    expect(percentText('1')).toBe('100%');
+    expect(percentText('{Binding Level}')).toBe('{Binding Level}');
+    expect(percentValue('37')).toBe('0.37');
+    expect(percentValue('37 %')).toBe('0.37');
+    expect(percentValue('12.5%')).toBe('0.125');
+    expect(percentValue('{StaticResource Dim}')).toBe('{StaticResource Dim}');
+    expect(editorKind({ name: 'Opacity', type: 'Double' } as never)).toBe('percent');
+    expect(editorKind({ name: 'Width', type: 'Double' } as never)).toBe('number');
+  });
+});

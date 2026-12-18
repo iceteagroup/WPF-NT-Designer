@@ -30,6 +30,8 @@ export class BindingDialog {
   private generation = 0;
   // Whether the property is bound already (Edit Data Binding…) rather than given a new binding.
   private editing = false;
+  // The binding as the dialog first wrote it, to tell whether OK changes anything.
+  private original = '';
 
   private constructor(
     private readonly connection: DesignerConnection,
@@ -49,6 +51,7 @@ export class BindingDialog {
     const existing = parseBinding(target.current);
     d.editing = existing !== undefined;
     d.spec = existing ?? { path: '', source: { kind: 'dataContext' } };
+    d.original = formatBinding(d.spec);
     d.nodes = (await connection.request('document/outline', { documentId })).nodes;
     try {
       d.resources = (await connection.request('binding/resources', { documentId, componentId: target.componentId })).resources;
@@ -75,7 +78,10 @@ export class BindingDialog {
     const source = this.select('binding-source', 'Binding type', [
       ['dataContext', 'Data context'], ['element', 'Element name'], ['self', 'Self'], ['ancestor', 'Ancestor'], ['resource', 'Static resource'],
       ...(inTemplate ? [['templatedParent', 'Templated parent'] as [string, string]] : []), ['previousData', 'Previous data'],
+      // A source the dialog does not model ({x:Reference}, {x:Static}) stays as written while it is chosen.
+      ...(this.spec.source.kind === 'markup' ? [['markup', `Other: ${this.spec.source.text}`] as [string, string]] : []),
     ], this.spec.source.kind);
+    const markup = this.spec.source.kind === 'markup' ? this.spec.source : undefined;
     const names = this.nodes.filter(n => n.name);
     const elementSelect = this.select('binding-element', 'Element', names.map(n => [n.name!, `${n.name} (${n.typeName})`]),
       this.spec.source.kind === 'element' ? this.spec.source.name : names[0]?.name ?? '');
@@ -95,6 +101,7 @@ export class BindingDialog {
         case 'previousData': return { kind: 'previousData' };
         case 'ancestor': return { kind: 'ancestor', type: ancestor.value.trim() || 'Window' };
         case 'resource': return { kind: 'resource', key: resource.value.trim() };
+        case 'markup': return markup ?? { kind: 'dataContext' };
         default: return { kind: 'dataContext' };
       }
     };
@@ -133,6 +140,8 @@ export class BindingDialog {
     const mode = this.select('binding-mode', 'Mode', [['', 'Default'], ...BINDING_MODES.map(m => [m, m] as [string, string])], this.spec.mode ?? '');
     const trigger = this.select('binding-trigger', 'Update source trigger', [['', 'Default'], ...UPDATE_TRIGGERS.map(m => [m, m] as [string, string])], this.spec.updateSourceTrigger ?? '');
     const converter = this.input('binding-converter', 'Converter (resource key)', this.spec.converter ?? '');
+    const parameter = this.input('binding-parameter', 'Converter parameter', this.spec.converterParameter ?? '');
+    const culture = this.input('binding-culture', 'Converter culture', this.spec.converterCulture ?? '');
     // The keys in scope: converters for the converter, every resource for a static resource source.
     this.suggest(converter, 'binding-converters', this.resources.filter(r => r.isConverter));
     this.suggest(resource, 'binding-resources', this.resources);
@@ -145,9 +154,16 @@ export class BindingDialog {
     const dataErrors = this.select('binding-data-errors', 'Validates on data errors', flags, this.spec.validatesOnDataErrors ?? '');
     const exceptions = this.select('binding-exceptions', 'Validates on exceptions', flags, this.spec.validatesOnExceptions ?? '');
     const notify = this.select('binding-notify', 'Notify on validation error', flags, this.spec.notifyOnValidationError ?? '');
+    const notifyErrors = this.select('binding-notify-errors', 'Validates on notify data errors', flags, this.spec.validatesOnNotifyDataErrors ?? '');
+    const sourceUpdated = this.select('binding-source-updated', 'Notify on source updated', flags, this.spec.notifyOnSourceUpdated ?? '');
+    const targetUpdated = this.select('binding-target-updated', 'Notify on target updated', flags, this.spec.notifyOnTargetUpdated ?? '');
+    const isAsync = this.select('binding-async', 'Is async', flags, this.spec.isAsync ?? '');
+    const group = this.input('binding-group', 'Binding group name', this.spec.bindingGroupName ?? '');
     const options: [HTMLInputElement | HTMLSelectElement, keyof BindingSpec][] = [
       [mode, 'mode'], [trigger, 'updateSourceTrigger'], [converter, 'converter'], [format, 'stringFormat'], [fallback, 'fallbackValue'], [nullValue, 'targetNullValue'],
       [delay, 'delay'], [dataErrors, 'validatesOnDataErrors'], [exceptions, 'validatesOnExceptions'], [notify, 'notifyOnValidationError'],
+      [parameter, 'converterParameter'], [culture, 'converterCulture'], [notifyErrors, 'validatesOnNotifyDataErrors'], [sourceUpdated, 'notifyOnSourceUpdated'],
+      [targetUpdated, 'notifyOnTargetUpdated'], [isAsync, 'isAsync'], [group, 'bindingGroupName'],
     ];
     for (const [control, key] of options) {
       control.addEventListener(control instanceof HTMLSelectElement ? 'change' : 'input', () => {
@@ -175,18 +191,18 @@ export class BindingDialog {
     const remove = button('binding-remove', 'Remove binding', () => void this.finish(null));
     remove.hidden = parseBinding(this.target.current) === undefined;
     button('binding-cancel', 'Cancel', () => this.dialog.close());
-    button('binding-ok', 'OK', () => void this.finish(formatBinding(this.spec))).classList.add('primary');
+    button('binding-ok', 'OK', () => void this.ok()).classList.add('primary');
 
     const sourceBox = this.group('Source', source, elementSelect, ancestor, resource);
     const pathBox = this.group('Path', path, where, list);
-    const optionBox = this.group('Options', mode, trigger, converter, format, fallback, nullValue);
-    const moreBox = this.group('More settings', delay, dataErrors, exceptions, notify);
+    const optionBox = this.group('Options', mode, trigger, converter, parameter, culture, format, fallback, nullValue);
+    const moreBox = this.group('More settings', delay, dataErrors, exceptions, notify, notifyErrors, sourceUpdated, targetUpdated, isAsync, group);
     moreBox.id = 'binding-more';
     this.dialog.append(title, sourceBox, pathBox, optionBox, moreBox, preview, buttons);
     this.dialog.addEventListener('keydown', e => {
       if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') {
         e.preventDefault();
-        void this.finish(formatBinding(this.spec));
+        void this.ok();
       }
     });
     sourceDetail();
@@ -213,7 +229,7 @@ export class BindingDialog {
     const extra = s.kind === 'ancestor' ? { ancestorType: s.type, ...(s.level && s.level > 1 ? { ancestorLevel: s.level } : {}) }
       : s.kind === 'resource' ? { resourceKey: s.key }
         : {};
-    if ((s.kind === 'element' || s.kind === 'templatedParent') && !sourceComponentId || (s.kind === 'resource' && s.key === '') || (s.kind === 'ancestor' && s.type === '')) {
+    if (s.kind === 'markup' || (s.kind === 'element' || s.kind === 'templatedParent') && !sourceComponentId || (s.kind === 'resource' && s.key === '') || (s.kind === 'ancestor' && s.type === '')) {
       list.replaceChildren();
       where.textContent = 'Type the path; its members are not known at design time.';
       list.dataset.items = '0';
@@ -297,7 +313,7 @@ export class BindingDialog {
       });
       row.addEventListener('dblclick', () => {
         if (m.kind === 'object') void this.browse(full);
-        else void this.finish(formatBinding(this.spec));
+        else void this.ok();
       });
       list.append(row);
     }
@@ -313,6 +329,17 @@ export class BindingDialog {
   private parentPath(path: string): string {
     const dot = path.lastIndexOf('.');
     return dot < 0 ? '' : path.slice(0, dot);
+  }
+
+  // OK: a binding the dialog did not change is not written again (Visual Studio writes nothing), so the parts of it
+  // the dialog does not show stay exactly as they are.
+  private async ok(): Promise<void> {
+    if (this.editing && formatBinding(this.spec) === this.original) {
+      this.dialog.close();
+      return;
+    }
+
+    await this.finish(formatBinding(this.spec));
   }
 
   private async finish(text: string | null): Promise<void> {

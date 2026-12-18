@@ -114,7 +114,9 @@ export class ResourcesPanel {
     this.message.hidden = true;
     this.list = document.createElement('div');
     this.list.id = 'res-list';
-    this.list.setAttribute('role', 'tree');
+    // A region of scopes, each a heading (its name and an Add button) over a list of its resources: buttons cannot be
+    // part of a tree, so the panel is not one (accessibility).
+    this.list.setAttribute('role', 'region');
     this.list.setAttribute('aria-label', 'Resources by scope');
     host.append(toolbar, this.message, this.list);
   }
@@ -165,6 +167,7 @@ export class ResourcesPanel {
       const group = document.createElement('div');
       group.className = 'res-scope';
       group.setAttribute('role', 'group');
+      group.setAttribute('aria-label', scope.name);
       group.dataset.scope = scope.id;
       group.dataset.kind = scope.kind;
       const header = document.createElement('div');
@@ -188,7 +191,12 @@ export class ResourcesPanel {
       header.append(name, add);
       group.append(header);
       const shown = filterResources(scope.resources, this.filter);
-      for (const r of shown) group.append(this.row(scope, r));
+      const items = document.createElement('div');
+      items.className = 'res-items';
+      items.setAttribute('role', 'list');
+      items.setAttribute('aria-label', `Resources of ${scope.name}`);
+      for (const r of shown) items.append(this.row(scope, r));
+      if (shown.length > 0) group.append(items);
       if (scope.resources.length === 0) {
         const none = document.createElement('p');
         none.className = 'res-none';
@@ -207,7 +215,7 @@ export class ResourcesPanel {
   private row(scope: ResourceScope, r: ResourceItem): HTMLElement {
     const row = document.createElement('div');
     row.className = 'res-row';
-    row.setAttribute('role', 'treeitem');
+    row.setAttribute('role', 'listitem');
     row.tabIndex = 0;
     row.dataset.key = r.key;
     row.dataset.type = r.typeName;

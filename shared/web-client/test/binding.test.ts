@@ -57,6 +57,18 @@ describe('binding text', () => {
     expect(parseBinding('{Binding RelativeSource={RelativeSource Self}}')?.source).toEqual({ kind: 'self' });
   });
 
+  it('keeps every setting of a binding it reads, so writing it back changes nothing (W2)', () => {
+    const texts = [
+      '{Binding Content, Source={x:Reference ok}, NotifyOnTargetUpdated=True, IsAsync=True}',
+      '{Binding Name, Converter={local:Upper}, ConverterParameter={x:Static local:Modes.Short}, ConverterCulture=de-DE}',
+      '{Binding Total, FallbackValue={x:Null}, ValidatesOnNotifyDataErrors=False, NotifyOnSourceUpdated=True, BindingGroupName=order}',
+      '{Binding XPath=/items, AsyncState=x}',
+    ];
+    for (const text of texts) expect(formatBinding(parseBinding(text)!)).toBe(text);
+    expect(parseBinding('{Binding Content, Source={x:Reference ok}}')?.source).toEqual({ kind: 'markup', text: '{x:Reference ok}' });
+    expect(parseBinding('{Binding Source={StaticResource data}}')?.source).toEqual({ kind: 'resource', key: 'data' });
+  });
+
   it('splits markup extensions at the top level only', () => {
     expect(parseExtension("{Binding A, StringFormat='{}{0}, x', Converter={StaticResource c}}")).toEqual({
       name: 'Binding', positional: ['A'], named: [['StringFormat', '{}{0}, x'], ['Converter', '{StaticResource c}']],

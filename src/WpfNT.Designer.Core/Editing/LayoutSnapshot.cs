@@ -100,6 +100,6 @@ public static class ComponentIds
     public static string Of(int index) => "e" + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Parses an id; returns -1 when it is not one.</summary>
-    public static int Parse(string id) =>
-        id.Length > 1 && id[0] == 'e' && int.TryParse(id.AsSpan(1), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int index) ? index : -1;
+    public static int Parse(string? id) =>
+        id is { Length: > 1 } && id[0] == 'e' && int.TryParse(id.AsSpan(1), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int index) ? index : -1;
 }

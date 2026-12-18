@@ -11,7 +11,9 @@ export type BindingSource =
   /** `RelativeSource PreviousData`: the previous item of an items control's data (Phase 16q). */
   | { kind: 'previousData' }
   | { kind: 'ancestor'; type: string; level?: number }
-  | { kind: 'resource'; key: string };
+  | { kind: 'resource'; key: string }
+  /** Any other source (`{x:Reference name}`, `{x:Static …}`, a literal), written back as it was. */
+  | { kind: 'markup'; text: string };
 
 /** A `{Binding …}` as the binding editor edits it. */
 export interface BindingSpec {
@@ -31,6 +33,26 @@ export interface BindingSpec {
   validatesOnDataErrors?: string;
   validatesOnExceptions?: string;
   notifyOnValidationError?: string;
+  /** 'True' or 'False' when written. */
+  isAsync?: string;
+  notifyOnSourceUpdated?: string;
+  notifyOnTargetUpdated?: string;
+  validatesOnNotifyDataErrors?: string;
+  /** A culture name (en-US) for the converter. */
+  converterCulture?: string;
+  bindingGroupName?: string;
+  /** The named arguments the editor does not model (XPath, AsyncState, …), written back as they were. */
+  other?: [string, string][];
+}
+
+/** The named arguments the binding editor models; the others are kept in {@link BindingSpec.other}. */
+const MODELLED = new Set(['Path', 'Source', 'ElementName', 'RelativeSource', 'Mode', 'UpdateSourceTrigger', 'Converter', 'ConverterParameter',
+  'StringFormat', 'FallbackValue', 'TargetNullValue', 'Delay', 'ValidatesOnDataErrors', 'ValidatesOnExceptions', 'NotifyOnValidationError',
+  'IsAsync', 'NotifyOnSourceUpdated', 'NotifyOnTargetUpdated', 'ValidatesOnNotifyDataErrors', 'ConverterCulture', 'BindingGroupName']);
+
+/** A markup extension's name without its prefix (`Reference` of `x:Reference`). */
+function localName(name: string): string {
+  return name.slice(name.indexOf(':') + 1);
 }
 
 export const BINDING_MODES = ['TwoWay', 'OneWay', 'OneTime', 'OneWayToSource'] as const;
@@ -49,7 +71,7 @@ export function parseExtension(text: string): { name: string; positional: string
   for (const part of splitTopLevel(body.slice(i))) {
     const eq = topLevelEquals(part);
     if (eq < 0) positional.push(unquote(part));
-    else named.push([part.slice(0, eq).trim(), unquote(part.slice(eq + 1).trim())]);
+    else named.push([part.slice(0, eq).trim(), namedValue(part.slice(eq + 1))]);
   }
 
   return { name, positional, named };
@@ -81,8 +103,11 @@ export function parseBinding(text: string | undefined): BindingSpec | undefined 
       spec.source = { kind: 'self' };
     }
   } else if (source !== undefined) {
+    // Only Source={StaticResource key} is a resource source; any other source ({x:Reference}, {x:Static}) is kept as written.
     const s = parseExtension(source);
-    spec.source = { kind: 'resource', key: s?.positional[0] ?? s?.named.find(([k]) => k === 'ResourceKey')?.[1] ?? source };
+    spec.source = s && localName(s.name) === 'StaticResource'
+      ? { kind: 'resource', key: s.positional[0] ?? s.named.find(([k]) => k === 'ResourceKey')?.[1] ?? source }
+      : { kind: 'markup', text: source };
   }
 
   const optional = (key: string, value: string | undefined): void => {
@@ -91,7 +116,9 @@ export function parseBinding(text: string | undefined): BindingSpec | undefined 
   optional('mode', get('Mode'));
   optional('updateSourceTrigger', get('UpdateSourceTrigger'));
   const converter = get('Converter');
-  if (converter !== undefined) spec.converter = parseExtension(converter)?.positional[0] ?? converter;
+  // A {StaticResource key} converter is its key; inline markup ({local:Upper}) stays as written.
+  const converterExtension = converter === undefined ? undefined : parseExtension(converter);
+  if (converter !== undefined) spec.converter = converterExtension && localName(converterExtension.name) === 'StaticResource' ? converterExtension.positional[0] ?? converter : converter;
   optional('converterParameter', get('ConverterParameter'));
   optional('stringFormat', stripEscape(get('StringFormat')));
   optional('fallbackValue', get('FallbackValue'));
@@ -100,6 +127,14 @@ export function parseBinding(text: string | undefined): BindingSpec | undefined 
   optional('validatesOnDataErrors', get('ValidatesOnDataErrors'));
   optional('validatesOnExceptions', get('ValidatesOnExceptions'));
   optional('notifyOnValidationError', get('NotifyOnValidationError'));
+  optional('isAsync', get('IsAsync'));
+  optional('notifyOnSourceUpdated', get('NotifyOnSourceUpdated'));
+  optional('notifyOnTargetUpdated', get('NotifyOnTargetUpdated'));
+  optional('validatesOnNotifyDataErrors', get('ValidatesOnNotifyDataErrors'));
+  optional('converterCulture', get('ConverterCulture'));
+  optional('bindingGroupName', get('BindingGroupName'));
+  const other = ext.named.filter(([k]) => !MODELLED.has(k));
+  if (other.length > 0) spec.other = other;
   return spec;
 }
 
@@ -115,23 +150,45 @@ export function formatBinding(spec: BindingSpec): string {
   else if (s.kind === 'previousData') parts.push('RelativeSource={RelativeSource PreviousData}');
   else if (s.kind === 'ancestor') parts.push(`RelativeSource={RelativeSource AncestorType=${s.type}${s.level && s.level > 1 ? `, AncestorLevel=${s.level}` : ''}}`);
   else if (s.kind === 'resource') parts.push(`Source={StaticResource ${s.key}}`);
+  else if (s.kind === 'markup') parts.push(`Source=${argument(s.text)}`);
   if (spec.mode) parts.push(`Mode=${spec.mode}`);
   if (spec.updateSourceTrigger) parts.push(`UpdateSourceTrigger=${spec.updateSourceTrigger}`);
-  if (spec.converter) parts.push(`Converter={StaticResource ${spec.converter}}`);
-  if (spec.converterParameter) parts.push(`ConverterParameter=${quote(spec.converterParameter)}`);
+  if (spec.converter) parts.push(`Converter=${spec.converter.trim().startsWith('{') ? spec.converter : `{StaticResource ${spec.converter}}`}`);
+  if (spec.converterParameter) parts.push(`ConverterParameter=${argument(spec.converterParameter)}`);
+  if (spec.converterCulture) parts.push(`ConverterCulture=${quote(spec.converterCulture)}`);
   if (spec.stringFormat) parts.push(`StringFormat=${quote(spec.stringFormat.startsWith('{') ? `{}${spec.stringFormat}` : spec.stringFormat)}`);
-  if (spec.fallbackValue) parts.push(`FallbackValue=${quote(spec.fallbackValue)}`);
-  if (spec.targetNullValue) parts.push(`TargetNullValue=${quote(spec.targetNullValue)}`);
+  if (spec.fallbackValue) parts.push(`FallbackValue=${argument(spec.fallbackValue)}`);
+  if (spec.targetNullValue) parts.push(`TargetNullValue=${argument(spec.targetNullValue)}`);
   if (spec.delay) parts.push(`Delay=${quote(spec.delay)}`);
   if (spec.validatesOnDataErrors) parts.push(`ValidatesOnDataErrors=${spec.validatesOnDataErrors}`);
   if (spec.validatesOnExceptions) parts.push(`ValidatesOnExceptions=${spec.validatesOnExceptions}`);
   if (spec.notifyOnValidationError) parts.push(`NotifyOnValidationError=${spec.notifyOnValidationError}`);
+  if (spec.validatesOnNotifyDataErrors) parts.push(`ValidatesOnNotifyDataErrors=${spec.validatesOnNotifyDataErrors}`);
+  if (spec.notifyOnSourceUpdated) parts.push(`NotifyOnSourceUpdated=${spec.notifyOnSourceUpdated}`);
+  if (spec.notifyOnTargetUpdated) parts.push(`NotifyOnTargetUpdated=${spec.notifyOnTargetUpdated}`);
+  if (spec.isAsync) parts.push(`IsAsync=${spec.isAsync}`);
+  if (spec.bindingGroupName) parts.push(`BindingGroupName=${quote(spec.bindingGroupName)}`);
+  for (const [key, value] of spec.other ?? []) parts.push(`${key}=${argument(value)}`);
   return parts.length === 0 ? '{Binding}' : `{Binding ${parts.join(', ')}}`;
 }
 
 // A value with characters that end or nest an argument is written in single quotes.
 function quote(value: string): string {
   return /[,{}=\s']/.test(value) ? `'${value.replace(/'/g, "\\'")}'` : value;
+}
+
+// A value of a named argument: a markup extension (`{StaticResource key}`, `{x:Null}`) is written as it is, other text
+// quoted where needed. Text that starts with a brace is marked by a `{}` prefix (see namedValue) and written quoted.
+function argument(value: string): string {
+  if (value.startsWith('{}')) return quote(value.slice(2));
+  return value.trim().startsWith('{') ? value : quote(value);
+}
+
+// A named argument's value as read: quoted text that starts with a brace keeps the `{}` mark of literal text, so that
+// it is not written back as a nested markup extension.
+function namedValue(raw: string): string {
+  const v = unquote(raw);
+  return !raw.trim().startsWith('{') && v.startsWith('{') && !v.startsWith('{}') ? `{}${v}` : v;
 }
 
 function unquote(value: string): string {

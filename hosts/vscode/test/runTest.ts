@@ -4,7 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { runTests } from '@vscode/test-electron';
 
@@ -27,6 +27,16 @@ async function main(): Promise<void> {
   // The designer's settings (Choose Items, toolbox.json) in a folder of the tests' own, so the results never depend
   // on (or change) the toolbox chosen on this machine.
   const settings = mkdtempSync(join(tmpdir(), 'wpfnt-vscode-settings-'));
+  // A home folder of the tests' own: the designer server registers its MCP launcher and agent skill in the agents'
+  // user configs (~/.claude.json, ~/.copilot, ~/.cursor, ~/.claude/skills…) and Install Templates writes the .NET
+  // template engine's ~/.templateengine, none of which may be the user's. NuGet keeps its real package folder.
+  const home = mkdtempSync(join(tmpdir(), 'wpfnt-vscode-home-'));
+  const isolatedHome = {
+    HOME: home,
+    USERPROFILE: home,
+    DOTNET_CLI_HOME: home,
+    NUGET_PACKAGES: process.env.NUGET_PACKAGES ?? join(homedir(), '.nuget', 'packages'),
+  };
   // A DevTools port on 127.0.0.1, so a test can drive the designer's webview as a user would (keys in the page).
   const debugPort = await new Promise<number>(resolve => {
     const probe = createServer().listen(0, '127.0.0.1', () => {
@@ -39,7 +49,7 @@ async function main(): Promise<void> {
     extensionDevelopmentPath: root,
     extensionTestsPath: join(__dirname, 'suite', 'index.js'),
     launchArgs: [workspace, '--disable-extensions', '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes', `--remote-debugging-port=${debugPort}`],
-    extensionTestsEnv: { ...(server ? { WPFNT_DESIGNER_SERVER: server } : {}), WPFNT_DESIGNER_SETTINGS_DIR: settings, WPFNT_TEST_DEBUG_PORT: String(debugPort) },
+    extensionTestsEnv: { ...(server ? { WPFNT_DESIGNER_SERVER: server } : {}), ...isolatedHome, WPFNT_DESIGNER_SETTINGS_DIR: settings, WPFNT_TEST_DEBUG_PORT: String(debugPort) },
   });
 }
 

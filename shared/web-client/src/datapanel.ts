@@ -136,6 +136,9 @@ export class DataPanel {
     this.header.dataset.source = c.contextSource;
     this.tree.replaceChildren();
     this.tree.dataset.type = c.contextTypeName ?? '';
+    // A tree only while it has rows: an empty role=tree is an accessibility error (no treeitem).
+    if (type) this.tree.setAttribute('role', 'tree');
+    else this.tree.removeAttribute('role');
     if (!type) {
       const note = document.createElement('p');
       note.className = 'data-note';

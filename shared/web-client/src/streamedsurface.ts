@@ -87,6 +87,8 @@ export class StreamedSurface {
       }
 
       if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+      // Save (Ctrl+S, Cmd+S) is the page's and the IDE's, as everywhere else in the designer: it goes on to them.
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') return;
       // The key is the editor's: not the page's shortcuts, not the grid's.
       e.preventDefault();
       e.stopPropagation();

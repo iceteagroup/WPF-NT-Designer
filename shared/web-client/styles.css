@@ -2488,6 +2488,12 @@ button.prop-source {
   border-color: #e0a030;
 }
 
+/* A resource's value (StaticResource, DynamicResource, x:Static): Visual Studio's green resource marker. */
+.prop-row[data-group="Resource"] .prop-source {
+  background: #3e9c4a;
+  border-color: #3e9c4a;
+}
+
 /* Binding editor (Phase 9d). */
 /* It fits narrow IDE tool windows (VS Code's side panel is about 459 px wide by default): the dialog never runs past
    the page, the grids shrink and fall to one column when narrow, and it scrolls only vertically, with OK and Cancel

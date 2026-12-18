@@ -118,9 +118,28 @@ export function stepNumber(text: string, delta: number, integer: boolean): strin
   return integer ? String(Math.round(next)) : String(Math.round(next * 1000) / 1000);
 }
 
+/**
+ * An opacity (0 to 1) as Visual Studio shows it, a percentage: 0.37 is "37%". Other text (a binding, a resource) is
+ * shown as it is.
+ */
+export function percentText(value: string): string {
+  const t = value.trim();
+  const n = Number(t);
+  return t === '' || !Number.isFinite(n) ? value : `${Math.round(n * 10000) / 100}%`;
+}
+
+/** A typed percentage ("37", "37%") as the opacity it means ("0.37"); other text is written as it is. */
+export function percentValue(text: string): string {
+  const t = text.trim();
+  const m = /^(-?\d+(?:\.\d+)?|-?\.\d+)\s*%?$/.exec(t);
+  return m ? String(Math.round(Number(m[1]!) * 100) / 10000) : text;
+}
+
 /** Which editor a property gets, from its type name and standard values. */
-export function editorKind(p: PropertyInfo): 'boolean' | 'brush' | 'color' | 'thickness' | 'corner' | 'combo' | 'select' | 'number' | 'image' | 'transform' | 'object' | 'text' {
+export function editorKind(p: PropertyInfo): 'boolean' | 'brush' | 'color' | 'thickness' | 'corner' | 'combo' | 'select' | 'number' | 'percent' | 'image' | 'transform' | 'object' | 'text' {
   const type = p.type.replace(/\?$/, '');
+  // Opacity, as Visual Studio shows it: a percentage that writes 0 to 1.
+  if (type === 'Double' && (p.name === 'Opacity' || p.name.endsWith('.Opacity'))) return 'percent';
   if (type === 'Transform') return 'transform';
   // An object without a text form (Effect, ContextMenu, Style; Phase 16n): its type and "New".
   if (p.canCreate === true && type !== 'Object') return 'object';
@@ -241,6 +260,26 @@ export function createEditor(p: PropertyInfo, id: string, commit: Commit, placeh
           text.value = next;
           text.dataset.shown = next;
           commit(next);
+        }
+      });
+      text.id = id;
+      return { element: text, focus: text };
+    }
+    case 'percent': {
+      const shown = percentText(value);
+      const text = textBox(shown, typed => commit(typed === undefined ? typed : percentValue(typed)), percentText(placeholder));
+      text.classList.add('prop-number');
+      text.inputMode = 'decimal';
+      text.addEventListener('keydown', e => {
+        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+        const n = Number(text.value.trim().replace(/%$/, ''));
+        if (!Number.isFinite(n) || text.value.trim() === '') return;
+        e.preventDefault();
+        const next = `${Math.min(100, Math.max(0, Math.round(n + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1))))}%`;
+        if (next !== text.value) {
+          text.value = next;
+          text.dataset.shown = next;
+          commit(percentValue(next));
         }
       });
       text.id = id;
