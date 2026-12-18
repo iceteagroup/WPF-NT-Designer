@@ -129,8 +129,8 @@ test('the brush picker writes linear and radial gradients as property elements a
   const swatch = row(page, 'Background').locator('.prop-swatch');
   await swatch.click();
   const picker = row(page, 'Background').locator('.color-picker');
-  // No brush, Solid, Linear, Radial and Brush Resources (Phase 16n).
-  await expect(picker.locator('.brush-tab')).toHaveCount(5);
+  // No brush, Solid, Linear, Radial, Tile brush (W6) and Brush Resources (Phase 16n).
+  await expect(picker.locator('.brush-tab')).toHaveCount(6);
   await picker.locator('.brush-tab[data-kind="linear"]').click();
   await expect(picker).toHaveAttribute('data-kind', 'linear');
   await expect(picker.locator('.gradient-stop')).toHaveCount(2);
@@ -200,7 +200,7 @@ test('the brush editor: No brush writes {x:Null}, Brush Resources lists the syst
   const swatch = row(page, 'Background').locator('.prop-swatch');
   await swatch.click();
   const picker = row(page, 'Background').locator('.color-picker');
-  await expect(picker.locator('.brush-tab')).toHaveText(['No brush', 'Solid', 'Linear', 'Radial', 'Brush Resources']);
+  await expect(picker.locator('.brush-tab')).toHaveText(['No brush', 'Solid', 'Linear', 'Radial', 'Tile brush', 'Brush Resources']);
   // The eyedropper is offered exactly where the browser has the EyeDropper API.
   const hasApi = await page.evaluate(() => 'EyeDropper' in window);
   await expect(picker.locator('.color-eyedropper')).toHaveCount(hasApi ? 1 : 0);
@@ -250,7 +250,9 @@ test('the Transform editor writes Visual Studio\'s TransformGroup, the centre po
   await editor.locator('input[data-name="RenderTransformOrigin.Y"]').press('Enter');
   await editor.locator('.transform-close').click();
   await expect(row(page, 'RenderTransform').locator('#prop-RenderTransform')).toHaveAttribute('placeholder', 'TransformGroup');
-  await expect(row(page, 'RenderTransformOrigin').locator('input')).toHaveValue('0.5,0.5');
+  // The point editor's X and Y (W9).
+  await expect(row(page, 'RenderTransformOrigin').locator('input').nth(0)).toHaveValue('0.5');
+  await expect(row(page, 'RenderTransformOrigin').locator('input').nth(1)).toHaveValue('0.5');
   const text = await saved(page);
   expect(text).toContain(`<Button x:Name="ok" Canvas.Left="20" Canvas.Top="20" Width="80" Height="24" Content="OK" RenderTransformOrigin="0.5,0.5">
         <Button.RenderTransform>
@@ -591,4 +593,31 @@ test.describe(VENDOR, () => {
     await expect(row(properties, 'Shape').locator('input, select').first()).toHaveValue('Rounded');
     expect(await saved(page)).toContain('<local:Badge x:Name="badge" Level="2" Shape="Rounded"/>');
   });
+});
+
+test('the brush editor: Tile brush writes an ImageBrush, Reverse turns the gradient around (W6), and the point editor writes X,Y (W9)', async ({ page }) => {
+  const swatch = row(page, 'Background').locator('.prop-swatch');
+  await swatch.click();
+  const picker = row(page, 'Background').locator('.color-picker');
+  await picker.locator('.brush-tab[data-kind="linear"]').click();
+  const preview = picker.locator('.gradient-preview');
+  const before = (await preview.getAttribute('data-markup'))!;
+  const offsets = (markup: string) => [...markup.matchAll(/<GradientStop Color="([^"]+)" Offset="([^"]+)"/g)].map(m => `${m[1]}@${m[2]}`);
+  await picker.locator('.gradient-reverse').click();
+  const [first, last] = offsets(before);
+  const colour = (stop: string) => stop.split('@')[0];
+  await expect.poll(async () => offsets((await preview.getAttribute('data-markup'))!)).toEqual([`${colour(last!)}@0`, `${colour(first!)}@1`]);
+
+  await picker.locator('.brush-tab[data-kind="tile"]').click();
+  await picker.locator('.brush-tile-image').fill('pattern.png');
+  await picker.locator('.brush-tile-apply').click();
+  await expect(picker).toHaveCount(0);
+  const origin = row(page, 'RenderTransformOrigin').locator('input');
+  await origin.nth(0).fill('0.5');
+  await origin.nth(1).fill('1');
+  await origin.nth(1).press('Enter');
+  await expect(origin.nth(1)).toHaveValue('1');
+  const text = await saved(page);
+  expect(text).toContain('<ImageBrush ImageSource="pattern.png" Stretch="Uniform" TileMode="Tile" Viewport="0,0,0.25,0.25"/>');
+  expect(text).toContain('RenderTransformOrigin="0.5,1"');
 });

@@ -136,8 +136,10 @@ export function percentValue(text: string): string {
 }
 
 /** Which editor a property gets, from its type name and standard values. */
-export function editorKind(p: PropertyInfo): 'boolean' | 'brush' | 'color' | 'thickness' | 'corner' | 'combo' | 'select' | 'number' | 'percent' | 'image' | 'transform' | 'object' | 'text' {
+export function editorKind(p: PropertyInfo): 'boolean' | 'brush' | 'color' | 'thickness' | 'corner' | 'combo' | 'select' | 'number' | 'percent' | 'point' | 'image' | 'transform' | 'object' | 'text' {
   const type = p.type.replace(/\?$/, '');
+  // A point (RenderTransformOrigin): X and Y boxes, as Visual Studio's point editor (W9).
+  if (type === 'Point') return 'point';
   // Opacity, as Visual Studio shows it: a percentage that writes 0 to 1.
   if (type === 'Double' && (p.name === 'Opacity' || p.name.endsWith('.Opacity'))) return 'percent';
   if (type === 'Transform') return 'transform';
@@ -205,7 +207,7 @@ export function createEditor(p: PropertyInfo, id: string, commit: Commit, placeh
       return { element: box, focus: box };
     }
     case 'brush':
-      return colorEditor(value, id, commit, placeholder, p.markup ?? undefined, services.commitMarkup, services.brushResources);
+      return colorEditor(value, id, commit, placeholder, p.markup ?? undefined, services.commitMarkup, services.brushResources, true);
     case 'transform':
       return transformEditor(p, value, id, commit, placeholder, services);
     case 'object': {
@@ -265,6 +267,49 @@ export function createEditor(p: PropertyInfo, id: string, commit: Commit, placeh
       text.id = id;
       return { element: text, focus: text };
     }
+    case 'point': {
+      const wrap = document.createElement('span');
+      wrap.className = 'prop-point';
+      const parts = (value.trim().startsWith('{') ? [] : value.split(/[\s,]+/).filter(x => x !== ''));
+      const markup = value.trim().startsWith('{');
+      const boxes = ['X', 'Y'].map((axis, i) => {
+        const box = document.createElement('input');
+        box.type = 'text';
+        box.className = 'prop-number prop-point-part';
+        box.inputMode = 'decimal';
+        box.value = parts[i] ?? '';
+        box.placeholder = markup ? value : axis === 'X' ? '0' : '0';
+        box.setAttribute('aria-label', `${p.name} ${axis}`);
+        return box;
+      });
+      const send = (): void => {
+        const [x, y] = boxes.map(b => b.value.trim());
+        if (x === '' && y === '') return;
+        const written = `${x || '0'},${y || '0'}`;
+        if (written !== value.replace(/\s+/g, '')) commit(written);
+      };
+      for (const box of boxes) {
+        box.addEventListener('keydown', e => {
+          if (e.key === 'Enter') send();
+          else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            box.value = stepNumber(box.value === '' ? '0' : box.value, (e.key === 'ArrowUp' ? 0.1 : -0.1) * (e.shiftKey ? 10 : 1), false);
+            send();
+          }
+        });
+        box.addEventListener('change', send);
+      }
+
+      const [xLabel, yLabel] = ['X', 'Y'].map(axis => {
+        const l = document.createElement('span');
+        l.className = 'prop-point-axis';
+        l.textContent = axis;
+        return l;
+      });
+      boxes[0]!.id = id;
+      wrap.append(xLabel!, boxes[0]!, yLabel!, boxes[1]!);
+      return { element: wrap, focus: boxes[0]! };
+    }
     case 'percent': {
       const shown = percentText(value);
       const text = textBox(shown, typed => commit(typed === undefined ? typed : percentValue(typed)), percentText(placeholder));
@@ -295,7 +340,7 @@ export function createEditor(p: PropertyInfo, id: string, commit: Commit, placeh
 
 // A swatch that opens a picker (named colours, a colour well, hex and alpha) beside a text box for any brush text.
 // For brushes, a gradient (written as a property element) shows in the swatch and the picker edits it.
-function colorEditor(value: string, id: string, commit: Commit, placeholder: string, markup?: string, commitMarkup?: CommitMarkup, resources?: () => Promise<ResourceInfo[]>): ValueEditor {
+function colorEditor(value: string, id: string, commit: Commit, placeholder: string, markup?: string, commitMarkup?: CommitMarkup, resources?: () => Promise<ResourceInfo[]>, tileBrushes = false): ValueEditor {
   const wrap = document.createElement('span');
   wrap.className = 'prop-color';
   const swatch = document.createElement('button');
@@ -305,11 +350,12 @@ function colorEditor(value: string, id: string, commit: Commit, placeholder: str
   swatch.setAttribute('aria-haspopup', 'dialog');
   swatch.setAttribute('aria-label', swatch.title);
   const gradient = parseGradient(markup);
+  const imageBrush = parseImageBrush(markup);
   const css = gradient ? cssGradient(gradient) : cssColor(value);
   swatch.style.setProperty('--swatch', css ?? 'transparent');
   swatch.dataset.empty = String(css === undefined);
   if (gradient) swatch.dataset.gradient = gradient.kind;
-  const text = textBox(gradient ? '' : value, commit, gradient ? `${gradient.kind === 'linear' ? 'Linear' : 'Radial'} gradient` : placeholder);
+  const text = textBox(gradient || imageBrush ? '' : value, commit, gradient ? `${gradient.kind === 'linear' ? 'Linear' : 'Radial'} gradient` : imageBrush ? 'Tile brush' : placeholder);
   text.id = id;
   swatch.addEventListener('click', () => {
     const open = wrap.querySelector('.color-picker');
@@ -335,6 +381,8 @@ function colorEditor(value: string, id: string, commit: Commit, placeholder: str
           commit(NULL_BRUSH);
         },
         resources,
+        // An ImageBrush for a Brush property (W6); a Color takes none.
+        ...(tileBrushes ? { tile: { current: imageBrush } } : {}),
         pick: reference => {
           text.value = reference;
           text.dataset.shown = reference;
@@ -589,6 +637,48 @@ function imageEditor(value: string, id: string, commit: Commit, placeholder: str
   return { element: wrap, focus: text };
 }
 
+/** An ImageBrush as the brush editor's Tile brush tab edits it (W6). */
+export interface ImageBrushSpec {
+  imageSource: string;
+  stretch?: string;
+  tileMode?: string;
+  viewport?: string;
+}
+
+export const TILE_STRETCHES = ['Fill', 'None', 'Uniform', 'UniformToFill'] as const;
+export const TILE_MODES = ['None', 'Tile', 'FlipX', 'FlipY', 'FlipXY'] as const;
+
+/** Reads an `<ImageBrush …/>` written as a property element's object; undefined for anything else. */
+export function parseImageBrush(markup: string | undefined | null): ImageBrushSpec | undefined {
+  const m = /^\s*<(?:\w+:)?ImageBrush\b([^>]*?)\/?>\s*(?:<\/(?:\w+:)?ImageBrush>\s*)?$/.exec(markup ?? '');
+  if (!m) return undefined;
+  const attribute = (name: string): string | undefined => new RegExp(`\\b${name}\\s*=\\s*"([^"]*)"`).exec(m[1]!)?.[1];
+  const spec: ImageBrushSpec = { imageSource: attribute('ImageSource') ?? '' };
+  const stretch = attribute('Stretch');
+  const tileMode = attribute('TileMode');
+  const viewport = attribute('Viewport');
+  if (stretch !== undefined) spec.stretch = stretch;
+  if (tileMode !== undefined) spec.tileMode = tileMode;
+  if (viewport !== undefined) spec.viewport = viewport;
+  return spec;
+}
+
+/** Writes an ImageBrush: the image, then the stretch, tile mode and (for a tile) viewport that are set. */
+export function formatImageBrush(spec: ImageBrushSpec): string {
+  const escape = (v: string): string => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const parts = [`ImageSource="${escape(spec.imageSource)}"`];
+  if (spec.stretch) parts.push(`Stretch="${escape(spec.stretch)}"`);
+  if (spec.tileMode) parts.push(`TileMode="${escape(spec.tileMode)}"`);
+  if (spec.viewport) parts.push(`Viewport="${escape(spec.viewport)}"`);
+  return `<ImageBrush ${parts.join(' ')}/>`;
+}
+
+/** Reverses a gradient: each stop's offset becomes 1 - offset, in order of offset (Visual Studio's Reverse). */
+export function reverseGradient(spec: GradientSpec): void {
+  for (const stop of spec.stops) stop.offset = Math.round((1 - stop.offset) * 1000) / 1000;
+  spec.stops.sort((a, b) => a.offset - b.offset);
+}
+
 /** The text the brush editor's No brush tab writes. */
 export const NULL_BRUSH = '{x:Null}';
 
@@ -597,11 +687,14 @@ interface BrushTabs {
   none(): void;
   resources?: () => Promise<ResourceInfo[]>;
   pick(reference: string): void;
+  /** The Tile brush tab (an ImageBrush), when the property takes one; its current value, if it is one. */
+  tile?: { current: ImageBrushSpec | undefined };
 }
 
 /** The tab a brush value opens on: No brush for {x:Null}, Brush Resources for a resource reference. */
-export function brushTab(value: string, gradient: GradientSpec | undefined): 'none' | 'solid' | 'linear' | 'radial' | 'resources' {
+export function brushTab(value: string, gradient: GradientSpec | undefined, tile?: ImageBrushSpec): 'none' | 'solid' | 'linear' | 'radial' | 'tile' | 'resources' {
   if (gradient) return gradient.kind;
+  if (tile) return 'tile';
   const v = value.trim();
   if (/^\{\s*(\w+:)?Null\s*\}$/.test(v)) return 'none';
   if (/^\{\s*(\w+:)?(Static|Dynamic)Resource\s/.test(v)) return 'resources';
@@ -635,12 +728,17 @@ function addGradientTabs(picker: HTMLElement, current: GradientSpec | undefined,
   resourcePane.className = 'brush-resources';
   resourcePane.setAttribute('role', 'listbox');
   let resourcesLoaded = false;
-  const show = (kind: 'none' | 'solid' | 'linear' | 'radial' | 'resources', chosen: boolean): void => {
+  const tilePane = document.createElement('div');
+  tilePane.className = 'brush-tile';
+  const tile: ImageBrushSpec = brush.tile?.current ? { ...brush.tile.current } : { imageSource: '', stretch: 'Uniform', tileMode: 'Tile', viewport: '0,0,0.25,0.25' };
+  if (brush.tile) renderTile(tilePane, tile, apply, close);
+  const show = (kind: 'none' | 'solid' | 'linear' | 'radial' | 'tile' | 'resources', chosen: boolean): void => {
     for (const t of tabs.children) t.setAttribute('aria-selected', String((t as HTMLElement).dataset.kind === kind));
     for (const el of solidPane) el.hidden = kind !== 'solid';
     pane.hidden = kind !== 'linear' && kind !== 'radial';
     nonePane.hidden = kind !== 'none';
     resourcePane.hidden = kind !== 'resources';
+    tilePane.hidden = kind !== 'tile';
     picker.dataset.kind = kind;
     if (kind === 'linear' || kind === 'radial') {
       spec.kind = kind;
@@ -657,7 +755,8 @@ function addGradientTabs(picker: HTMLElement, current: GradientSpec | undefined,
       void fillResources(resourcePane, solid, brush, close);
     }
   };
-  const kinds: (readonly ['none' | 'solid' | 'linear' | 'radial' | 'resources', string])[] = [['none', 'No brush'], ['solid', 'Solid'], ['linear', 'Linear'], ['radial', 'Radial']];
+  const kinds: (readonly ['none' | 'solid' | 'linear' | 'radial' | 'tile' | 'resources', string])[] = [['none', 'No brush'], ['solid', 'Solid'], ['linear', 'Linear'], ['radial', 'Radial']];
+  if (brush.tile) kinds.push(['tile', 'Tile brush']);
   if (brush.resources) kinds.push(['resources', 'Brush Resources']);
   for (const [kind, label] of kinds) {
     const b = document.createElement('button');
@@ -672,8 +771,8 @@ function addGradientTabs(picker: HTMLElement, current: GradientSpec | undefined,
   }
 
   picker.prepend(tabs);
-  picker.append(pane, nonePane, resourcePane);
-  const initial = brushTab(solid, current);
+  picker.append(pane, nonePane, resourcePane, tilePane);
+  const initial = brushTab(solid, current, brush.tile?.current);
   show(initial === 'resources' && !brush.resources ? 'solid' : initial, false);
 }
 
@@ -843,9 +942,80 @@ function renderGradient(pane: HTMLElement, spec: GradientSpec, write: (markup: s
     apply(formatGradient(spec));
     close();
   });
-  buttons.append(add, ok);
+  const reverse = document.createElement('button');
+  reverse.type = 'button';
+  reverse.className = 'gradient-reverse';
+  reverse.textContent = 'Reverse';
+  reverse.title = 'Reverse the gradient stops';
+  reverse.addEventListener('click', () => {
+    reverseGradient(spec);
+    renderGradient(pane, spec, write, close);
+    apply(formatGradient(spec));
+  });
+  buttons.append(add, reverse, ok);
   pane.append(buttons);
   refresh();
+}
+
+// The Tile brush tab (W6): an ImageBrush's image (a project file or a URI), stretch, tile mode and tile size; Apply
+// writes it as the property's object.
+function renderTile(pane: HTMLElement, spec: ImageBrushSpec, write: (markup: string) => void, close: () => void): void {
+  pane.replaceChildren();
+  const field = (label: string, control: HTMLElement): HTMLLabelElement => {
+    const l = document.createElement('label');
+    l.className = 'brush-tile-field';
+    l.append(label, control);
+    return l;
+  };
+  const image = document.createElement('input');
+  image.type = 'text';
+  image.className = 'brush-tile-image';
+  image.placeholder = 'Images/pattern.png';
+  image.value = spec.imageSource;
+  const select = (className: string, values: readonly string[], value: string | undefined): HTMLSelectElement => {
+    const s = document.createElement('select');
+    s.className = className;
+    for (const v of values) s.append(new Option(v, v, false, v === value));
+    if (value && !values.includes(value)) s.append(new Option(value, value, true, true));
+    return s;
+  };
+  const stretch = select('brush-tile-stretch', TILE_STRETCHES, spec.stretch ?? 'Fill');
+  const mode = select('brush-tile-mode', TILE_MODES, spec.tileMode ?? 'None');
+  const viewport = document.createElement('input');
+  viewport.type = 'text';
+  viewport.className = 'brush-tile-viewport';
+  viewport.placeholder = '0,0,1,1';
+  viewport.value = spec.viewport ?? '';
+  const read = (): void => {
+    spec.imageSource = image.value.trim();
+    if (stretch.value === 'Fill') delete spec.stretch;
+    else spec.stretch = stretch.value;
+    if (mode.value === 'None') delete spec.tileMode;
+    else spec.tileMode = mode.value;
+    if (viewport.value.trim() === '' || mode.value === 'None') delete spec.viewport;
+    else spec.viewport = viewport.value.trim();
+  };
+  const buttons = document.createElement('div');
+  buttons.className = 'gradient-buttons';
+  const ok = document.createElement('button');
+  ok.type = 'button';
+  ok.className = 'brush-tile-apply';
+  ok.textContent = 'Apply';
+  ok.addEventListener('click', () => {
+    read();
+    if (spec.imageSource === '') {
+      image.focus();
+      return;
+    }
+
+    write(formatImageBrush(spec));
+    close();
+  });
+  image.addEventListener('keydown', e => {
+    if (e.key === 'Enter') ok.click();
+  });
+  buttons.append(ok);
+  pane.append(field('Image ', image), field('Stretch ', stretch), field('Tile mode ', mode), field('Tile (x,y,w,h) ', viewport), buttons);
 }
 
 // Four number boxes for a Thickness or CornerRadius, folded into a text box with the shortest form.

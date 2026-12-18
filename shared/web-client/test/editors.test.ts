@@ -81,3 +81,17 @@ describe('opacity as a percentage (X6)', () => {
     expect(editorKind({ name: 'Width', type: 'Double' } as never)).toBe('number');
   });
 });
+
+describe('point, tile brush and reversed gradients (W9, W6)', () => {
+  it('edits a Point with X and Y, reads and writes an ImageBrush, and reverses gradient stops', async () => {
+    const { editorKind, parseImageBrush, formatImageBrush, reverseGradient } = await import('../src/editors');
+    expect(editorKind({ name: 'RenderTransformOrigin', type: 'Point' } as never)).toBe('point');
+    const brush = '<ImageBrush ImageSource="Images/a.png" Stretch="Uniform" TileMode="Tile" Viewport="0,0,0.5,0.5"/>';
+    expect(parseImageBrush(brush)).toEqual({ imageSource: 'Images/a.png', stretch: 'Uniform', tileMode: 'Tile', viewport: '0,0,0.5,0.5' });
+    expect(formatImageBrush(parseImageBrush(brush)!)).toBe(brush);
+    expect(parseImageBrush('<LinearGradientBrush/>')).toBeUndefined();
+    const spec = { kind: 'linear' as const, angle: 90, stops: [{ color: '#FFFF0000', offset: 0 }, { color: '#FF00FF00', offset: 0.25 }, { color: '#FF0000FF', offset: 1 }] };
+    reverseGradient(spec);
+    expect(spec.stops).toEqual([{ color: '#FF0000FF', offset: 0 }, { color: '#FF00FF00', offset: 0.75 }, { color: '#FFFF0000', offset: 1 }]);
+  });
+});

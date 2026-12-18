@@ -3858,3 +3858,35 @@ a.error-location:hover, a.problems-link:hover, a.frame-link:hover {
 .prop-surface-frame {
   display: block;
 }
+
+/* A point (RenderTransformOrigin; W9): X and Y boxes side by side. */
+.prop-point {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.prop-point-axis {
+  color: var(--muted);
+}
+
+.prop-point .prop-point-part {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 0;
+}
+
+/* The brush editor's Tile brush tab (W6): an ImageBrush's image, stretch, tile mode and tile. */
+.brush-tile {
+  display: grid;
+  gap: 6px;
+  padding: 6px 0;
+}
+
+.brush-tile-field {
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
