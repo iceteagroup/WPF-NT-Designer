@@ -114,6 +114,35 @@ export function joinParts(parts: readonly string[]): string {
   return `${a},${b},${c},${d}`;
 }
 
+/** How the sides of a Thickness move together in its drop-down: all four, left/right and top/bottom in pairs, or each alone. */
+export type SideLink = 'all' | 'pairs' | 'each';
+
+/** The link a Thickness starts with, from its value: all sides equal, pairs equal ("5,10"), or each side alone. */
+export function sideLink(parts: readonly string[]): SideLink {
+  const [l, t, r, b] = parts;
+  if (l === t && t === r && r === b) return 'all';
+  return l === r && t === b ? 'pairs' : 'each';
+}
+
+/**
+ * The four sides (Left, Top, Right, Bottom) after one side is set to a value: in 'all' every side takes it, in 'pairs'
+ * its opposite side too, in 'each' that side alone.
+ */
+export function linkSides(parts: readonly string[], side: number, value: string, link: SideLink): [string, string, string, string] {
+  const next = [parts[0] ?? '', parts[1] ?? '', parts[2] ?? '', parts[3] ?? ''] as [string, string, string, string];
+  if (link === 'all') return [value, value, value, value];
+  next[side] = value;
+  if (link === 'pairs') next[(side + 2) % 4] = value;
+  return next;
+}
+
+/** A side's text as a XAML length (a number, decimals and negatives too), or undefined when it is not one. */
+export function sideNumber(text: string): string | undefined {
+  const t = text.trim();
+  if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(t)) return undefined;
+  return String(Number(t));
+}
+
 /** Steps a number by the arrow keys (Shift: by 10), keeping the text as it was when it is not a number. */
 export function stepNumber(text: string, delta: number, integer: boolean): string {
   const n = Number(text.trim());
@@ -231,7 +260,7 @@ export function createEditor(p: PropertyInfo, id: string, commit: Commit, placeh
     case 'image':
       return imageEditor(value, id, commit, placeholder, services.images);
     case 'thickness':
-      return fourSideEditor(p.name, value, id, commit, ['Left', 'Top', 'Right', 'Bottom'], placeholder, state);
+      return thicknessEditor(p.name, value, id, commit, placeholder, p.valueSource === 'local' || p.valueSource === 'expression');
     case 'corner':
       return fourSideEditor(p.name, value, id, commit, ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'], placeholder, state);
     case 'font':
@@ -1016,7 +1045,247 @@ function renderTile(pane: HTMLElement, spec: ImageBrushSpec, write: (markup: str
   pane.append(field('Image ', image), field('Stretch ', stretch), field('Tile mode ', mode), field('Tile (x,y,w,h) ', viewport), buttons);
 }
 
-// Four number boxes for a Thickness or CornerRadius, folded into a text box with the shortest form.
+/** What a Thickness property is, in its drop-down's footer and box picture: the area the sides measure and the box inside. */
+const THICKNESS_KINDS: Readonly<Record<string, { kind: string; hint: string; inner: string }>> = {
+  Margin: { kind: 'margin', hint: 'Space outside the element', inner: 'element' },
+  Padding: { kind: 'padding', hint: 'Space inside, around the content', inner: 'content' },
+  BorderThickness: { kind: 'border', hint: 'The width of each side of the border', inner: 'content' },
+};
+
+/** The values the drop-down offers for all four sides at once. */
+const THICKNESS_PRESETS = ['0', '2', '4', '8', '12', '16'] as const;
+
+/**
+ * A Thickness (Margin, Padding, BorderThickness...): a text box for any value, and a drop-down with a picture of the box
+ * and a box for each side, a choice of how the sides move together (all four, left/right and top/bottom in pairs, or
+ * each alone), one-click values for all sides and Reset. Each change is written at once, as one undo step, in the
+ * shortest form; Escape or the ▾ again closes it.
+ */
+function thicknessEditor(name: string, value: string, id: string, commit: Commit, placeholder: string, set: boolean): ValueEditor {
+  const wrap = document.createElement('span');
+  wrap.className = 'prop-four';
+  const text = textBox(value, commit, placeholder);
+  text.id = id;
+  const drop = document.createElement('button');
+  drop.type = 'button';
+  drop.className = 'prop-drop';
+  drop.textContent = '▾';
+  drop.title = `Edit the sides of ${name}`;
+  drop.setAttribute('aria-label', drop.title);
+  drop.setAttribute('aria-haspopup', 'dialog');
+  drop.setAttribute('aria-expanded', 'false');
+  const close = (): void => {
+    if (!wrap.querySelector('.thickness-editor')) return;
+    wrap.querySelector('.thickness-editor')?.remove();
+    drop.setAttribute('aria-expanded', 'false');
+    drop.focus();
+    wrap.dispatchEvent(new Event(EDITOR_CLOSED, { bubbles: true }));
+  };
+  drop.addEventListener('click', () => {
+    if (wrap.querySelector('.thickness-editor')) {
+      close();
+      return;
+    }
+
+    const popup = thicknessPopup(name, text.dataset.shown ?? value, set, joined => {
+      if (joined === undefined) {
+        commit(undefined);
+        close();
+        return;
+      }
+
+      if (joined !== text.dataset.shown) {
+        text.value = joined;
+        text.dataset.shown = joined;
+        commit(joined);
+      }
+    }, close);
+    wrap.append(popup);
+    drop.setAttribute('aria-expanded', 'true');
+    keepInside(popup);
+    popup.querySelector<HTMLInputElement>('.thickness-side')?.focus();
+  });
+  wrap.append(text, drop);
+  return { element: wrap, focus: text };
+}
+
+/** The Thickness drop-down; write gets the new value in its shortest form, or undefined for Reset. */
+function thicknessPopup(name: string, value: string, set: boolean, write: (joined: string | undefined) => void, close: () => void): HTMLElement {
+  const about = THICKNESS_KINDS[name] ?? { kind: 'other', hint: name, inner: 'content' };
+  // A value that is not four numbers (a resource, a binding) shows blank sides: a side written replaces it.
+  const read = value.trim() === '' ? undefined : fourParts(value);
+  let parts: [string, string, string, string] = read ?? ['', '', '', ''];
+  let link: SideLink = read ? sideLink(parts) : 'all';
+
+  const popup = document.createElement('div');
+  popup.className = 'color-picker thickness-editor';
+  popup.dataset.kind = about.kind;
+  popup.setAttribute('role', 'dialog');
+  popup.setAttribute('aria-label', name);
+  popup.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      close();
+    }
+  });
+
+  // How the sides move together: whole labels, never broken over two lines (a narrow panel puts a label on a row of
+  // its own instead).
+  const links = document.createElement('div');
+  links.className = 'thickness-links';
+  links.setAttribute('role', 'radiogroup');
+  links.setAttribute('aria-label', 'Sides that move together');
+  // A narrow drop-down shows the short label (L/R · T/B), so the three still fit on one row.
+  const linkButtons = ([['all', 'All', 'All', 'A side sets all four'], ['pairs', 'Left/right · top/bottom', 'L/R · T/B', 'A side sets its opposite side too'], ['each', 'Each side', 'Each side', 'A side sets itself only']] as const).map(([id, label, short, title]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'thickness-link';
+    button.dataset.link = id;
+    const long = document.createElement('span');
+    long.className = 'thickness-long';
+    long.textContent = label;
+    const brief = document.createElement('span');
+    brief.className = 'thickness-short';
+    brief.textContent = short;
+    button.append(long, brief);
+    button.setAttribute('aria-label', label);
+    button.title = title;
+    button.setAttribute('role', 'radio');
+    button.addEventListener('click', () => {
+      link = id;
+      show();
+    });
+    return button;
+  });
+  links.append(...linkButtons);
+
+  // The box: the area the sides measure, the element (or content) inside it, a box for each side where it is.
+  const box = document.createElement('div');
+  box.className = 'thickness-box';
+  const area = document.createElement('div');
+  area.className = 'thickness-area';
+  const inner = document.createElement('div');
+  inner.className = 'thickness-inner';
+  inner.textContent = about.inner;
+  const ring = document.createElement('span');
+  ring.className = 'thickness-ring';
+  ring.setAttribute('aria-hidden', 'true');
+  const across = document.createElement('span');
+  across.className = 'thickness-across';
+  across.setAttribute('aria-hidden', 'true');
+  const down = document.createElement('span');
+  down.className = 'thickness-down';
+  down.setAttribute('aria-hidden', 'true');
+  box.append(area, ring, across, down, inner);
+  const sides = (['Left', 'Top', 'Right', 'Bottom'] as const).map((side, i) => {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.spellcheck = false;
+    input.className = 'thickness-side';
+    input.dataset.side = side;
+    input.title = side;
+    input.setAttribute('aria-label', side);
+    const apply = (): void => {
+      const n = sideNumber(input.value);
+      if (n === undefined) {
+        input.value = parts[i]!;
+        return;
+      }
+
+      parts = linkSides(parts, i, n, link);
+      show();
+      write(joinParts(parts));
+    };
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        apply();
+        input.select();
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        input.value = stepNumber(input.value.trim() === '' ? '0' : input.value, (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1), false);
+        apply();
+      }
+    });
+    input.addEventListener('change', apply);
+    return input;
+  });
+  // In tab order: top, left, right, bottom.
+  box.append(sides[1]!, sides[0]!, sides[2]!, sides[3]!);
+
+  const quick = document.createElement('div');
+  quick.className = 'thickness-quick';
+  const caption = document.createElement('span');
+  caption.className = 'thickness-caption';
+  caption.textContent = 'All sides';
+  const presets = document.createElement('div');
+  presets.className = 'thickness-presets';
+  const presetButtons = THICKNESS_PRESETS.map(n => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'thickness-preset';
+    button.textContent = n;
+    button.title = `${n} on all four sides`;
+    button.addEventListener('click', () => {
+      parts = [n, n, n, n];
+      show();
+      write(joinParts(parts));
+    });
+    return button;
+  });
+  presets.append(...presetButtons);
+  const reset = document.createElement('button');
+  reset.type = 'button';
+  reset.className = 'thickness-reset';
+  reset.textContent = 'Reset';
+  reset.title = set ? `Reset ${name}: remove it from the XAML` : `${name} is not set`;
+  reset.disabled = !set;
+  reset.addEventListener('click', () => write(undefined));
+  quick.append(caption, presets, reset);
+
+  const body = document.createElement('div');
+  body.className = 'thickness-body';
+  body.append(box, quick);
+
+  const foot = document.createElement('div');
+  foot.className = 'thickness-foot';
+  const hint = document.createElement('span');
+  hint.textContent = read || value.trim() === '' ? about.hint : `${value}: a side written replaces it`;
+  const keys = document.createElement('span');
+  keys.textContent = '↑↓ step · Shift ×10';
+  foot.append(hint, keys);
+
+  const show = (): void => {
+    for (const button of linkButtons) {
+      const on = button.dataset.link === link;
+      button.setAttribute('aria-checked', String(on));
+      button.tabIndex = on ? 0 : -1;
+    }
+
+    box.dataset.link = link;
+    sides.forEach((input, i) => {
+      input.value = parts[i]!;
+    });
+    const all = parts.every(p => p !== '' && Number(p) === Number(parts[0]));
+    for (const button of presetButtons) button.setAttribute('aria-pressed', String(all && Number(button.textContent) === Number(parts[0])));
+  };
+  // The arrow keys move between the link choices, as in a radio group.
+  links.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const at = linkButtons.findIndex(b => b.dataset.link === link);
+    const next = linkButtons[(at + (e.key === 'ArrowRight' ? 1 : linkButtons.length - 1)) % linkButtons.length]!;
+    link = next.dataset.link as SideLink;
+    show();
+    next.focus();
+  });
+  show();
+  popup.append(links, body, foot);
+  return popup;
+}
+
+// Four number boxes for a CornerRadius, folded into a text box with the shortest form.
 function fourSideEditor(name: string, value: string, id: string, commit: Commit, sides: readonly string[], placeholder: string, state: EditorState): ValueEditor {
   const wrap = document.createElement('span');
   wrap.className = 'prop-four';

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { PropertyInfo } from '../../protocol-ts/src/protocol';
-import { brushTab, cssColor, editorKind, fourParts, hexColor, joinParts, stepNumber, systemColors } from '../src/editors';
+import { brushTab, cssColor, editorKind, fourParts, hexColor, joinParts, linkSides, sideLink, sideNumber, stepNumber, systemColors } from '../src/editors';
 
 function prop(type: string, standardValues?: string[]): PropertyInfo {
   return { name: 'P', category: 'C', type, isReadOnly: false, valueSource: 'default', hasEditor: false, ...(standardValues ? { standardValues } : {}) };
@@ -57,6 +57,21 @@ describe('property editors', () => {
     expect(joinParts(['5', '10', '5', '10'])).toBe('5,10');
     expect(joinParts(['1', '2', '3', '4'])).toBe('1,2,3,4');
     expect(joinParts(['', '2', '', '2'])).toBe('0,2');
+  });
+
+  it('move the sides of a Thickness together as its drop-down links them', () => {
+    expect(sideLink(['5', '5', '5', '5'])).toBe('all');
+    expect(sideLink(['5', '10', '5', '10'])).toBe('pairs');
+    expect(sideLink(['1', '2', '3', '4'])).toBe('each');
+    expect(linkSides(['1', '2', '3', '4'], 0, '8', 'all')).toEqual(['8', '8', '8', '8']);
+    expect(linkSides(['1', '2', '3', '4'], 0, '8', 'pairs')).toEqual(['8', '2', '8', '4']);
+    expect(linkSides(['1', '2', '3', '4'], 3, '8', 'pairs')).toEqual(['1', '8', '3', '8']);
+    expect(linkSides(['1', '2', '3', '4'], 2, '8', 'each')).toEqual(['1', '2', '8', '4']);
+    expect(sideNumber(' 4 ')).toBe('4');
+    expect(sideNumber('-2.50')).toBe('-2.5');
+    expect(sideNumber('.5')).toBe('0.5');
+    expect(sideNumber('4px')).toBeUndefined();
+    expect(sideNumber('')).toBeUndefined();
   });
 
   it('step numbers with the arrow keys and leave other text alone', () => {

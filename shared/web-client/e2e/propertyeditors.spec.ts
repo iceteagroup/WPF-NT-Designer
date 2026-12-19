@@ -93,11 +93,23 @@ test('check boxes, numbers, four-side boxes, combo boxes and the colour picker w
   await width.press('Shift+ArrowUp');
   await expect(page.locator('#prop-Width')).toHaveValue('91');
 
-  // Thickness: four side boxes, written in the shortest form.
-  await row(page, 'Margin').locator('.prop-expand').click();
-  await row(page, 'Margin').locator('.prop-part[data-side="Left"]').fill('10');
-  await row(page, 'Margin').locator('.prop-part[data-side="Left"]').press('Enter');
+  // Thickness: the drop-down's side boxes, written at once in the shortest form, as its link moves them: one side, a
+  // pair, then all four from a value. Its link labels stay on one line each.
+  await row(page, 'Margin').locator('.prop-drop').click();
+  const margin = row(page, 'Margin').locator('.thickness-editor');
+  for (const link of await margin.locator('.thickness-link').all()) expect((await link.boundingBox())!.height).toBeLessThan(30);
+  await margin.locator('.thickness-link[data-link="each"]').click();
+  await margin.locator('.thickness-side[data-side="Left"]').fill('10');
+  await margin.locator('.thickness-side[data-side="Left"]').press('Enter');
   await expect(page.locator('#prop-Margin')).toHaveValue('10,0,0,0');
+  await margin.locator('.thickness-link[data-link="pairs"]').click();
+  await margin.locator('.thickness-side[data-side="Top"]').fill('4');
+  await margin.locator('.thickness-side[data-side="Top"]').press('Enter');
+  await expect(page.locator('#prop-Margin')).toHaveValue('10,4,0,4');
+  await margin.locator('.thickness-preset', { hasText: /^8$/ }).click();
+  await expect(page.locator('#prop-Margin')).toHaveValue('8');
+  await margin.press('Escape');
+  await expect(margin).toHaveCount(0);
 
   // FontFamily: a box offering the renderer's fonts and taking any name, and the font editor's "Aa".
   await expect(row(page, 'FontFamily')).toHaveAttribute('data-editor', 'font');
@@ -126,7 +138,7 @@ test('check boxes, numbers, four-side boxes, combo boxes and the colour picker w
   const text = await saved(page);
   expect(text).toContain('IsEnabled="False"');
   expect(text).toContain('Width="91"');
-  expect(text).toContain('Margin="10,0,0,0"');
+  expect(text).toContain('Margin="8"');
   expect(text).toContain('FontFamily="Consolas"');
   expect(text).toContain('Background="Crimson"');
   expect(text).toContain('Foreground="#80FF0000"');
@@ -257,9 +269,11 @@ test('the editors work the same in a separate property page', async ({ page }) =
   await properties.locator('.cp-tab[data-tab="web"]').click();
   await properties.locator('.cp-row[data-text="SteelBlue"]').click();
   await row(properties, 'BorderBrush').locator('.prop-swatch').click();
-  await properties.locator('.prop-row[data-name="BorderThickness"] .prop-expand').click();
-  for (const side of ['Left', 'Top', 'Right', 'Bottom']) await row(properties, 'BorderThickness').locator(`.prop-part[data-side="${side}"]`).fill('2');
-  await row(properties, 'BorderThickness').locator('.prop-part[data-side="Bottom"]').press('Enter');
+  await properties.locator('.prop-row[data-name="BorderThickness"] .prop-drop').click();
+  await row(properties, 'BorderThickness').locator('.thickness-link[data-link="all"]').click();
+  await row(properties, 'BorderThickness').locator('.thickness-side[data-side="Left"]').fill('2');
+  await row(properties, 'BorderThickness').locator('.thickness-side[data-side="Left"]').press('Enter');
+  await row(properties, 'BorderThickness').locator('.thickness-editor').press('Escape');
   // The edit reaches the document page through the server: saving before it arrives would save without it.
   await expect(row(page, 'BorderThickness')).toHaveAttribute('data-source', 'local');
 
