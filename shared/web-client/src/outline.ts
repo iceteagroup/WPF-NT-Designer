@@ -37,6 +37,24 @@ export class OutlineTree {
     return false;
   }
 
+  /**
+   * The rows shown, top to bottom, with their depth: the tree without the children of the folded rows (<paramref
+   * name="collapsed"/>).
+   */
+  shown(collapsed: ReadonlySet<string>): { id: string; depth: number; hasChildren: boolean; open: boolean }[] {
+    const rows: { id: string; depth: number; hasChildren: boolean; open: boolean }[] = [];
+    const walk = (parent: string | undefined, depth: number): void => {
+      for (const n of this.children(parent)) {
+        const hasChildren = this.children(n.componentId).length > 0;
+        const open = !collapsed.has(n.componentId);
+        rows.push({ id: n.componentId, depth, hasChildren, open });
+        if (open) walk(n.componentId, depth + 1);
+      }
+    };
+    walk(undefined, 0);
+    return rows;
+  }
+
   /** The move for "move up" (-1) or "move down" (+1) of one element within its parent, if there is room. */
   step(id: string, delta: -1 | 1): [string, number] | undefined {
     const n = this.node(id);
@@ -119,6 +137,35 @@ export function templateScope(nodes: readonly OutlineNode[]): OutlineNode | unde
   return id === undefined ? undefined : nodes.find(n => n.componentId === id);
 }
 
+/** What a key does in the outline: selects a row, or folds or unfolds one. */
+export type OutlineKeyAction = { select: string } | { toggle: string };
+
+/**
+ * A key in the outline, as Visual Studio's Document Outline takes it: Up and Down select the row before and after,
+ * Home and End the first and last; Right unfolds a folded row and selects the first child of an open one; Left folds
+ * an open row and selects the parent of any other. Undefined for a key that is not the tree's, or changes nothing.
+ * Without a selected row shown, a key that moves selects the first row (End: the last).
+ */
+export function outlineKey(rows: readonly { id: string; depth: number; hasChildren: boolean; open: boolean }[], current: string | undefined, key: string): OutlineKeyAction | undefined {
+  if (rows.length === 0) return undefined;
+  const at = current === undefined ? -1 : rows.findIndex(r => r.id === current);
+  const to = (i: number): OutlineKeyAction | undefined => (i === at || i < 0 || i >= rows.length ? undefined : { select: rows[i]!.id });
+  if (at < 0) return ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home'].includes(key) ? to(0) : key === 'End' ? to(rows.length - 1) : undefined;
+  const row = rows[at]!;
+  switch (key) {
+    case 'ArrowDown': return to(at + 1);
+    case 'ArrowUp': return to(at - 1);
+    case 'Home': return to(0);
+    case 'End': return to(rows.length - 1);
+    case 'ArrowRight': return row.hasChildren ? (row.open ? to(at + 1) : { toggle: row.id }) : undefined;
+    case 'ArrowLeft':
+      if (row.hasChildren && row.open) return { toggle: row.id };
+      for (let i = at - 1; i >= 0; i--) if (rows[i]!.depth < row.depth) return to(i);
+      return undefined;
+    default: return undefined;
+  }
+}
+
 export class OutlinePanel {
   private tree = new OutlineTree([]);
   private selection: readonly string[] = [];
@@ -126,8 +173,13 @@ export class OutlinePanel {
   private readonly buttons = new Map<string, HTMLButtonElement>();
   private dragged: string[] = [];
 
-  constructor(private readonly host: HTMLElement, private readonly select: (ids: string[]) => void, private readonly move?: OutlineMove, private readonly flags?: OutlineFlags) {
+  constructor(private readonly host: HTMLElement, private readonly select: (ids: string[]) => void, private readonly move?: OutlineMove, private readonly flags?: OutlineFlags, private readonly remove?: (ids: string[]) => void) {
     host.setAttribute('role', 'tree');
+    // The keyboard of Visual Studio's Document Outline: the arrows move the selection through the rows, Delete deletes
+    // it. A click on a row leaves the focus in the tree, so the keys after it are the tree's (in a tool window there is
+    // no design to take them; on the designer page the arrows would move the element instead).
+    host.tabIndex = 0;
+    host.addEventListener('keydown', e => this.keyDown(e));
     if (move) host.before(this.toolbar());
     const aside = host.closest<HTMLElement>('#outline');
     if (aside) resizableEdge(aside);
@@ -161,6 +213,33 @@ export class OutlinePanel {
     }
 
     this.updateButtons();
+  }
+
+  private keyDown(e: KeyboardEvent): void {
+    if (e.target !== this.host || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      // The selection, as the designer's Delete; never the root.
+      e.preventDefault();
+      e.stopPropagation();
+      const ids = this.selection.filter(id => this.tree.node(id)?.parentId !== undefined);
+      if (ids.length > 0) this.remove?.(ids);
+      return;
+    }
+
+    if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    // The tree's keys are not the page's (they would scroll it) nor the design's (they would move the element).
+    e.preventDefault();
+    e.stopPropagation();
+    const current = this.selection[this.selection.length - 1];
+    const action = outlineKey(this.tree.shown(this.collapsed), current, e.key);
+    if (action === undefined) return;
+    if ('select' in action) {
+      this.select([action.select]);
+    } else {
+      if (this.collapsed.has(action.toggle)) this.collapsed.delete(action.toggle);
+      else this.collapsed.add(action.toggle);
+      this.render();
+    }
   }
 
   private render(): void {
@@ -218,6 +297,9 @@ export class OutlinePanel {
           } else {
             this.select([id]);
           }
+
+          // The keys after the click are the tree's: the arrows move the selection, Delete deletes it.
+          this.host.focus({ preventScroll: true });
         });
         if (this.move) this.wireDrag(row, n);
         this.host.append(row);

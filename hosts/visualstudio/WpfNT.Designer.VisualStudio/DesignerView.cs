@@ -26,12 +26,17 @@ namespace WpfNT.Designer.VisualStudio;
 /// </summary>
 internal sealed class DesignerView : Border, IDisposable
 {
-    private readonly WebView2 webView = new ClippingWebView2();
+    private readonly ClippingWebView2 webView = new();
     private readonly TextBlock message = new() { Margin = new System.Windows.Thickness(8), TextWrapping = System.Windows.TextWrapping.Wrap };
     private Task? initialized;
 
-    public DesignerView()
+    /// <summary>
+    /// Creates the view. <paramref name="treeKeys"/>: the arrows and Delete stay the page's too, for the outline's tree
+    /// (it moves the selection with the arrows and deletes it with Delete) instead of running Visual Studio's commands.
+    /// </summary>
+    public DesignerView(bool treeKeys = false)
     {
+        webView.TreeKeys = treeKeys;
         // Messages ("Starting the designer…", errors) in the editor's theme colours, readable in Light, Dark and Blue.
         SetResourceReference(BackgroundProperty, EnvironmentColors.ToolWindowBackgroundBrushKey);
         message.SetResourceReference(TextBlock.ForegroundProperty, EnvironmentColors.ToolWindowTextBrushKey);
@@ -233,12 +238,21 @@ internal sealed class DesignerView : Border, IDisposable
             }
         }
 
-        private static bool PageKey(System.Windows.Input.KeyEventArgs e)
+        /// <summary>Gets or sets whether the arrows and Delete (without Ctrl) stay the page's too: the outline's.</summary>
+        public bool TreeKeys { get; set; }
+
+        private bool PageKey(System.Windows.Input.KeyEventArgs e)
         {
             System.Windows.Input.ModifierKeys modifiers = System.Windows.Input.Keyboard.Modifiers;
             if ((modifiers & System.Windows.Input.ModifierKeys.Alt) != 0)
             {
                 return false;
+            }
+
+            if (TreeKeys && (modifiers & System.Windows.Input.ModifierKeys.Control) == 0
+                && e.Key is System.Windows.Input.Key.Up or System.Windows.Input.Key.Down or System.Windows.Input.Key.Left or System.Windows.Input.Key.Right or System.Windows.Input.Key.Delete)
+            {
+                return true;
             }
 
             return e.Key is System.Windows.Input.Key.Home or System.Windows.Input.Key.End or System.Windows.Input.Key.PageUp or System.Windows.Input.Key.PageDown

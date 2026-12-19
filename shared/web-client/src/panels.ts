@@ -143,7 +143,8 @@ export class PanelClient {
       this.outline = new OutlinePanel(tree, ids => void this.select(ids), (componentIds, parentId, index) =>
         void this.connection.request('component/reparent', { documentId: this.documentId, componentIds, parentId, index }).catch(fail),
       (componentIds, flags) =>
-        void this.connection.request('component/setDesignFlags', { documentId: this.documentId, componentIds, ...flags }).catch(fail));
+        void this.connection.request('component/setDesignFlags', { documentId: this.documentId, componentIds, ...flags }).catch(fail),
+      componentIds => void this.connection.request('component/delete', { documentId: this.documentId, componentIds }).catch(fail));
       // The element context menu, as in the designer page's outline (Phase 16m), for the row under the pointer.
       this.menu = new ContextMenu();
       tree.addEventListener('contextmenu', e => {

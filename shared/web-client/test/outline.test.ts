@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { OutlineNode } from '../../protocol-ts/src/protocol';
-import { OutlineTree, scopedNodes, templateScope } from '../src/outline';
+import { OutlineTree, outlineKey, scopedNodes, templateScope } from '../src/outline';
 
 function node(componentId: string, parentId: string | undefined, acceptsChildren = false): OutlineNode {
   return { componentId, parentId, typeName: 'X', isTabStop: false, acceptsChildren };
@@ -81,5 +81,33 @@ describe('template editing scope (Phase 15g)', () => {
   it('shows every node outside a scope', () => {
     const plain = scoped.filter(n => n.templateOf === undefined);
     expect(scopedNodes(plain)).toEqual(plain);
+  });
+});
+
+describe('outlineKey', () => {
+  const open = tree.shown(new Set());
+  it('selects the row before and after, and the first and last', () => {
+    expect(open.map(r => r.id)).toEqual(['e0', 'e1', 'e2', 'e3', 'e4', 'e5']);
+    expect(outlineKey(open, 'e1', 'ArrowDown')).toEqual({ select: 'e2' });
+    expect(outlineKey(open, 'e1', 'ArrowUp')).toEqual({ select: 'e0' });
+    expect(outlineKey(open, 'e0', 'ArrowUp')).toBeUndefined();
+    expect(outlineKey(open, 'e2', 'End')).toEqual({ select: 'e5' });
+    expect(outlineKey(open, 'e2', 'Home')).toEqual({ select: 'e0' });
+  });
+
+  it('folds and unfolds with Left and Right, and goes to the parent and the first child', () => {
+    expect(outlineKey(open, 'e4', 'ArrowLeft')).toEqual({ toggle: 'e4' });
+    expect(outlineKey(open, 'e5', 'ArrowLeft')).toEqual({ select: 'e4' });
+    expect(outlineKey(open, 'e4', 'ArrowRight')).toEqual({ select: 'e5' });
+    const folded = tree.shown(new Set(['e4']));
+    expect(folded.map(r => r.id)).not.toContain('e5');
+    expect(outlineKey(folded, 'e4', 'ArrowRight')).toEqual({ toggle: 'e4' });
+  });
+
+  it('starts at the first row without a selection, and leaves other keys alone', () => {
+    expect(outlineKey(open, undefined, 'ArrowDown')).toEqual({ select: 'e0' });
+    expect(outlineKey(open, undefined, 'End')).toEqual({ select: 'e5' });
+    expect(outlineKey(open, 'e1', 'a')).toBeUndefined();
+    expect(outlineKey([], 'e1', 'ArrowDown')).toBeUndefined();
   });
 });

@@ -528,7 +528,8 @@ async function attachShell(connection: DesignerConnection, documentId: number, e
   const outline = new OutlinePanel(element('outline-tree'), ids => void editor.select(ids), (componentIds, parentId, index) =>
     void connection.request('component/reparent', { documentId, componentIds, parentId, index }).catch(e => setState('error', e instanceof Error ? e.message : String(e))),
   (componentIds, flags) =>
-    void connection.request('component/setDesignFlags', { documentId, componentIds, ...flags }).catch(e => setState('error', e instanceof Error ? e.message : String(e))));
+    void connection.request('component/setDesignFlags', { documentId, componentIds, ...flags }).catch(e => setState('error', e instanceof Error ? e.message : String(e))),
+  componentIds => void connection.request('component/delete', { documentId, componentIds }).catch(e => setState('error', e instanceof Error ? e.message : String(e))));
   let geometry: SelectionGeometry = { ids: [] };
 
   const showInfo = (): void => {

@@ -15,7 +15,7 @@ namespace WpfNT.Designer.VisualStudio;
 internal abstract class PanelToolWindow : ToolWindowPane
 {
     private readonly string panel;
-    private readonly DesignerView view = new();
+    private readonly DesignerView view;
     // The document shown: its server's port and its id there (ids are per server; Phase 15h).
     private (int Port, int Id)? shown;
 
@@ -26,6 +26,8 @@ internal abstract class PanelToolWindow : ToolWindowPane
     {
         Caption = caption;
         this.panel = panel;
+        // The outline's arrows and Delete are its tree's, not Visual Studio's commands.
+        view = new DesignerView(treeKeys: panel == "outline");
         // The panel's glyph with the WPF NT diamond, so the window tells itself apart from WinForms NT's and Visual Studio's.
         BitmapImageMoniker = WpfNTImages.ToolWindow(panel);
         Content = view;
