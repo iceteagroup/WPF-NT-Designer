@@ -226,6 +226,7 @@ export function createColorPicker(o: ColorPickerOptions): HTMLElement {
   let [hue, sat, val] = toHsv(current);
   let alpha = current[0];
   let written = original;
+  let closed = false;
   let selectedText = original.trim();
 
   const root = el('div', 'cp');
@@ -306,6 +307,8 @@ export function createColorPicker(o: ColorPickerOptions): HTMLElement {
 
   /** Writes a text (once) and shows its color; the picker stays open. */
   const write = (c: Argb, text: string, label: string, remember = true): void => {
+    // A closed picker writes nothing more (its hex box may still report a change as it goes).
+    if (closed || !root.isConnected) return;
     current = c;
     [hue, sat, val] = c[1] === c[2] && c[2] === c[3] ? [hue, 0, c[1] / 255] : toHsv(c);
     alpha = c[0];
@@ -370,6 +373,7 @@ export function createColorPicker(o: ColorPickerOptions): HTMLElement {
     if (e.key === 'Escape') {
       e.preventDefault();
       revert();
+      closed = true;
       o.close();
     }
   });
@@ -649,7 +653,7 @@ export function createColorPicker(o: ColorPickerOptions): HTMLElement {
   const first = initialTab(original, o.webColors, []);
   show(first);
   // A value that is a system color opens on that tab once the list says so.
-  if (first === 'swatches' && o.system && original.trim() !== '' && !old) {
+  if (first === 'swatches' && o.system && original.trim() !== '') {
     void loadSystem().then(() => {
       if (root.dataset.tab === 'swatches' && initialTab(original, [], systemTexts) === 'system') show('system');
     });
