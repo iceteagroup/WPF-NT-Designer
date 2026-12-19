@@ -4303,7 +4303,8 @@ a.error-location:hover, a.problems-link:hover, a.frame-link:hover {
 .cp-tab:hover { color: var(--cp-text) !important; }
 .cp-tab[aria-selected="true"] { border-bottom-color: var(--cp-accent); color: var(--cp-text) !important; font-weight: 600; }
 .cp-body { padding: 8px; }
-.cp-pane { display: flex; flex-direction: column; gap: 6px; height: 312px; overflow-y: auto; }
+/* The pane scrolls; its padding is room for a chosen chip's ring and a hovered chip's growth, which it would cut off. */
+.cp-pane { display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; height: 320px; margin: -4px; padding: 4px; overflow-y: auto; }
 .cp-pane-swatches > * { flex: none; }
 .cp-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
 .cp-chip, .cp-add {
