@@ -2,6 +2,7 @@
 // Licensed under the MIT license.
 
 import type { PropertyInfo, ProjectImagesResult, ResourceInfo } from '../../protocol-ts/src/protocol';
+import { argbHex, createColorPicker, type ListedColor, type NamedColor } from './colorpicker';
 import { cssFontFamily } from './fonteditor';
 import { cssGradient, formatGradient, parseGradient, stopHex, type GradientSpec } from './gradient';
 
@@ -212,7 +213,7 @@ export function createEditor(p: PropertyInfo, id: string, commit: Commit, placeh
       return { element: box, focus: box };
     }
     case 'brush':
-      return colorEditor(value, id, commit, placeholder, p.markup ?? undefined, services.commitMarkup, services.brushResources, true);
+      return colorEditor(value, id, commit, placeholder, p.markup ?? undefined, services.commitMarkup, services.brushResources, true, p.valueSource === 'local' || p.valueSource === 'expression');
     case 'transform':
       return transformEditor(p, value, id, commit, placeholder, services);
     case 'object': {
@@ -226,7 +227,7 @@ export function createEditor(p: PropertyInfo, id: string, commit: Commit, placeh
       return { element: shown, focus: shown };
     }
     case 'color':
-      return colorEditor(value, id, commit, placeholder);
+      return colorEditor(value, id, commit, placeholder, undefined, undefined, services.brushResources, false, p.valueSource === 'local' || p.valueSource === 'expression');
     case 'image':
       return imageEditor(value, id, commit, placeholder, services.images);
     case 'thickness':
@@ -375,7 +376,7 @@ function fontFamilyEditor(p: PropertyInfo, value: string, id: string, commit: Co
 
 // A swatch that opens a picker (named colours, a colour well, hex and alpha) beside a text box for any brush text.
 // For brushes, a gradient (written as a property element) shows in the swatch and the picker edits it.
-function colorEditor(value: string, id: string, commit: Commit, placeholder: string, markup?: string, commitMarkup?: CommitMarkup, resources?: () => Promise<ResourceInfo[]>, tileBrushes = false): ValueEditor {
+function colorEditor(value: string, id: string, commit: Commit, placeholder: string, markup?: string, commitMarkup?: CommitMarkup, resources?: () => Promise<ResourceInfo[]>, tileBrushes = false, local = true): ValueEditor {
   const wrap = document.createElement('span');
   wrap.className = 'prop-color';
   const swatch = document.createElement('button');
@@ -392,6 +393,7 @@ function colorEditor(value: string, id: string, commit: Commit, placeholder: str
   if (gradient) swatch.dataset.gradient = gradient.kind;
   const text = textBox(gradient || imageBrush ? '' : value, commit, gradient ? `${gradient.kind === 'linear' ? 'Linear' : 'Radial'} gradient` : imageBrush ? 'Tile brush' : placeholder);
   text.id = id;
+  const drawn = text.dataset.shown;
   swatch.addEventListener('click', () => {
     const open = wrap.querySelector('.color-picker');
     if (open) {
@@ -403,13 +405,29 @@ function colorEditor(value: string, id: string, commit: Commit, placeholder: str
       wrap.querySelector('.color-picker')?.remove();
       wrap.dispatchEvent(new Event(EDITOR_CLOSED, { bubbles: true }));
     };
-    const picker = colorPicker(gradient ? '' : value, picked => {
+    // A pick made in this row since it was drawn is the value now (the grid redraws the row a moment after the picker
+    // closes): the picker opens on it, and it is the property's own.
+    const edited = text.dataset.shown !== drawn;
+    const now = edited ? text.dataset.shown ?? '' : gradient || imageBrush ? '' : value;
+    const picker = colorPicker(now, picked => {
       text.value = picked;
       text.dataset.shown = picked;
+      // The row is redrawn when the picker closes; until then its swatch follows the picks.
+      const shown = cssColor(picked);
+      swatch.style.setProperty('--swatch', shown ?? 'transparent');
+      swatch.dataset.empty = String(shown === undefined);
+      delete swatch.dataset.gradient;
       commit(picked);
-    }, close);
+    }, close, resources, gradient || imageBrush ? undefined : local || edited ? undefined : () => {
+      // The property had no value of its own: putting it back resets it.
+      text.value = value;
+      text.dataset.shown = value;
+      swatch.style.setProperty('--swatch', css ?? 'transparent');
+      swatch.dataset.empty = String(css === undefined);
+      commit(undefined);
+    });
     if (commitMarkup) {
-      addGradientTabs(picker, gradient, value, m => commitMarkup(m), close, {
+      addGradientTabs(picker, edited ? undefined : gradient, edited ? now : value, m => commitMarkup(m), close, {
         none: () => {
           text.value = NULL_BRUSH;
           text.dataset.shown = NULL_BRUSH;
@@ -452,114 +470,57 @@ export function keepInside(popup: HTMLElement): void {
   if (box.bottom > Math.min(bounds.bottom, document.documentElement.clientHeight)) popup.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
-function colorPicker(value: string, pick: (text: string) => void, close: () => void): HTMLElement {
-  const picker = document.createElement('div');
-  picker.className = 'color-picker';
-  picker.setAttribute('role', 'dialog');
-  picker.setAttribute('aria-label', 'Colour');
-  picker.addEventListener('keydown', e => {
+/** The Windows default of each system color (SystemColors), by name, for the picker's System tab. */
+export const SYSTEM_COLORS: Readonly<Record<string, string>> = {
+  ActiveBorder: '#B4B4B4', ActiveCaption: '#99B4D1', ActiveCaptionText: '#000000', AppWorkspace: '#ABABAB', Control: '#F0F0F0',
+  ControlDark: '#A0A0A0', ControlDarkDark: '#696969', ControlLight: '#E3E3E3', ControlLightLight: '#FFFFFF', ControlText: '#000000',
+  Desktop: '#000000', GradientActiveCaption: '#B9D1EA', GradientInactiveCaption: '#D7E4F2', GrayText: '#6D6D6D', Highlight: '#0078D7',
+  HighlightText: '#FFFFFF', HotTrack: '#0066CC', InactiveBorder: '#F4F7FC', InactiveCaption: '#BFCDDB', InactiveCaptionText: '#000000',
+  InactiveSelectionHighlight: '#F0F0F0', InactiveSelectionHighlightText: '#000000', Info: '#FFFFE1', InfoText: '#000000', Menu: '#F0F0F0',
+  MenuBar: '#F0F0F0', MenuHighlight: '#3399FF', MenuText: '#000000', ScrollBar: '#C8C8C8', Window: '#FFFFFF', WindowFrame: '#646464',
+  WindowText: '#000000',
+};
+
+const WEB_COLORS: readonly NamedColor[] = Object.entries(NAMED_COLORS).map(([name, color]) => ({ name, color }));
+
+/**
+ * The System tab's colors: the system resources the server lists for the property (SystemColors' brush keys for a
+ * Brush, its colour keys for a Color), written as the server says ({DynamicResource {x:Static SystemColors.…Key}}).
+ */
+export async function systemColors(resources: () => Promise<ResourceInfo[]>): Promise<ListedColor[]> {
+  return (await resources())
+    .filter(r => r.isSystem === true && /^SystemColors\./.test(r.key))
+    .map(r => {
+      const name = r.key.replace(/^SystemColors\./, '').replace(/(Brush|Color)?Key$/, '');
+      return { name, color: SYSTEM_COLORS[name], text: resourceReference(r), title: `${r.key} (${r.typeName})` };
+    });
+}
+
+// The shared color picker (colorpicker.ts) in the property grid's popup: web colours by their WPF names, others as
+// #RRGGBB or #AARRGGBB, system colours as the server writes them.
+function colorPicker(value: string, pick: (text: string) => void, close: () => void, resources?: () => Promise<ResourceInfo[]>, revert?: () => void): HTMLElement {
+  const popup = document.createElement('div');
+  popup.className = 'color-picker cp-host';
+  popup.addEventListener('keydown', e => {
     if (e.key === 'Escape') close();
   });
-
-  // Named colours: the WPF names are what the source gets.
-  const filter = document.createElement('input');
-  filter.type = 'search';
-  filter.className = 'color-filter';
-  filter.placeholder = 'Named colours';
-  const grid = document.createElement('div');
-  grid.className = 'color-grid';
-  const fill = (): void => {
-    grid.replaceChildren();
-    const f = filter.value.trim().toLowerCase();
-    for (const [name, hex] of Object.entries(NAMED_COLORS)) {
-      if (f && !name.toLowerCase().includes(f)) continue;
-      const cell = document.createElement('button');
-      cell.type = 'button';
-      cell.className = 'color-cell';
-      cell.dataset.color = name;
-      cell.title = name;
-      cell.setAttribute('aria-label', name);
-      cell.style.setProperty('--swatch', cssColor(hex)!);
-      cell.addEventListener('click', () => {
-        pick(name);
-        close();
-      });
-      grid.append(cell);
-    }
-  };
-  filter.addEventListener('input', fill);
-  fill();
-
-  // Custom: a colour well, alpha and the resulting hex.
-  const current = /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.exec(NAMED_COLORS[value] ?? value)?.[1] ?? 'FFFFFF';
-  const well = document.createElement('input');
-  well.type = 'color';
-  well.className = 'color-well';
-  well.value = `#${current.slice(-6).toLowerCase()}`;
-  const alpha = document.createElement('input');
-  alpha.type = 'range';
-  alpha.className = 'color-alpha';
-  alpha.min = '0';
-  alpha.max = '255';
-  alpha.value = String(current.length === 8 ? parseInt(current.slice(0, 2), 16) : 255);
-  alpha.setAttribute('aria-label', 'Opacity');
-  const hex = document.createElement('input');
-  hex.type = 'text';
-  hex.className = 'color-hex';
-  hex.setAttribute('aria-label', 'Hex');
-  const update = (): void => {
-    hex.value = hexColor(well.value, Number(alpha.value));
-  };
-  update();
-  well.addEventListener('input', update);
-  alpha.addEventListener('input', update);
-  // The colour applies when the well or the opacity is let go, as Visual Studio's brush editor changes the property at
-  // once: one undo step per gesture, and the picker stays open.
-  for (const input of [well, alpha]) {
-    input.addEventListener('change', () => {
-      update();
-      if (cssColor(hex.value)) pick(hex.value.toUpperCase());
-    });
-  }
-  const apply = document.createElement('button');
-  apply.type = 'button';
-  apply.className = 'color-apply';
-  apply.textContent = 'Apply';
-  apply.addEventListener('click', () => {
-    if (cssColor(hex.value)) {
-      pick(hex.value.toUpperCase());
-      close();
-    }
-  });
-  hex.addEventListener('keydown', e => {
-    if (e.key === 'Enter') apply.click();
-  });
-  const custom = document.createElement('div');
-  custom.className = 'color-custom';
-  custom.append(well, alpha, hex, apply);
-  // The eyedropper picks a colour anywhere on the screen, where the browser has the EyeDropper API (Chromium-based
-  // hosts); elsewhere it is not shown.
-  const EyeDropperApi = (window as unknown as { EyeDropper?: new () => { open(): Promise<{ sRGBHex: string }> } }).EyeDropper;
-  if (EyeDropperApi) {
-    const dropper = document.createElement('button');
-    dropper.type = 'button';
-    dropper.className = 'color-eyedropper';
-    dropper.textContent = 'Eyedropper';
-    dropper.title = 'Pick a colour from the screen';
-    dropper.addEventListener('click', () => {
-      void new EyeDropperApi().open().then(result => {
-        const picked = /^#[0-9a-f]{6}$/i.test(result.sRGBHex) ? result.sRGBHex.toUpperCase() : undefined;
-        if (picked) {
-          pick(picked);
-          close();
-        }
-      }).catch(() => undefined);
-    });
-    custom.append(dropper);
-  }
-  picker.append(filter, grid, custom);
-  queueMicrotask(() => filter.focus());
-  return picker;
+  popup.append(createColorPicker({
+    value,
+    webColors: WEB_COLORS,
+    webText: name => name,
+    customText: argbHex,
+    system: resources ? {
+      label: 'System',
+      note: 'Written as a DynamicResource: the colour follows the Windows theme at run time.',
+      empty: 'No system colours fit this property.',
+      list: () => systemColors(resources),
+    } : undefined,
+    pick,
+    revert,
+    close,
+    storageKey: 'wpf-nt-designer.colors',
+  }));
+  return popup;
 }
 
 // A text box for any image URI, and a picker of the project's image files (with thumbnails) that writes the path
@@ -732,6 +693,8 @@ export function brushTab(value: string, gradient: GradientSpec | undefined, tile
   if (tile) return 'tile';
   const v = value.trim();
   if (/^\{\s*(\w+:)?Null\s*\}$/.test(v)) return 'none';
+  // A system colour opens on Solid, whose System tab lists it.
+  if (/^\{\s*DynamicResource\s+\{\s*(\w+:)?Static\s+(\w+:)?SystemColors\./.test(v)) return 'solid';
   if (/^\{\s*(\w+:)?(Static|Dynamic)Resource\s/.test(v)) return 'resources';
   return 'solid';
 }

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { PropertyInfo } from '../../protocol-ts/src/protocol';
-import { cssColor, editorKind, fourParts, hexColor, joinParts, stepNumber } from '../src/editors';
+import { brushTab, cssColor, editorKind, fourParts, hexColor, joinParts, stepNumber, systemColors } from '../src/editors';
 
 function prop(type: string, standardValues?: string[]): PropertyInfo {
   return { name: 'P', category: 'C', type, isReadOnly: false, valueSource: 'default', hasEditor: false, ...(standardValues ? { standardValues } : {}) };
@@ -94,5 +94,25 @@ describe('point, tile brush and reversed gradients (W9, W6)', () => {
     const spec = { kind: 'linear' as const, angle: 90, stops: [{ color: '#FFFF0000', offset: 0 }, { color: '#FF00FF00', offset: 0.25 }, { color: '#FF0000FF', offset: 1 }] };
     reverseGradient(spec);
     expect(spec.stops).toEqual([{ color: '#FF0000FF', offset: 0 }, { color: '#FF00FF00', offset: 0.75 }, { color: '#FFFF0000', offset: 1 }]);
+  });
+});
+
+describe('the color picker in the property grid', () => {
+  it('lists the system colours the server gives, with their Windows colours', async () => {
+    const listed = await systemColors(async () => [
+      { key: 'Accent', typeName: 'SolidColorBrush', isConverter: false },
+      { key: 'SystemColors.ControlBrushKey', typeName: 'SolidColorBrush', isConverter: false, isSystem: true, markup: '{DynamicResource {x:Static SystemColors.ControlBrushKey}}' },
+      { key: 'SystemColors.HighlightColorKey', typeName: 'Color', isConverter: false, isSystem: true, markup: '{DynamicResource {x:Static SystemColors.HighlightColorKey}}' },
+      { key: 'SystemFonts.MessageFontFamilyKey', typeName: 'FontFamily', isConverter: false, isSystem: true, markup: '{DynamicResource {x:Static SystemFonts.MessageFontFamilyKey}}' },
+    ]);
+    expect(listed.map(c => [c.name, c.color, c.text])).toEqual([
+      ['Control', '#F0F0F0', '{DynamicResource {x:Static SystemColors.ControlBrushKey}}'],
+      ['Highlight', '#0078D7', '{DynamicResource {x:Static SystemColors.HighlightColorKey}}'],
+    ]);
+  });
+
+  it('opens a system colour on the Solid tab', () => {
+    expect(brushTab('{DynamicResource {x:Static SystemColors.ControlBrushKey}}', undefined)).toBe('solid');
+    expect(brushTab('{StaticResource Accent}', undefined)).toBe('resources');
   });
 });

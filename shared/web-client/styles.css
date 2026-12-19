@@ -4192,3 +4192,224 @@ a.error-location:hover, a.problems-link:hover, a.frame-link:hover {
   flex: none;
   color: var(--muted);
 }
+
+/* The color picker shared by the WinForms, WPF and MAUI designers (colorpicker.ts). Its colors come from the
+   designer's theme through the --cp-* variables set on .cp. */
+.cp {
+  position: absolute;
+  z-index: 10;
+  top: 22px;
+  left: 0;
+  width: 304px;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  color: var(--cp-text);
+  font-size: 12px;
+  border: 1px solid var(--cp-border);
+  border-radius: 6px;
+  background: var(--cp-background);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  isolation: isolate;
+  text-align: left;
+}
+.cp [hidden] { display: none !important; }
+.cp button { font: inherit; color: inherit; }
+.cp input { font: inherit; color: var(--cp-text); }
+.cp :focus-visible { outline: 2px solid var(--cp-accent); outline-offset: 1px; }
+.cp-head { display: flex; align-items: center; gap: 6px; padding: 8px; }
+.cp-compare {
+  display: flex;
+  flex: none;
+  width: 48px;
+  height: 26px;
+  overflow: hidden;
+  border: 1px solid var(--cp-border);
+  border-radius: 4px;
+  background: repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0 0 / 8px 8px;
+}
+.cp-old, .cp-new { flex: 1; padding: 0; border: 0; background: var(--cp-swatch, transparent); }
+.cp-old:not(:disabled) { cursor: pointer; }
+.cp-hex {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 2px;
+  height: 26px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border: 1px solid var(--cp-border);
+  border-radius: 4px;
+  background: var(--cp-field);
+}
+.cp-hash { color: var(--cp-muted); }
+.cp-hex-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace !important;
+}
+.cp-eyedropper {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--cp-border);
+  border-radius: 4px;
+  background: var(--cp-field);
+  cursor: pointer;
+}
+.cp-eyedropper:hover, .cp-sort:hover { background: var(--cp-hover); }
+.cp-tabs { display: flex; gap: 2px; padding: 0 8px; border-bottom: 1px solid var(--cp-border); }
+.cp-tab {
+  height: 28px;
+  margin-bottom: -1px;
+  padding: 0 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--cp-muted) !important;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cp-tab:hover { color: var(--cp-text) !important; }
+.cp-tab[aria-selected="true"] { border-bottom-color: var(--cp-accent); color: var(--cp-text) !important; font-weight: 600; }
+.cp-body { padding: 8px; }
+.cp-pane { display: flex; flex-direction: column; gap: 6px; height: 236px; }
+.cp-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
+.cp-chip, .cp-add {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid rgba(128, 128, 128, 0.4);
+  border-radius: 3px;
+  background:
+    linear-gradient(var(--cp-swatch), var(--cp-swatch)),
+    repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0 0 / 6px 6px;
+  cursor: pointer;
+}
+.cp-chip:hover { transform: scale(1.15); }
+.cp-chip[aria-pressed="true"] { box-shadow: 0 0 0 1px var(--cp-background), 0 0 0 3px var(--cp-accent); }
+.cp-add { border-style: dashed; border-color: var(--cp-muted); background: transparent; color: var(--cp-muted) !important; line-height: 1; }
+.cp-heading { margin-top: 4px; color: var(--cp-muted); font-size: 11px; font-weight: 600; }
+.cp-none { grid-column: 1 / -1; color: var(--cp-muted); }
+.cp-bar { display: flex; gap: 4px; }
+.cp-search {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  border: 1px solid var(--cp-border);
+  border-radius: 4px;
+  background: var(--cp-field);
+}
+.cp-sort {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--cp-border);
+  border-radius: 4px;
+  background: var(--cp-field);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cp-list { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; }
+.cp-web-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2px; }
+.cp-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 22px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+.cp-row:hover { background: var(--cp-hover); }
+.cp-row[aria-selected="true"] { background: var(--cp-selected); box-shadow: inset 2px 0 0 var(--cp-accent); }
+.cp-row-swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgba(128, 128, 128, 0.45);
+  border-radius: 2px;
+  background:
+    linear-gradient(var(--cp-swatch), var(--cp-swatch)),
+    repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0 0 / 6px 6px;
+}
+.cp-row-swatch[data-empty="true"] { background: repeating-linear-gradient(135deg, transparent 0 3px, var(--cp-border) 3px 4px); }
+.cp-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-row-detail { color: var(--cp-muted); font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 10.5px; }
+.cp-note { margin: 0; color: var(--cp-muted); line-height: 1.35; }
+.cp-field {
+  position: relative;
+  flex: none;
+  height: 128px;
+  border-radius: 4px;
+  background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, var(--cp-hue, red));
+  cursor: crosshair;
+  touch-action: none;
+}
+.cp-field-thumb {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -6px 0 0 -6px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+.cp-slider-row { display: flex; align-items: center; gap: 8px; color: var(--cp-muted); }
+.cp-slider-row > span { flex: none; width: 48px; }
+.cp-slider { flex: 1; min-width: 0; margin: 0; }
+.cp-channels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.cp-channel { display: flex; align-items: center; gap: 4px; color: var(--cp-muted); }
+.cp-channel input {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border: 1px solid var(--cp-border);
+  border-radius: 3px;
+  background: var(--cp-field);
+}
+.cp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border-top: 1px solid var(--cp-border);
+  color: var(--cp-muted);
+}
+.cp-status { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-reset { flex: none; padding: 2px 4px; border: 0; background: transparent; color: var(--cp-accent) !important; cursor: pointer; }
+.cp-reset:disabled { color: var(--cp-muted) !important; cursor: default; opacity: 0.6; }
+.cp {
+  --cp-text: var(--foreground);
+  --cp-muted: var(--muted);
+  --cp-border: var(--chrome-border);
+  --cp-background: color-mix(in srgb, var(--chrome-background) 92%, var(--foreground));
+  --cp-field: var(--control-background);
+  --cp-hover: var(--hover);
+  --cp-selected: var(--selected-background);
+  --cp-accent: var(--link);
+}
+/* In the property grid's popup (and the brush editor's Solid tab) the picker is the popup's content. */
+.color-picker.cp-host { width: 306px; padding: 0; }
+.color-picker.brush-picker.cp-host { width: 340px; padding: 6px 0 0; }
+.color-picker.brush-picker.cp-host .brush-tabs { padding: 0 6px; }
+.color-picker.brush-picker.cp-host > :not(.cp):not(.brush-tabs) { margin: 6px; }
+.cp-host > .cp { position: static; width: auto; max-width: none; border: 0; box-shadow: none; background: transparent; }
