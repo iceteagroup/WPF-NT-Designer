@@ -354,7 +354,7 @@ public static class PropertyGrid
                 // Collections and other values without a text form appear only when an editor handles them.
                 if (p.GetIndexParameters().Length == 0 && features.GetAttributes<PropertyValueEditorAttribute>(type, p.Name).Count > 0)
                 {
-                    yield return new PropertyRow(p.Name, "Common", TypeName(p.PropertyType), "(Collection)", IsReadOnly: true, "default", HasEditor: true, null);
+                    yield return new PropertyRow(p.Name, "Common", TypeName(p.PropertyType), CollectionText(LiveValue(live, dp, p)), IsReadOnly: true, "default", HasEditor: true, null);
                 }
                 else if (IsObjectValued(p))
                 {
@@ -791,6 +791,24 @@ public static class PropertyGrid
         && p.GetCustomAttribute<BrowsableAttribute>() is not { Browsable: false } && p.GetCustomAttribute<ObsoleteAttribute>() is null
         && (typeof(FrameworkTemplate).IsAssignableFrom(p.PropertyType) || p.PropertyType == typeof(ResourceDictionary)
             || p.PropertyType == typeof(System.Windows.IInputElement));
+
+    /// <summary>
+    ///  A collection's text in the grid: its number of items ("(3 Items)", "(1 Item)", "(0 Items)"), so a collection with
+    ///  items does not look empty; "(Collection)" when it cannot be counted (no live view).
+    /// </summary>
+    internal static string CollectionText(object? value)
+    {
+        try
+        {
+            return value is not System.Collections.ICollection collection ? "(Collection)"
+                : collection.Count == 1 ? "(1 Item)"
+                : string.Create(CultureInfo.InvariantCulture, $"({collection.Count} Items)");
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            return "(Collection)";
+        }
+    }
 
     private static object? LiveValue(object? live, DependencyProperty? dp, PropertyInfo p)
     {

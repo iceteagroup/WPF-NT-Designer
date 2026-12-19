@@ -59,6 +59,23 @@ public sealed class PropertyGridTests : IDisposable
         return true;
     });
 
+    // A collection shows its number of items, not "(Collection)", so one with items does not look empty.
+    [Fact]
+    public Task ACollection_ShowsItsNumberOfItems() => On(() =>
+    {
+        var doc = new LiveDocument("""
+            <StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                <ListBox x:Name="empty"/>
+                <ListBox x:Name="one"><ListBoxItem Content="A"/></ListBox>
+                <ListBox x:Name="three"><ListBoxItem Content="A"/><ListBoxItem Content="B"/><ListBoxItem Content="C"/></ListBox>
+            </StackPanel>
+            """);
+        string Items(string name) => PropertyGrid.List([Item(doc, name)], doc.Features, withEvents: false).Item1.Single(r => r.Name == "Items").DisplayValue!;
+        Assert.Equal(("(0 Items)", "(1 Item)", "(3 Items)"), (Items("empty"), Items("one"), Items("three")));
+        return true;
+    });
+
     // A template set from a resource shows the expression, and a resource keeps its text when set from the grid (W4).
     [Fact]
     public Task ListsTemplatesAndItemsPanel() => On(() =>
