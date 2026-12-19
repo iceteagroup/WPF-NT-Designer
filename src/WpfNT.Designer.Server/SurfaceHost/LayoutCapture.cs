@@ -165,14 +165,68 @@ internal static class LayoutCapture
         return [.. result];
     }
 
-    // A container that draws no border of its own: a Panel (Grid, StackPanel, Canvas ...), and a Border without a visible
-    // one (no brush, or a zero thickness). The designer outlines it, as Visual Studio does a borderless Panel.
+    // A container that draws no border of its own: a Panel (Grid, StackPanel, Canvas ...), a Border without a visible
+    // one (no brush, or a zero thickness), and an empty modern control that draws nothing of its extent (IsEmptyModern). The designer outlines it, as Visual Studio does a borderless Panel.
     internal static bool HasNoBorder(FrameworkElement element) => element switch
     {
         Panel => true,
         Border border => border.BorderBrush is null || border.BorderThickness is { Left: 0, Top: 0, Right: 0, Bottom: 0 },
-        _ => false,
+        _ => IsEmptyModern(element),
     };
+
+    // The modern controls that draw nothing of their extent while they are empty, by type (a derived one too), with
+    // what they show: the collections, arrays or sources that are all empty or unset while they are.
+    private static readonly Dictionary<string, string[]> EmptyModern = new(StringComparer.Ordinal)
+    {
+        ["System.Windows.Controls.ActionCardList"] = ["DataSource"],
+        ["System.Windows.Controls.ActivityTimeline"] = ["Items", "DataSource"],
+        ["System.Windows.Controls.AvatarGroup"] = ["Items"],
+        ["System.Windows.Controls.ChartView"] = ["Series", "DataSource"],
+        ["System.Windows.Controls.KanbanBoard"] = ["Columns", "DataSource"],
+        ["System.Windows.Controls.OrgChart"] = ["Nodes"],
+        ["System.Windows.Controls.SegmentedButton"] = ["Items"],
+        ["System.Windows.Controls.Sparkline"] = ["Values"],
+        ["System.Windows.Controls.Stepper"] = ["Steps"],
+    };
+
+    // Whether an element is one of those modern controls, and empty: the designer outlines it until it shows something.
+    internal static bool IsEmptyModern(object element)
+    {
+        for (Type? type = element.GetType(); type is not null; type = type.BaseType)
+        {
+            if (type.FullName is not { } name || !EmptyModern.TryGetValue(name, out string[]? shown))
+            {
+                continue;
+            }
+
+            foreach (string property in shown)
+            {
+                System.Reflection.PropertyInfo? info = null;
+                for (Type? t = element.GetType(); t is not null && info is null; t = t.BaseType)
+                {
+                    info = t.GetProperty(property, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly);
+                }
+
+                object? value = info?.GetIndexParameters().Length == 0 ? info.GetValue(element) : null;
+                bool empty = value switch
+                {
+                    null => true,
+                    string text => text.Length == 0,
+                    System.Collections.ICollection collection => collection.Count == 0,
+                    System.Collections.IEnumerable sequence => !sequence.GetEnumerator().MoveNext(),
+                    _ => false,
+                };
+                if (!empty)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        return false;
+    }
 
     // The rectangle an element is aligned in: its Grid cell (with spans), or the content box of a single-child
     // container; null on Canvas and in flow panels, where alignment pins do not apply.
