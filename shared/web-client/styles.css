@@ -4436,3 +4436,82 @@ a.error-location:hover, a.problems-link:hover, a.frame-link:hover {
 .color-picker.brush-picker.cp-host .brush-tabs { padding: 0 6px; }
 .color-picker.brush-picker.cp-host > :not(.cp):not(.brush-tabs) { margin: 6px; }
 .cp-host > .cp { position: static; width: auto; max-width: none; border: 0; box-shadow: none; background: transparent; }
+
+/*
+ * The error page stays centered and fits the design area at any width. The column's one track is minmax(0, 1fr), so a
+ * long line of code scrolls inside its excerpt instead of widening the column past 880px and pushing it off center.
+ * Narrow, the indents under the icon go and the page's padding shrinks, so nothing is cut off or scrolls sideways.
+ */
+.error-page {
+  container: error-page / inline-size;
+}
+
+.error-page-column {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.error-page-column > *,
+.error-card > *,
+.error-instances > * {
+  min-width: 0;
+}
+
+.error-actions button {
+  white-space: nowrap;
+}
+
+@container error-page (max-width: 640px) {
+  .error-page-column {
+    padding: 24px 16px 32px;
+  }
+
+  .error-page-header {
+    gap: 12px;
+  }
+
+  .error-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .error-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .error-actions,
+  .error-page-why {
+    margin-left: 0;
+    padding-left: 0;
+  }
+
+  .error-page-why {
+    padding: 10px 14px;
+  }
+
+  .error-card {
+    padding: 12px;
+  }
+
+  .error-instances,
+  .error-card > .error-exception,
+  .error-help {
+    margin-left: 0;
+  }
+}
+
+@container error-page (max-width: 420px) {
+  .error-title {
+    font-size: 17px;
+  }
+
+  .error-icon {
+    display: none;
+  }
+
+  .error-actions button:not(.link),
+  .error-page-continue button {
+    flex: 1 1 100%;
+  }
+}
