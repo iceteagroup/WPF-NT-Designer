@@ -1,11 +1,12 @@
 // Copyright (c) Ice Tea Group LLC.
 // Licensed under the MIT license.
 
-import type { EventInfo, OutlineNode, PropertyCategory, PropertyInfo, PropertyLocateResult, ResourceInfo } from '../../protocol-ts/src/protocol';
+import type { EventInfo, OutlineNode, PropertyCategory, PropertyInfo, PropertyLocateResult, PropertyValue, ResourceInfo } from '../../protocol-ts/src/protocol';
 import type { DesignerConnection } from './connection';
 import { readOutline } from './outlineread';
 import { handlerLocation, type CodeLocation } from './host';
 import { createEditor, EDITOR_CLOSED, editorKind, keepInside, type EditorState } from './editors';
+import { fontRow, hasFont, openFontEditor } from './fontproperties';
 import { icon, iconKey, toolIcon } from './icons';
 import { BindingDialog } from './bindingdialog';
 import { parseBinding } from './binding';
@@ -457,6 +458,8 @@ export class PropertiesPanel {
           const editor = this.categories.find(c => c.name === category)?.editor;
           if (editor && this.selection.length === 1 && (category !== DRAWER || open)) {
             list.append(this.inline.category(this.selection[0]!, category, editor));
+            // Under the Text block, the element's whole font and the font editor.
+            if (category === 'Text' && hasFont(this.properties)) list.append(fontRow(this.properties, values => void this.setMany(values)));
           }
         }
 
@@ -555,6 +558,7 @@ export class PropertiesPanel {
       setTransform: values => void this.request('property/setTransform', { documentId: this.documentId, componentIds: [...targets], name: p.name, values }),
       setOther: (name, text) => void this.set(name, text, targets),
       transformOrigin: depth === 0 ? origin?.displayValue ?? undefined : undefined,
+      openFont: depth === 0 ? (host, anchor) => openFontEditor(host, anchor, this.properties, values => void this.setMany(values, targets)) : undefined,
     });
     row.dataset.editor = editorKind(p);
     for (const control of editor.element.querySelectorAll<HTMLInputElement | HTMLButtonElement | HTMLSelectElement>('input, button, select')) control.disabled = p.isReadOnly;
@@ -758,13 +762,18 @@ export class PropertiesPanel {
     await this.request('property/set', { documentId: this.documentId, componentIds: [...targets], name, text });
   }
 
+  // Several values in one step (the font editor's family, size, weight, style and decorations).
+  private async setMany(values: PropertyValue[], targets: readonly string[] = this.selection): Promise<void> {
+    await this.request('property/setMany', { documentId: this.documentId, componentIds: [...targets], values });
+  }
+
   // A value written as a property element (a gradient brush, Phase 9e).
   private async setMarkup(name: string, markup: string, targets: readonly string[] = this.selection): Promise<void> {
     await this.request('property/set', { documentId: this.documentId, componentIds: [...targets], name, markup });
   }
 
   // One request that changes the source; errors go to the status line, and the grid reads the values again.
-  private async request<M extends 'property/set' | 'property/setTransform' | 'property/new' | 'property/convertToLocal'>(method: M, params: Parameters<DesignerConnection['request']>[1] & object): Promise<void> {
+  private async request<M extends 'property/set' | 'property/setMany' | 'property/setTransform' | 'property/new' | 'property/convertToLocal'>(method: M, params: Parameters<DesignerConnection['request']>[1] & object): Promise<void> {
     try {
       await (this.connection.request as (m: string, p: unknown) => Promise<unknown>)(method, params);
     } catch (e) {

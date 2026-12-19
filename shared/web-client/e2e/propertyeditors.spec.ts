@@ -99,8 +99,9 @@ test('check boxes, numbers, four-side boxes, combo boxes and the colour picker w
   await row(page, 'Margin').locator('.prop-part[data-side="Left"]').press('Enter');
   await expect(page.locator('#prop-Margin')).toHaveValue('10,0,0,0');
 
-  // FontFamily: a combo box offering the renderer's fonts and taking any name.
-  await expect(row(page, 'FontFamily')).toHaveAttribute('data-editor', 'combo');
+  // FontFamily: a box offering the renderer's fonts and taking any name, and the font editor's "Aa".
+  await expect(row(page, 'FontFamily')).toHaveAttribute('data-editor', 'font');
+  await expect(row(page, 'FontFamily').locator('.prop-font-button')).toHaveText('Aa');
   expect(await row(page, 'FontFamily').locator('datalist option').count()).toBeGreaterThan(0);
   await page.locator('#prop-FontFamily').fill('Consolas');
   await page.locator('#prop-FontFamily').press('Enter');
@@ -123,6 +124,70 @@ test('check boxes, numbers, four-side boxes, combo boxes and the colour picker w
   expect(text).toContain('FontFamily="Consolas"');
   expect(text).toContain('Background="Crimson"');
   expect(text).toContain('Foreground="#80FF0000"');
+});
+
+test('the font editor writes the family, size, weight, style and decorations in one step each', async ({ page }) => {
+  // The Font row under the Text block shows the whole font and opens the editor.
+  const fontRow = page.locator('.prop-category-editor[data-category="Text"] + .prop-font-row');
+  await expect(fontRow.locator('.prop-font-text')).toContainText('12 px');
+  await fontRow.locator('.prop-font-summary').click();
+  const editor = page.locator('.font-editor');
+  await expect(editor).toBeVisible();
+  await expect(editor).toHaveAttribute('role', 'dialog');
+  await expect(editor.locator('.font-preview')).toHaveValue('OK');
+  await expect(editor.locator('.font-size-chip[aria-pressed="true"]')).toHaveText('12');
+  // The weight list replaces Bold in WPF.
+  await expect(editor.locator('.font-toggle-bold')).toHaveCount(0);
+  await expect(editor.locator('select.font-weight option')).toHaveCount(9);
+
+  // A family: search, then Enter takes the first match; Mono filters the monospaced ones.
+  const families = await editor.locator('.font-family').evaluateAll(rows => rows.map(r => (r as HTMLElement).dataset.family!));
+  expect(families.length).toBeGreaterThan(1);
+  const family = families.find(f => f !== 'Segoe UI')!;
+  await editor.locator('.font-search').fill(family);
+  await editor.locator('.font-search').press('Enter');
+  await expect(editor.locator(`.font-family[data-family="${family}"]`).first()).toHaveAttribute('aria-selected', 'true');
+  await editor.locator('.font-search').fill('');
+
+  await editor.locator('.font-size-chip', { hasText: /^16$/ }).click();
+  await editor.locator('select.font-weight').selectOption('600');
+  await editor.locator('.font-toggle-italic').click();
+  await expect(editor.locator('.font-toggle-italic')).toHaveAttribute('aria-pressed', 'true');
+  await expect(editor.locator('.font-summary')).toContainText(`${family} · 16 px · SemiBold · Italic`);
+  await expect(editor.locator('.font-status')).toContainText('Applied');
+
+  // Its button closes it; the grid then shows the new font.
+  await fontRow.locator('.prop-font-summary').click();
+  await expect(editor).toHaveCount(0);
+  await expect(page.locator('.prop-font-row .prop-font-text')).toContainText('16 px · SemiBold · Italic');
+  let text = await saved(page);
+  expect(text).toContain(`FontFamily="${family}"`);
+  expect(text).toContain('FontSize="16"');
+  expect(text).toContain('FontWeight="SemiBold"');
+  expect(text).toContain('FontStyle="Italic"');
+
+  // Back to Normal and upright: the attributes go.
+  await page.locator('.prop-font-row .prop-font-summary').click();
+  await expect(page.locator('.font-editor .font-summary')).toContainText('16 px · SemiBold · Italic');
+  await page.locator('.font-editor select.font-weight').selectOption('400');
+  await page.locator('.font-editor .font-toggle-italic').click();
+  await page.locator('.prop-font-row .prop-font-summary').click();
+  await expect(page.locator('.font-editor')).toHaveCount(0);
+  text = await saved(page);
+  expect(text).not.toContain('FontWeight=');
+  expect(text).not.toContain('FontStyle=');
+
+  // Escape puts back the font it opened with: a property that was not set is not set again.
+  await page.locator('.prop-font-row .prop-font-summary').click();
+  await page.locator('.font-editor .font-size-chip', { hasText: /^24$/ }).click();
+  await page.locator('.font-editor .font-toggle-italic').click();
+  await expect(page.locator('.font-editor .font-summary')).toContainText('24 px · Italic');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.font-editor')).toHaveCount(0);
+  await expect(page.locator('.prop-font-row .prop-font-text')).toContainText('16 px');
+  text = await saved(page);
+  expect(text).toContain('FontSize="16"');
+  expect(text).not.toContain('FontStyle=');
 });
 
 test('the brush picker writes linear and radial gradients as property elements and edits them again', async ({ page }) => {

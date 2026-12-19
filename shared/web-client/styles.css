@@ -3898,3 +3898,297 @@ a.error-location:hover, a.problems-link:hover, a.frame-link:hover {
   align-items: center;
   gap: 6px;
 }
+
+/* The font editor (fonteditor.ts): the same popup in the WinForms, WPF and MAUI designers. It is a .color-picker, so
+   the grid holds its redraw while it is open and its buttons and boxes take the panel's theme. */
+.color-picker.font-editor {
+  width: 340px;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+}
+
+.font-editor-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 8px 6px;
+  border-bottom: 1px solid var(--chrome-border);
+}
+
+.font-preview-box {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: 0 8px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  background: var(--control-background);
+}
+
+:where(.color-picker) input.font-preview {
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  color: var(--foreground);
+  line-height: 1.25;
+}
+
+.font-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.font-capped {
+  flex: none;
+}
+
+.font-editor-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+}
+
+.font-search-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.font-search-row .font-search {
+  flex: 1 1 80px;
+  min-width: 0;
+}
+
+.font-filters {
+  display: flex;
+  gap: 2px;
+}
+
+:where(.color-picker) button.font-filter {
+  padding: 0 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+:where(.color-picker) button.font-filter[aria-pressed="true"],
+:where(.color-picker) button.font-size-chip[aria-pressed="true"],
+:where(.color-picker) button.font-toggle[aria-pressed="true"] {
+  border-color: var(--glyph);
+  background: var(--selected-background);
+  color: var(--selected-foreground);
+}
+
+.font-list {
+  height: 168px;
+  overflow-y: auto;
+  padding: 2px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 3px;
+  background: var(--control-background);
+}
+
+.font-group {
+  padding: 4px 6px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+:where(.color-picker) button.font-family {
+  display: block;
+  width: 100%;
+  min-height: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  font-size: 14px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:where(.color-picker) button.font-family[aria-selected="true"] {
+  background: var(--selected-background);
+  color: var(--selected-foreground);
+  box-shadow: inset 2px 0 0 var(--glyph);
+}
+
+.font-empty {
+  padding: 6px;
+  color: var(--muted);
+}
+
+.font-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.font-label {
+  width: 36px;
+  flex: none;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.font-unit {
+  color: var(--muted);
+}
+
+.font-stepper {
+  display: flex;
+  align-items: center;
+}
+
+:where(.color-picker) button.font-step {
+  width: 24px;
+  padding: 0;
+}
+
+:where(.color-picker) input.font-size-box {
+  width: 52px;
+  margin: 0 -1px;
+  text-align: center;
+}
+
+.font-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding-left: 42px;
+}
+
+:where(.color-picker) button.font-size-chip {
+  min-width: 28px;
+  padding: 0 5px;
+}
+
+.font-toggles {
+  display: flex;
+  gap: 3px;
+}
+
+:where(.color-picker) button.font-toggle {
+  width: 26px;
+  padding: 0;
+  font-size: 13px;
+}
+
+.font-toggle-bold {
+  font-weight: 700;
+}
+
+.font-toggle-italic {
+  font-style: italic;
+  font-family: Georgia, serif;
+}
+
+.font-toggle-underline {
+  text-decoration: underline;
+}
+
+.font-toggle-strike {
+  text-decoration: line-through;
+}
+
+.font-editor-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border-top: 1px solid var(--chrome-border);
+  color: var(--muted);
+}
+
+.font-status {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+:where(.color-picker) button.font-reset {
+  flex: none;
+  border-color: transparent;
+  background: transparent;
+  color: var(--link);
+}
+
+/* The FontFamily row's "Aa" and the Font row under the Text block. */
+.prop-font {
+  position: relative;
+  min-width: 0;
+}
+
+.prop-font-button {
+  flex: none;
+  width: 24px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--chrome-border);
+  border-radius: 2px;
+  background: var(--control-background);
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.prop-font-row .prop-font {
+  display: flex;
+}
+
+.prop-font-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 2px;
+  background: var(--control-background);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.prop-font-button:hover, .prop-font-summary:hover {
+  background: var(--hover);
+}
+
+.prop-font-aa {
+  flex: none;
+  color: var(--muted);
+}
+
+.prop-font-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.prop-font-chevron {
+  flex: none;
+  color: var(--muted);
+}
