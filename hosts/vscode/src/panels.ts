@@ -67,8 +67,16 @@ export class PanelViewProvider implements vscode.WebviewViewProvider {
   private async show(designer: Designer | undefined): Promise<void> {
     const view = this.view;
     if (!view) return;
-    if (!designer?.documentId) {
-      // Keep showing the last designer's panel while no designer is active (focus moved to this view).
+    if (!designer) {
+      // The active designer closed (also with its folder or solution): its outline and properties go with it.
+      this.shown = undefined;
+      this.attached = undefined;
+      view.webview.html = placeholderHtml();
+      return;
+    }
+
+    if (!designer.documentId) {
+      // A designer whose document is not open yet: the panel shown stays until it is.
       if (this.shown === undefined) view.webview.html = placeholderHtml();
       return;
     }
@@ -78,6 +86,8 @@ export class PanelViewProvider implements vscode.WebviewViewProvider {
     this.shown = key;
     this.attached = undefined;
     const origin = await webSocketOrigin(designer.server);
+    // The designer closed (or another came in front) meanwhile.
+    if (this.shown !== key) return;
     view.webview.html = clientHtml(view.webview, this.clientRoot, origin, designer.server, { panel: this.kind, document: designer.documentId });
   }
 }

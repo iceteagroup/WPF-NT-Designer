@@ -19,6 +19,8 @@ internal abstract class PanelToolWindow : ToolWindowPane
     // The document shown: its server's port and its id there (ids are per server; Phase 15h).
     private (int Port, int Id)? shown;
 
+    private const string EmptyMessage = "Open a XAML file with the WPF NT Designer (Open With…).";
+
     protected PanelToolWindow(string caption, string panel)
         : base(null)
     {
@@ -27,7 +29,7 @@ internal abstract class PanelToolWindow : ToolWindowPane
         // The panel's glyph with the WPF NT diamond, so the window tells itself apart from WinForms NT's and Visual Studio's.
         BitmapImageMoniker = WpfNTImages.ToolWindow(panel);
         Content = view;
-        view.ShowMessage("Open a XAML file with the WPF NT Designer (Open With…).");
+        view.ShowMessage(EmptyMessage);
         view.MessageReceived += OnMessage;
     }
 
@@ -67,7 +69,15 @@ internal abstract class PanelToolWindow : ToolWindowPane
 
     private void Show(DesignerPane? designer)
     {
-        if (designer?.Server is not { } server || designer.DocumentId is not int id || shown == (server.Port, id))
+        if (designer is null)
+        {
+            // The active designer closed (also with its solution): its outline and properties go with it.
+            shown = null;
+            view.ShowMessage(EmptyMessage);
+            return;
+        }
+
+        if (designer.Server is not { } server || designer.DocumentId is not int id || shown == (server.Port, id))
         {
             return;
         }
