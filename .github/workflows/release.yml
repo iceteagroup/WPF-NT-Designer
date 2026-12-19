@@ -73,6 +73,8 @@ jobs:
           npm ci
           # The template pack the extension installs (templates/, src/templates.ts): the newest on nuget.org.
           python3 ../visualstudio/fetch-templates.py --out templates
+          # Each build gets its own version (1.0.<run>), as WinForms NT's: VS Code keeps an installed extension of the same version.
+          npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
           npm run package
 
       - name: Upload the VS Code extension
@@ -154,6 +156,16 @@ jobs:
 
       - name: Get the template pack
         run: python hosts/visualstudio/fetch-templates.py --pack-from wpf-nt
+
+      # Each build gets its own version (1.0.<run>), as WinForms NT's: Visual Studio keeps an installed extension of the same version.
+      - name: Stamp the VSIX manifest's version
+        shell: pwsh
+        run: |
+          $manifest = 'hosts/visualstudio/WpfNT.Designer.VisualStudio/source.extension.vsixmanifest'
+          $text = Get-Content $manifest -Raw
+          $stamped = [regex]::Replace($text, '(<Identity [^>]*Version=")[^"]*(")', '${1}1.0.${{ github.run_number }}${2}')
+          if ($stamped -eq $text) { throw "The VSIX manifest has no Identity Version to stamp." }
+          [IO.File]::WriteAllText((Resolve-Path $manifest), $stamped)
 
       - name: Build the VSIX, with the server and the templates bundled
         env:
