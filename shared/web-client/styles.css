@@ -4131,6 +4131,27 @@ a.error-location:hover, a.problems-link:hover, a.frame-link:hover {
   color: var(--link);
 }
 
+/* The font editor's own buttons, boxes and lists take the panel's theme (in every designer, whatever its other popups
+   do). :where() keeps this at no specificity, so the classes above win. */
+:where(.font-editor) :where(button, select, input) {
+  box-sizing: border-box;
+  min-height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 2px;
+  background: var(--control-background);
+  color: inherit;
+  font: inherit;
+}
+
+:where(.font-editor) :where(button) {
+  cursor: pointer;
+}
+
+:where(.font-editor) :where(button:hover:not(:disabled)) {
+  background: var(--hover);
+}
+
 /* The FontFamily row's "Aa" and the Font row under the Text block. */
 .prop-font {
   position: relative;
