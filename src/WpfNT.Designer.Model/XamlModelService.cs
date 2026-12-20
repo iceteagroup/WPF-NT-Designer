@@ -528,7 +528,72 @@ public sealed class XamlModelService : ModelService
         if (scopes.Count == 0 && state.Document.Text != Document.Text)
         {
             Committed?.Invoke(new ModelCommit(scope.Description, state.Document.Text, Document.Text));
+            Notify(scope.Description, state);
         }
+    }
+
+    /// <summary>
+    /// Gets or sets what happens when a handler of <see cref="ModelService.ModelChanged"/> or of an item's
+    /// <see cref="System.ComponentModel.INotifyPropertyChanged.PropertyChanged"/> throws, as
+    /// <see cref="ContextItemManager.CallbackFailed"/>; with none, the exception goes to the code that completed the scope.
+    /// </summary>
+    public Func<Type, Exception, bool>? CallbackFailed { get; set; }
+
+    /// <summary>
+    /// Tells what an outermost scope changed (<see cref="ModelService.ModelChanged"/>, then each changed item's
+    /// PropertyChanged): the items whose elements it inserted, those whose elements it removed, and the attributes
+    /// and property elements it changed on the elements that stay, found by comparing the text before and after.
+    /// </summary>
+    private void Notify(string description, ScopeState state)
+    {
+        Dictionary<int, XamlElement> before = state.Document.Elements.ToDictionary(e => e.Span.Start);
+        Dictionary<int, XamlElement> after = Document.Elements.ToDictionary(e => e.Span.Start);
+        List<ModelItem> added = [.. tracked.Where(i => i.IsAttached && !state.Starts.ContainsKey(i) && after.TryGetValue(i.Start, out XamlElement? e) && !e.IsPropertyElement)];
+        List<ModelItem> removed = [.. state.Starts.Where(s => !s.Key.IsAttached && before.TryGetValue(s.Value, out XamlElement? e) && !e.IsPropertyElement).Select(s => s.Key)];
+        List<(XamlModelItem Item, ModelProperty Property)> changed = [];
+        foreach ((XamlModelItem item, int start) in state.Starts)
+        {
+            if (!item.IsAttached || !before.TryGetValue(start, out XamlElement? old) || !after.TryGetValue(item.Start, out XamlElement? now) || now.IsPropertyElement)
+            {
+                continue;
+            }
+
+            foreach (string name in ChangedMembers(state.Document, old, Document, now))
+            {
+                changed.Add((item, item.Properties.Find(XamlModelItem.IdentifierOf(item, name))));
+            }
+        }
+
+        // Told whenever the text changed, also when no item was added or removed and no property changed (an element
+        // moved to another parent, text content edited).
+        OnModelChanged(new ModelChangedEventArgs(description, added, removed, changed.Select(c => c.Property)), CallbackFailed);
+        foreach ((XamlModelItem item, ModelProperty property) in changed)
+        {
+            item.NotifyPropertyChanged(property.Name, CallbackFailed);
+        }
+    }
+
+    // The attributes (without namespace declarations and the designer's marker) and the property elements whose text
+    // differs between two versions of an element.
+    private static IEnumerable<string> ChangedMembers(XamlDocument oldDocument, XamlElement old, XamlDocument newDocument, XamlElement now)
+    {
+        static bool Member(string name) => !name.StartsWith("xmlns", StringComparison.Ordinal) && name != Marker;
+        Dictionary<string, string> oldAttributes = old.Attributes.Where(a => Member(a.Name)).GroupBy(a => a.Name).ToDictionary(g => g.Key, g => g.First().Value);
+        Dictionary<string, string> newAttributes = now.Attributes.Where(a => Member(a.Name)).GroupBy(a => a.Name).ToDictionary(g => g.Key, g => g.First().Value);
+        Dictionary<string, string> oldElements = old.Elements.Where(e => e.IsPropertyElement).GroupBy(e => e.Name).ToDictionary(g => g.Key, g => oldDocument.Text.Substring(g.First().Span.Start, g.First().Span.Length));
+        Dictionary<string, string> newElements = now.Elements.Where(e => e.IsPropertyElement).GroupBy(e => e.Name).ToDictionary(g => g.Key, g => newDocument.Text.Substring(g.First().Span.Start, g.First().Span.Length));
+        IEnumerable<string> Differ(Dictionary<string, string> a, Dictionary<string, string> b) =>
+            a.Keys.Union(b.Keys).Where(k => !a.TryGetValue(k, out string? x) || !b.TryGetValue(k, out string? y) || x != y);
+        return Differ(oldAttributes, newAttributes).Concat(Differ(oldElements, newElements).Select(n => PropertyElementMember(now, n))).Distinct();
+    }
+
+    // A property element's member as an attribute would name it: Grid.RowDefinitions on a Grid is RowDefinitions.
+    private static string PropertyElementMember(XamlElement owner, string name)
+    {
+        int colon = name.IndexOf(':', StringComparison.Ordinal);
+        string local = colon < 0 ? name : name[(colon + 1)..];
+        int dot = local.IndexOf('.', StringComparison.Ordinal);
+        return dot > 0 && local[..dot] == owner.LocalName ? local[(dot + 1)..] : name;
     }
 
     private sealed record ScopeState(XamlDocument Document, Dictionary<XamlModelItem, int> Starts);

@@ -119,6 +119,27 @@ public sealed class XamlModelItem : ModelItem
 
     internal void Detach() => Start = -1;
 
+    /// <summary>Raises <see cref="ModelItem.PropertyChanged"/> (the model tells it once a scope completed).</summary>
+    internal void NotifyPropertyChanged(string propertyName, Func<Type, Exception, bool>? failed) => OnPropertyChanged(propertyName, failed);
+
+    /// <summary>
+    /// The identifier of a member as written on the element (an attribute's name, <c>Grid.Row</c>), as
+    /// <see cref="Properties"/> enumerates them: an attached property's owner is resolved through the schema.
+    /// </summary>
+    internal static PropertyIdentifier IdentifierOf(XamlModelItem item, string name)
+    {
+        int dot = name.IndexOf('.', StringComparison.Ordinal);
+        int colon = name.IndexOf(':', StringComparison.Ordinal);
+        if (dot < 0)
+        {
+            return PropertyIdentifier.Of(name);
+        }
+
+        string ownerName = name[(colon + 1)..dot];
+        Type? owner = item.IsAttached ? item.service.ResolveOwner(item.Element, name[..Math.Max(colon, 0)], ownerName) : null;
+        return owner is null ? PropertyIdentifier.Of(name) : PropertyIdentifier.Attached(owner, name[(dot + 1)..]);
+    }
+
     /// <inheritdoc/>
     public override void ChangeType(Type itemType)
     {

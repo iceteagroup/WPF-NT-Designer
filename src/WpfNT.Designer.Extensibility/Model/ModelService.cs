@@ -29,6 +29,22 @@ public abstract class ModelService
     /// the default namespace (<c>{wpf:Binding Name}</c>).
     /// </summary>
     public virtual string WpfQualifier => string.Empty;
+
+    /// <summary>
+    /// Raised after an outermost editing scope completed with changes (API 1.1): the items added and removed and the
+    /// properties changed. Every change goes through the model, so a designer hears of the user's edits too (a property
+    /// set in the grid, an element dragged or deleted). A handler that changes the model makes a change of its own (an
+    /// undo step after this one). A handler that throws is reported as a failure of the extension that wrote it, and the
+    /// others are still called. The designer loads the document again after each change: subscribe again from the new
+    /// <see cref="EditingContext"/> (<see cref="ServiceManager.Subscribe{TService}(Action{TService})"/>).
+    /// </summary>
+    public event EventHandler<ModelChangedEventArgs>? ModelChanged;
+
+    /// <summary>Raises <see cref="ModelChanged"/>.</summary>
+    /// <param name="e">What changed.</param>
+    /// <param name="failed">Told of a handler that throws (see <see cref="ContextItemManager.CallbackFailed"/>); null lets the exception through.</param>
+    protected void OnModelChanged(ModelChangedEventArgs e, Func<Type, Exception, bool>? failed = null)
+        => Callbacks.Raise(ModelChanged, h => h(this, e), failed, h => ModelChanged -= h);
 }
 
 /// <summary>Options for <see cref="ModelFactory.CreateItem(EditingContext, Type, CreateOptions)"/>.</summary>

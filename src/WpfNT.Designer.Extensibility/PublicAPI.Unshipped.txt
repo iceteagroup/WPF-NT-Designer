@@ -13,3 +13,17 @@ WpfNT.Designer.Extensibility.Interaction.SnapLineType.Left = 0 -> WpfNT.Designer
 WpfNT.Designer.Extensibility.Interaction.SnapLineType.Right = 1 -> WpfNT.Designer.Extensibility.Interaction.SnapLineType
 WpfNT.Designer.Extensibility.Interaction.SnapLineType.Top = 2 -> WpfNT.Designer.Extensibility.Interaction.SnapLineType
 virtual WpfNT.Designer.Extensibility.Interaction.SnapLineProvider.GetSnapLines(WpfNT.Designer.Extensibility.Model.ModelItem! item) -> System.Collections.Generic.IEnumerable<WpfNT.Designer.Extensibility.Interaction.SnapLine!>!
+WpfNT.Designer.Extensibility.Model.ModelChangedEventArgs
+WpfNT.Designer.Extensibility.Model.ModelChangedEventArgs.Description.get -> string!
+WpfNT.Designer.Extensibility.Model.ModelChangedEventArgs.ItemsAdded.get -> System.Collections.Generic.IReadOnlyList<WpfNT.Designer.Extensibility.Model.ModelItem!>!
+WpfNT.Designer.Extensibility.Model.ModelChangedEventArgs.ItemsRemoved.get -> System.Collections.Generic.IReadOnlyList<WpfNT.Designer.Extensibility.Model.ModelItem!>!
+WpfNT.Designer.Extensibility.Model.ModelChangedEventArgs.ModelChangedEventArgs(string! description, System.Collections.Generic.IEnumerable<WpfNT.Designer.Extensibility.Model.ModelItem!>! itemsAdded, System.Collections.Generic.IEnumerable<WpfNT.Designer.Extensibility.Model.ModelItem!>! itemsRemoved, System.Collections.Generic.IEnumerable<WpfNT.Designer.Extensibility.Model.ModelProperty!>! propertiesChanged) -> void
+WpfNT.Designer.Extensibility.Model.ModelChangedEventArgs.PropertiesChanged.get -> System.Collections.Generic.IReadOnlyList<WpfNT.Designer.Extensibility.Model.ModelProperty!>!
+WpfNT.Designer.Extensibility.Model.ModelItem.OnPropertyChanged(string! propertyName, System.Func<System.Type!, System.Exception!, bool>? failed = null) -> void
+WpfNT.Designer.Extensibility.Model.ModelItem.PropertyChanged -> System.ComponentModel.PropertyChangedEventHandler?
+WpfNT.Designer.Extensibility.Model.ModelService.ModelChanged -> System.EventHandler<WpfNT.Designer.Extensibility.Model.ModelChangedEventArgs!>?
+WpfNT.Designer.Extensibility.Model.ModelService.OnModelChanged(WpfNT.Designer.Extensibility.Model.ModelChangedEventArgs! e, System.Func<System.Type!, System.Exception!, bool>? failed = null) -> void
+WpfNT.Designer.Extensibility.ServiceManager.CallbackFailed.get -> System.Func<System.Type!, System.Exception!, bool>?
+WpfNT.Designer.Extensibility.ServiceManager.CallbackFailed.set -> void
+WpfNT.Designer.Extensibility.ServiceManager.Subscribe<TService>(System.Action<TService!>! callback) -> void
+WpfNT.Designer.Extensibility.ServiceManager.Unsubscribe<TService>(System.Action<TService!>! callback) -> void

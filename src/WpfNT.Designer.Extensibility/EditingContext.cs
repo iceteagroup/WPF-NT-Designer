@@ -27,8 +27,9 @@ public class EditingContext
 public sealed class ServiceManager
 {
     private readonly Dictionary<Type, object> services = [];
+    private readonly Dictionary<Type, List<(Delegate Callback, Action<object> Call)>> subscribers = [];
 
-    /// <summary>Publishes a service; replaces an earlier service of the same type.</summary>
+    /// <summary>Publishes a service; replaces an earlier service of the same type, and calls its subscribers.</summary>
     /// <typeparam name="TService">The service type.</typeparam>
     /// <param name="instance">The service.</param>
     public void Publish<TService>(TService instance)
@@ -36,6 +37,77 @@ public sealed class ServiceManager
     {
         ArgumentNullException.ThrowIfNull(instance);
         services[typeof(TService)] = instance;
+        if (subscribers.TryGetValue(typeof(TService), out List<(Delegate Callback, Action<object> Call)>? list))
+        {
+            foreach ((Delegate callback, Action<object> call) in list.ToArray())
+            {
+                Call(list, callback, call, instance);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Calls back with a service (API 1.1): at once when it is published, and whenever it is published again. The
+    /// designer publishes the <see cref="Model.ModelService"/> of each load of the document.
+    /// </summary>
+    /// <typeparam name="TService">The service type.</typeparam>
+    /// <param name="callback">The callback.</param>
+    public void Subscribe<TService>(Action<TService> callback)
+        where TService : class
+    {
+        ArgumentNullException.ThrowIfNull(callback);
+        if (!subscribers.TryGetValue(typeof(TService), out List<(Delegate Callback, Action<object> Call)>? list))
+        {
+            subscribers[typeof(TService)] = list = [];
+        }
+
+        Action<object> call = service => callback((TService)service);
+        list.Add((callback, call));
+        if (services.TryGetValue(typeof(TService), out object? current))
+        {
+            Call(list, callback, call, current);
+        }
+    }
+
+    /// <summary>Stops calling back a callback given to <see cref="Subscribe{TService}(Action{TService})"/> (API 1.1).</summary>
+    /// <typeparam name="TService">The service type.</typeparam>
+    /// <param name="callback">The callback.</param>
+    public void Unsubscribe<TService>(Action<TService> callback)
+        where TService : class
+    {
+        ArgumentNullException.ThrowIfNull(callback);
+        if (subscribers.TryGetValue(typeof(TService), out List<(Delegate Callback, Action<object> Call)>? list))
+        {
+            list.RemoveAll(s => s.Callback.Equals(callback));
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets what happens when a subscriber throws (API 1.1), as <see cref="ContextItemManager.CallbackFailed"/>:
+    /// the type that declares the callback and the exception; false unsubscribes it. With no handler, the exception goes
+    /// to the caller of <see cref="Publish{TService}(TService)"/> or <see cref="Subscribe{TService}(Action{TService})"/>.
+    /// </summary>
+    public Func<Type, Exception, bool>? CallbackFailed { get; set; }
+
+    private void Call(List<(Delegate Callback, Action<object> Call)> list, Delegate callback, Action<object> call, object service)
+    {
+        if (CallbackFailed is null)
+        {
+            call(service);
+            return;
+        }
+
+        try
+        {
+            call(service);
+        }
+        catch (Exception e)
+        {
+            if (!CallbackFailed(Model.Callbacks.OwnerOf(callback), e))
+            {
+                list.RemoveAll(s => ReferenceEquals(s.Callback, callback));
+            }
+        }
     }
 
     /// <summary>Gets a service, or null when it is not published.</summary>

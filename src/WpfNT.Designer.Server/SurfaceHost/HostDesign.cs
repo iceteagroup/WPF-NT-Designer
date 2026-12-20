@@ -45,8 +45,18 @@ internal sealed class HostDesign
             features.ReportFailure(type, e);
             return !features.IsDisabled(type);
         };
+        Context.Services.CallbackFailed = (type, e) =>
+        {
+            features.ReportFailure(type, e);
+            return !features.IsDisabled(type);
+        };
         Model = new XamlModelService(document, Context, item => item.LoadIndex >= 0 && live.TryGetValue(item.LoadIndex, out FrameworkElement? fe) ? new LiveView(fe, this) : null,
             localAssembly: XamlLoader.LocalAssemblyFor(path));
+        Model.CallbackFailed = (type, e) =>
+        {
+            features.ReportFailure(type, e);
+            return !features.IsDisabled(type);
+        };
         menus = new MenuView(document, load.Nodes, root);
         Commands = new DesignCommands(Model, features);
     }

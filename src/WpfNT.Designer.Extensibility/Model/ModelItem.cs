@@ -8,8 +8,20 @@ namespace WpfNT.Designer.Extensibility.Model;
 /// change becomes a minimal text edit of the source, and changes inside one <see cref="ModelEditingScope"/> are one
 /// undo step. A model item stays valid across edits until its element is removed.
 /// </summary>
-public abstract class ModelItem
+public abstract class ModelItem : System.ComponentModel.INotifyPropertyChanged
 {
+    /// <summary>
+    /// Raised after an editing scope that set or cleared a property of this item completed (API 1.1), with the property's
+    /// name as written in XAML (<see cref="ModelProperty.Name"/>: <c>Width</c>, <c>Grid.Row</c>).
+    /// </summary>
+    public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>Raises <see cref="PropertyChanged"/>.</summary>
+    /// <param name="propertyName">The property's name.</param>
+    /// <param name="failed">Told of a handler that throws (see <see cref="ContextItemManager.CallbackFailed"/>); null lets the exception through.</param>
+    protected void OnPropertyChanged(string propertyName, Func<Type, Exception, bool>? failed = null)
+        => Callbacks.Raise(PropertyChanged, h => h(this, new System.ComponentModel.PropertyChangedEventArgs(propertyName)), failed, h => PropertyChanged -= h);
+
     /// <summary>Gets the CLR type of the element.</summary>
     public abstract Type ItemType { get; }
 
