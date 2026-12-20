@@ -6,7 +6,9 @@ it (paths are relative to this repository unless they name another one). The ven
 [EXTENSIBILITY.md](EXTENSIBILITY.md); this document is the "how it works" companion and should not duplicate its API
 table.
 
-Checked against `main` at `292d903` (December 2026). Extensibility API 1.1 (frozen 1.x surface), protocol version 1
+Checked against `main` at `292d903` (December 2026). Extensibility API 1.1 (frozen 1.x surface). The change notifications
+in section 9.3 are described as on branch `claude/project-thread-ckibs9` (`576a54c`), which adds them to 1.1 and **is not
+merged to `main` yet**: check that it has merged before publishing. Protocol version 1
 (`src/WpfNT.Designer.Protocol/ProtocolInfo.cs`).
 
 ---
@@ -203,10 +205,12 @@ Lookup walks the type hierarchy: the type's own providers first, then its base t
   zoom, visible area and template scope; `Subscribe<T>` calls back on each change).
 - **The context belongs to one load.** After a reload (an edit, a rebuild) providers get a new context; tool and view
   carry over and the selection is sent again.
-- **Not in the API:** there is no model-changed notification. `ModelService` has no `ModelChanged` event and
-  `ModelItem` no `PropertyChanged`, as Visual Studio's API has. A provider learns about changes only through context
-  items, or by being asked again after a reload. This is the WPF counterpart of the WinForms designer's silent
-  `IComponentChangeService` events.
+- **Change notifications (1.1, gap-fix branch).** `ModelService.ModelChanged` (`ModelChangedEventArgs`: the items
+  added and removed and the properties changed) and `ModelItem.PropertyChanged` fire once per outermost editing scope,
+  the user's own edits included. `ServiceManager.Subscribe<T>` / `Unsubscribe<T>` call back when a service is
+  published (at once if it already is), and `ServiceManager.CallbackFailed` reports a subscriber that throws. The
+  document is loaded again after each change, so a provider subscribes from the context it is given. On `main` none
+  of these exist.
 - `System.ComponentModel.Design` services (`IDesignerHost`, `ISelectionService`, `IComponentChangeService`) are
   **not** offered: the XAML designers do not use that model.
 
@@ -231,7 +235,7 @@ A design assembly that cannot load is reported the same way, and the document st
 ### 9.6 Versioning
 
 API version 1 is **frozen**: `PublicAPI.Shipped.txt` lists the surface and the public API analyzers fail the build on
-any unlisted change. 1.x only adds (1.1 added `SnapLineProvider`, `SnapLine`, `SnapLineType`); the assembly version
+any unlisted change. 1.x only adds (1.1 added `SnapLineProvider`, `SnapLine`, `SnapLineType`, and on the gap-fix branch the change notifications of 9.3); the assembly version
 stays `1.0.0.0`, so a design assembly built against any 1.x loads in every later 1.x. An architecture test checks that
 `PublicAPI.Unshipped.txt` has no abstract member and no member of a 1.0 interface. There is no vendor analyzer like
 WinForms-NT's WFDA rules.
@@ -252,7 +256,8 @@ subset covers:
 | `ContextMenuProvider`, `MenuAction` | Same |
 | `DefaultInitializer` | Same |
 | `PropertyValueEditor`, `ExtendedPropertyValueEditor`, `DialogPropertyValueEditor`, `CategoryEditor` | Same; templates are WPF-NT elements rendered by the designer |
-| Tasks, `Task`/`ToolCommand`, custom `Tool`s, `ModelService.ModelChanged`, `ModelItem.PropertyChanged` | Not available |
+| `ModelService.ModelChanged`, `ModelItem.PropertyChanged` | Same names (1.1, gap-fix branch) |
+| Tasks, `Task`/`ToolCommand`, custom `Tool`s | Not available |
 
 Point the writer at `samples/ThirdPartyControl` (a vendor control and its design assembly) and
 `samples/CustomControls/Design` (a project's own design assembly) as reference ports. The mapping above is by name;
@@ -274,7 +279,7 @@ rendered PNG, bulk edits, opening documents), found through a discovery file (`M
 | Hide while dragging | Empty `Control.Region` | `Opacity = 0` | `Opacity = 0` |
 | After an edit | Full reload from text | In place when possible, else reload | Full reload every time (`SurfaceHostMain.cs` answers `InPlace = false`; MAUI's `docs/PLAN.md` lists incremental reload as done in M3) |
 | Extensibility | WinForms designer model: declarative `ControlDesigner`, input adorners, drop slots, `PropertyEditor` | XAML designer model (this document) | Same API on MAUI types (`View`, `VisualElement`, `Microsoft.Maui.Graphics`) |
-| Design-time services | `System.ComponentModel.Design` interfaces; change events and `LoadComplete` do not fire | `EditingContext` services and context items; no model-changed event | Same as WPF |
+| Design-time services | `System.ComponentModel.Design` interfaces, change events, menu commands, event binding (gap-fix branch) | `EditingContext`; `ModelChanged`, `PropertyChanged` and service subscriptions in 1.1 (gap-fix branch) | Same as WPF |
 | API versioning | Levels 1 to 3 with `design/<level>/` folders | Frozen 1.x | Frozen 1.x |
 | Vendor analyzer | WFDA001 to 006 | None | None |
 | Stack-specific | Component tray, inheritance, localizable forms, VB | Template editing scope, resources panel, `d:` design-time values, rotate and skew adorners, VB code-behind | MAUI preview (device, platform, idiom, theme), Shell and page roots, App.xaml resources |
