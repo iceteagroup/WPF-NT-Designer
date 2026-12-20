@@ -6,9 +6,8 @@ it (paths are relative to this repository unless they name another one). The ven
 [EXTENSIBILITY.md](EXTENSIBILITY.md); this document is the "how it works" companion and should not duplicate its API
 table.
 
-Checked against `main` at `292d903` (December 2026). Extensibility API 1.1 (frozen 1.x surface). The change notifications
-in section 9.3 are described as on branch `claude/project-thread-ckibs9` (`576a54c`), which adds them to 1.1 and **is not
-merged to `main` yet**: check that it has merged before publishing. Protocol version 1
+Checked against `main` at `576a54c` (December 2026). Extensibility API 1.1 (frozen 1.x surface). The change notifications
+in section 9.3 are part of 1.1 and on `main` since `576a54c`. Protocol version 1
 (`src/WpfNT.Designer.Protocol/ProtocolInfo.cs`).
 
 ---
@@ -205,7 +204,7 @@ Lookup walks the type hierarchy: the type's own providers first, then its base t
   zoom, visible area and template scope; `Subscribe<T>` calls back on each change).
 - **The context belongs to one load.** After a reload (an edit, a rebuild) providers get a new context; tool and view
   carry over and the selection is sent again.
-- **Change notifications (1.1, gap-fix branch).** `ModelService.ModelChanged` (`ModelChangedEventArgs`: the items
+- **Change notifications (1.1).** `ModelService.ModelChanged` (`ModelChangedEventArgs`: the items
   added and removed and the properties changed) and `ModelItem.PropertyChanged` fire once per outermost editing scope,
   the user's own edits included. `ServiceManager.Subscribe<T>` / `Unsubscribe<T>` call back when a service is
   published (at once if it already is), and `ServiceManager.CallbackFailed` reports a subscriber that throws. The
@@ -235,7 +234,7 @@ A design assembly that cannot load is reported the same way, and the document st
 ### 9.6 Versioning
 
 API version 1 is **frozen**: `PublicAPI.Shipped.txt` lists the surface and the public API analyzers fail the build on
-any unlisted change. 1.x only adds (1.1 added `SnapLineProvider`, `SnapLine`, `SnapLineType`, and on the gap-fix branch the change notifications of 9.3); the assembly version
+any unlisted change. 1.x only adds (1.1 added `SnapLineProvider`, `SnapLine`, `SnapLineType`, and the change notifications of 9.3); the assembly version
 stays `1.0.0.0`, so a design assembly built against any 1.x loads in every later 1.x. An architecture test checks that
 `PublicAPI.Unshipped.txt` has no abstract member and no member of a 1.0 interface. There is no vendor analyzer like
 WinForms-NT's WFDA rules.
@@ -256,7 +255,7 @@ subset covers:
 | `ContextMenuProvider`, `MenuAction` | Same |
 | `DefaultInitializer` | Same |
 | `PropertyValueEditor`, `ExtendedPropertyValueEditor`, `DialogPropertyValueEditor`, `CategoryEditor` | Same; templates are WPF-NT elements rendered by the designer |
-| `ModelService.ModelChanged`, `ModelItem.PropertyChanged` | Same names (1.1, gap-fix branch) |
+| `ModelService.ModelChanged`, `ModelItem.PropertyChanged` | Same names (1.1) |
 | Tasks, `Task`/`ToolCommand`, custom `Tool`s | Not available |
 
 Point the writer at `samples/ThirdPartyControl` (a vendor control and its design assembly) and
@@ -279,7 +278,7 @@ rendered PNG, bulk edits, opening documents), found through a discovery file (`M
 | Hide while dragging | Empty `Control.Region` | `Opacity = 0` | `Opacity = 0` |
 | After an edit | Full reload from text | In place when possible, else reload | Full reload every time (`SurfaceHostMain.cs` answers `InPlace = false`; MAUI's `docs/PLAN.md` lists incremental reload as done in M3) |
 | Extensibility | WinForms designer model: declarative `ControlDesigner`, input adorners, drop slots, `PropertyEditor` | XAML designer model (this document) | Same API on MAUI types (`View`, `VisualElement`, `Microsoft.Maui.Graphics`) |
-| Design-time services | `System.ComponentModel.Design` interfaces, change events, menu commands, event binding (gap-fix branch) | `EditingContext`; `ModelChanged`, `PropertyChanged` and service subscriptions in 1.1 (gap-fix branch) | Same as WPF |
+| Design-time services | `System.ComponentModel.Design` interfaces, change events, menu commands, event binding | `EditingContext`; `ModelChanged`, `PropertyChanged` and service subscriptions in 1.1 | Same as WPF |
 | API versioning | Levels 1 to 3 with `design/<level>/` folders | Frozen 1.x | Frozen 1.x |
 | Vendor analyzer | WFDA001 to 006 | None | None |
 | Stack-specific | Component tray, inheritance, localizable forms, VB | Template editing scope, resources panel, `d:` design-time values, rotate and skew adorners, VB code-behind | MAUI preview (device, platform, idiom, theme), Shell and page roots, App.xaml resources |
