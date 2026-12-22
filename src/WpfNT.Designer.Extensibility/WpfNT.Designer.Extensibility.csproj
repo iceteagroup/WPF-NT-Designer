@@ -24,7 +24,7 @@
     <PackageProjectUrl>https://github.com/iceteagroup/WPF-NT-Designer</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <!-- The Ice Tea Group icon, as on every NT package. -->
-    <PackageIcon>iceteagroup-icon.png</PackageIcon>
+    <PackageIcon>wpf-nt-icon.png</PackageIcon>
     <Version>1.1.0</Version>
     <!-- A prerelease is packed with VersionSuffix (dotnet pack -p:VersionSuffix=preview.1): 1.0.0-preview.1. -->
     <Version Condition="'$(VersionSuffix)' != ''">$(Version)-$(VersionSuffix)</Version>
@@ -51,6 +51,6 @@
   <ItemGroup>
     <!-- The package page on nuget.org. -->
     <None Include="README.md" Pack="true" PackagePath="/" />
-    <None Include="iceteagroup-icon.png" Pack="true" PackagePath="/" />
+    <None Include="wpf-nt-icon.png" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>
