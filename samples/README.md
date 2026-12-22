@@ -1,7 +1,8 @@
 # samples
 
 Small WPF NT apps and XAML files used by tests and manual checks.
-The Phase 4 round-trip corpus (at least 20 XAML files) and `samples/ThirdPartyControl` (Phase 6) go here.
+
+`samples/ThirdPartyControl` is a control vendor's sample: a gauge control, its design assembly and an application that uses it (see its README).
 
 `samples/CustomControls` is the project used by the project-loading tests; its `Design/` folder is a design assembly with a vendor extended editor (`Badge.Shape`, Phase 16d).
 

@@ -141,7 +141,7 @@ side with the server, and only the webviews run locally. Check after changes to 
 2. Connect VS Code to it (Remote-SSH: Connect to Host…, or WSL: Connect to WSL) and open the repository folder.
 3. Open `hosts/vscode` in that remote window and press F5 ("Run Extension", `.vscode/launch.json`): the development
    extension runs on the remote side. Set `wpfNT.designer.serverPath` in the **Remote** settings of the extension
-   development window to the built `WpfNT.Designer.Server.dll` (a packaged extension comes with Phase 13).
+   development window to the built `WpfNT.Designer.Server.dll`.
 4. Open `samples/…/*.xaml` with "Open With…" → WPF NT Designer. Expect: the surface renders (frames arrive through the
    forwarded port: the Ports view lists it), selection and drags work, the Properties/Outline/Toolbox views follow
    the selection, an edit in the designer appears in the text editor ("Show XAML Source") and marks the file dirty,

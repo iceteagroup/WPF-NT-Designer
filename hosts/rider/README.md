@@ -68,7 +68,7 @@ cd hosts/rider && WPFNT_SERVER_PUBLISH=/tmp/designer-server ./gradlew buildPlugi
 
 ## Interactive testing
 
-Waits for Phase 13 (plan): `./gradlew runIde` starts Rider with the plugin; open a solution with a WPF NT project,
+`./gradlew runIde` starts Rider with the plugin; open a solution with a WPF NT project,
 open a `.xaml` file and switch to the Designer tab. Check: the surface renders; selection, drags and the tool windows
 stay in sync; an edit in the designer appears in the text tab and Ctrl+Z undoes it; Ctrl+S saves; switching Rider's
 theme switches the designer's chrome.
