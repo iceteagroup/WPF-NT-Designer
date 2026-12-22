@@ -22,8 +22,11 @@ async function main(): Promise<void> {
   // A copy of the fixture, so the tests' edits and saves never touch the repository.
   const workspace = mkdtempSync(join(tmpdir(), 'wpfnt-vscode-'));
   cpSync(join(root, 'test', 'fixture'), workspace, { recursive: true });
-  // The App folder is a project with App.xaml (Phase 16g): its design-time build needs the restore's assets file.
-  execFileSync('dotnet', ['restore', join(workspace, 'App', 'App.csproj'), '-v', 'q'], { stdio: 'inherit' });
+  // The views' project, and the App folder's with App.xaml (Phase 16g): the bundled server loads WPF NT from the
+  // project's restore, and a design-time build needs its assets file.
+  for (const project of [join(workspace, 'Views.csproj'), join(workspace, 'App', 'App.csproj')]) {
+    execFileSync('dotnet', ['restore', project, '-v', 'q'], { stdio: 'inherit' });
+  }
   // The designer's settings (Choose Items, toolbox.json) in a folder of the tests' own, so the results never depend
   // on (or change) the toolbox chosen on this machine.
   const settings = mkdtempSync(join(tmpdir(), 'wpfnt-vscode-settings-'));

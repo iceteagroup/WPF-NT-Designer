@@ -5,6 +5,11 @@
     <EnableDefaultItems>false</EnableDefaultItems>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The designer loads WPF NT from the project (it ships none): the newest packages, assemblies only as files. -->
+    <PackageReference Include="IceTeaGroup.WPF-NT" Version="*-*" ExcludeAssets="all" />
+    <PackageReference Include="IceTeaGroup.SystemDrawing-NT" Version="*-*" ExcludeAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
     <ApplicationDefinition Include="App.xaml" />
   </ItemGroup>
 </Project>

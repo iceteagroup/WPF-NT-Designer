@@ -539,10 +539,13 @@ public sealed class BuiltInTests : IDisposable
     public Task GroupAndUngroupKeepTheElementsText() => On(() =>
     {
         var doc = new LiveDocument(Loose);
+        // The group's size is the elements' union, which depends on the system's fonts (the CheckBox sizes to its text).
+        Rect union = Rect.Union(doc.Model.FromName("b")!.View!.Bounds, doc.Model.FromName("c")!.View!.Bounds);
+        string size = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Width=\"{Math.Round(union.Width)}\" Height=\"{Math.Round(union.Height)}\"");
         doc.Commands.Group([doc.IndexOf("b"), doc.IndexOf("c")], typeof(Grid));
         string text = doc.Text.ReplaceLineEndings("\n");
-        Assert.Contains("""
-                <Grid Margin="40,60,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Width="95" Height="65">
+        Assert.Contains($"""
+                <Grid Margin="40,60,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" {size}>
                     <Button x:Name="b" Content="Button" Width="75" HorizontalAlignment="Left" VerticalAlignment="Top"/>
                     <CheckBox x:Name="c" Content="CheckBox" Margin="20,50,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
                 </Grid>

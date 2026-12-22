@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The project of the views in this folder (View.xaml...). runTest restores it. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDefaultItems>false</EnableDefaultItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The designer loads WPF NT from the project (it ships none): the newest packages, assemblies only as files. -->
+    <PackageReference Include="IceTeaGroup.WPF-NT" Version="*-*" ExcludeAssets="all" />
+    <PackageReference Include="IceTeaGroup.SystemDrawing-NT" Version="*-*" ExcludeAssets="all" />
+  </ItemGroup>
+</Project>

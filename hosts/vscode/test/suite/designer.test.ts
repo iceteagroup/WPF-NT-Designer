@@ -393,7 +393,7 @@ describe('WPF NT Designer for VS Code', () => {
     await probe.request('artboard/setPreferences', { artboardBackground: 'checkerboard' });
     assert.match(readFileSync(join(settings, 'designer.json'), 'utf8'), /"artboardBackground": "checkerboard"/);
     const read = await probe.request<{ artboardBackground: string; hasProject: boolean }>('artboard/preferences', {});
-    assert.deepEqual([read.artboardBackground, read.hasProject], ['checkerboard', false]);
+    assert.deepEqual([read.artboardBackground, read.hasProject], ['checkerboard', true]);
     await probe.request('artboard/setPreferences', { artboardBackground: 'plain' });
   });
 
