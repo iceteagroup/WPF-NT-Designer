@@ -23,6 +23,9 @@ internal static partial class ProjectFramework
     /// <summary>The variable that gives a surface host process its server's WPF NT folder.</summary>
     public const string EnvironmentVariable = "WPFNT_DESIGNER_FRAMEWORK";
 
+    /// <summary>The variable that gives a surface host process its server's SystemDrawing-NT folder.</summary>
+    public const string DrawingEnvironmentVariable = "WPFNT_DESIGNER_DRAWING";
+
     private const string PackageId = "IceTeaGroup.WPF-NT";
 
     private static string? folder;
@@ -52,12 +55,52 @@ internal static partial class ProjectFramework
         Environment.SetEnvironmentVariable(EnvironmentVariable, folder);
         // WPF NT's own assemblies, then SystemDrawing-NT's (System.Drawing.Managed): a package of its own that the
         // WPF NT package depends on.
-        string[] folders = DrawingFolder(folder) is { } drawing ? [folder, drawing] : [folder];
+        string? drawing = Environment.GetEnvironmentVariable(DrawingEnvironmentVariable) is { Length: > 0 } givenDrawing && Directory.Exists(givenDrawing)
+            ? givenDrawing
+            : FindDrawing(folder, project is not null && File.Exists(project) ? Path.GetFullPath(project) : null);
+        if (drawing is not null)
+        {
+            Environment.SetEnvironmentVariable(DrawingEnvironmentVariable, drawing);
+        }
+
+        string[] folders = drawing is not null ? [folder, drawing] : [folder];
         AssemblyLoadContext.Default.Resolving += (context, name) =>
             name.Name is { } n && folders.Select(f => Path.Combine(f, n + ".dll")).FirstOrDefault(File.Exists) is { } path ? context.LoadFromAssemblyPath(path) : null;
     }
 
     private const string DrawingPackageId = "IceTeaGroup.SystemDrawing-NT";
+
+    /// <summary>
+    /// The lib/net10.0 folder of the SystemDrawing-NT package the project uses: the version its restore chose (the WPF NT
+    /// SDK references the newest one, so it can be newer than the one the WPF NT package names), else the version the WPF
+    /// NT package names; when neither is there, the project is restored once.
+    /// </summary>
+    /// <param name="wpfNt">The folder of the WPF NT assemblies.</param>
+    /// <param name="project">The project file, or null.</param>
+    internal static string? FindDrawing(string wpfNt, string? project)
+    {
+        if (project is null)
+        {
+            return DrawingFolder(wpfNt);
+        }
+
+        string assets = Path.Combine(Path.GetDirectoryName(project)!, "obj", "project.assets.json");
+        if (RestoredDrawing(assets) is { } restored)
+        {
+            return restored;
+        }
+
+        if (DrawingFolder(wpfNt) is { } named)
+        {
+            return named;
+        }
+
+        Restore(project);
+        return RestoredDrawing(assets);
+    }
+
+    private static string? RestoredDrawing(string assets) =>
+        FromAssets(assets, DrawingPackageId) is { } drawing && Directory.Exists(drawing) ? drawing : null;
 
     /// <summary>
     /// The lib/net10.0 folder of the SystemDrawing-NT package the WPF NT package in <paramref name="wpfNt"/> depends on
@@ -126,8 +169,8 @@ internal static partial class ProjectFramework
         return SdkVersion(project) is { } version ? Path.Combine(PackageRoot(), PackageId.ToLowerInvariant(), version.ToLowerInvariant(), "lib", "net10.0") : null;
     }
 
-    /// <summary>The package's lib/net10.0 folder from a restore's assets file (a PackageReference to it), or null.</summary>
-    internal static string? FromAssets(string assets)
+    /// <summary>A package's lib/net10.0 folder (WPF NT's by default) from a restore's assets file, or null.</summary>
+    internal static string? FromAssets(string assets, string packageId = PackageId)
     {
         try
         {
@@ -136,7 +179,7 @@ internal static partial class ProjectFramework
             string? packages = root.GetProperty("packageFolders").EnumerateObject().Select(p => p.Name).FirstOrDefault();
             foreach (JsonProperty library in root.GetProperty("libraries").EnumerateObject())
             {
-                if (packages is not null && library.Name.StartsWith(PackageId + "/", StringComparison.OrdinalIgnoreCase) && library.Value.TryGetProperty("path", out JsonElement path))
+                if (packages is not null && library.Name.StartsWith(packageId + "/", StringComparison.OrdinalIgnoreCase) && library.Value.TryGetProperty("path", out JsonElement path))
                 {
                     return Path.GetFullPath(Path.Combine(packages, path.GetString()!, "lib", "net10.0"));
                 }
