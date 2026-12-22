@@ -27,7 +27,8 @@ namespace WpfNT.Designer.VisualStudio;
 // selected in Solution Explorer loads the package in the background, so its query decides whether the command shows.
 [ProvideUIContextRule(PackageIds.XamlSelectedContextGuidString, name: "XAML file selected", expression: "Xaml", termNames: new[] { "Xaml" }, termValues: new[] { @"HierSingleSelectionName:\.xaml$" })]
 [ProvideAutoLoad(PackageIds.XamlSelectedContextGuidString, PackageAutoLoadFlags.BackgroundLoad)]
-[ProvideOptionPage(typeof(DesignerOptions), "WPF NT Designer", "General", 0, 0, true)]
+[ProvideOptionPage(typeof(DesignerOptions), "WPF NT Designer", "General", 0, 0, true, IsInUnifiedSettings = true)]
+[ProvideSettingsManifest]
 [ProvideEditorFactory(typeof(DesignerEditorFactory), 110, TrustLevel = __VSEDITORTRUSTLEVEL.ETL_AlwaysTrusted)]
 [ProvideEditorExtension(typeof(DesignerEditorFactory), ".xaml", 0x10, NameResourceID = 110)]
 [ProvideEditorLogicalView(typeof(DesignerEditorFactory), VSConstants.LOGVIEWID.Designer_string)]
@@ -41,6 +42,7 @@ public sealed class DesignerPackage : AsyncPackage
     private static readonly Guid OutputPaneGuid = new("4f6a1f2e-6b0e-4d8b-9a55-2a3a0f1c7e07");
     private IVsOutputWindowPane? output;
     private ServerManager? servers;
+    private UnifiedOptions? unifiedOptions;
     private bool panelsShown;
     private FrontDocumentWatcher? front;
 
@@ -130,6 +132,7 @@ public sealed class DesignerPackage : AsyncPackage
         }
 
         var options = (DesignerOptions)GetDialogPage(typeof(DesignerOptions));
+        AttachSettings(options);
         servers = new ServerManager(line => output?.OutputStringThreadSafe(line + Environment.NewLine), () => options.Mcp, () => options.Snapping);
         Snapping = new SnapMirror(() => options.Snapping, settings => WriteSnappingAsync(options, settings), line => output?.OutputStringThreadSafe(line + Environment.NewLine));
         options.Applied += () => JoinableTaskFactory.RunAsync(Snapping.ReconcileAsync).FileAndForget("WpfNT.Designer/Snapping");
@@ -189,7 +192,28 @@ public sealed class DesignerPackage : AsyncPackage
         options.SnapToSnapLines = settings.SnapToSnapLines;
         options.ShowGrid = settings.ShowGrid;
         options.GridSize = settings.GridSize;
-        options.SaveSettingsToStorage();
+        if (unifiedOptions is null)
+        {
+            options.SaveSettingsToStorage();
+        }
+        else
+        {
+            unifiedOptions.Save();
+        }
+    }
+
+    // The options in Visual Studio 2026's Options page (registration.json); where it is not there, the older dialog's stay.
+    private void AttachSettings(DesignerOptions options)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        try
+        {
+            unifiedOptions = UnifiedOptions.Attach(this, options, options.RaiseApplied, Log);
+        }
+        catch (Exception e)
+        {
+            Log($"The options stay those of the older Options dialog: {e.Message}");
+        }
     }
 
     /// <summary>The designers' problems in Visual Studio's Error List.</summary>
@@ -287,6 +311,7 @@ public sealed class DesignerPackage : AsyncPackage
         if (disposing)
         {
             servers?.Dispose();
+            unifiedOptions?.Dispose();
             ErrorList?.Dispose();
             ThreadHelper.JoinableTaskFactory.Run(async () =>
             {

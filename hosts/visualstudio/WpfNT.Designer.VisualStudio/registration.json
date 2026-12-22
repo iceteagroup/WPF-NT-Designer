@@ -1,0 +1,59 @@
+{
+  "$schema": "https://aka.ms/unified-settings-experience/registration/schema",
+  "properties": {
+    "wpfNTDesigner.general.mcp.enabled": {
+      "type": "boolean",
+      "title": "Enable MCP endpoint",
+      "description": "Lets Copilot and other agents read and edit the open designers through the designer's own edit operations. The designer server adds its MCP launcher (wpf-nt-designer-mcp) to %USERPROFILE%\\.mcp.json, which Copilot in Visual Studio reads for every solution, and to the user config of the other agents found (Claude Code, Copilot CLI, Cursor, Gemini CLI, Codex). It also installs the wpf-nt agent skill (how to build WPF NT apps) in the user skills folders of Claude Code, Copilot and the other agents found, and, for Claude Code and Copilot, a rule that applies to .xaml files: change them with the designer's tools, not by editing the file. Applies to designer servers started after the change.",
+      "default": true,
+      "order": 0
+    },
+    "wpfNTDesigner.general.snapping.snapToGrid": {
+      "type": "boolean",
+      "title": "Snap to gridlines",
+      "description": "Moves and resizes on the artboard snap to the grid. Off by default.",
+      "default": false,
+      "order": 1
+    },
+    "wpfNTDesigner.general.snapping.snapToSnapLines": {
+      "type": "boolean",
+      "title": "Snap to snaplines",
+      "description": "Moves and resizes snap to the edges, margins and text baselines of nearby controls.",
+      "default": true,
+      "order": 2
+    },
+    "wpfNTDesigner.general.snapping.showGrid": {
+      "type": "boolean",
+      "title": "Show snapping grid",
+      "description": "Draws the snapping grid on the artboard.",
+      "default": false,
+      "order": 3
+    },
+    "wpfNTDesigner.general.snapping.gridSize": {
+      "type": "number",
+      "title": "Grid size",
+      "description": "The grid's spacing in design units, from 2 to 100.",
+      "default": 8,
+      "minimum": 2,
+      "maximum": 100,
+      "order": 4
+    }
+  },
+  "categories": {
+    "wpfNTDesigner": {
+      "title": "WPF NT Designer"
+    },
+    "wpfNTDesigner.general": {
+      "title": "General",
+      "legacyOptionPageId": "4f6a1f2e-6b0e-4d8b-9a55-2a3a0f1c7e0b"
+    },
+    "wpfNTDesigner.general.mcp": {
+      "title": "MCP",
+      "order": 0
+    },
+    "wpfNTDesigner.general.snapping": {
+      "title": "Snapping",
+      "order": 1
+    }
+  }
+}

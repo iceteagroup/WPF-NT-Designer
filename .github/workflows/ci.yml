@@ -250,7 +250,7 @@ jobs:
           $names = $zip.Entries.FullName
           # The server keeps its folders (its web client in wwwroot/), and both WebView2 loaders are there (Phase 15d).
           foreach ($required in 'WpfNT.Designer.VisualStudio.dll', 'WpfNT.Designer.VisualStudio.pkgdef', 'server/WpfNT.Designer.Server.dll',
-                                'server/wwwroot/index.html', 'server/wwwroot/main.js', 'Microsoft.Web.WebView2.Wpf.dll',
+                                'registration.json', 'server/wwwroot/index.html', 'server/wwwroot/main.js', 'Microsoft.Web.WebView2.Wpf.dll',
                                 'runtimes/win-x64/native/WebView2Loader.dll', 'runtimes/win-arm64/native/WebView2Loader.dll') {
             if (-not ($names | Where-Object { $_ -eq $required })) { throw "$required is missing from $($vsix.Name)." }
           }
@@ -265,6 +265,9 @@ jobs:
           $templates = $reader.ReadToEnd(); $reader.Dispose(); $zip.Dispose()
           if (-not $templates.Contains("[`$RootKey`$\TemplateEngine\Templates\IceTeaGroup.WPF-NT.Templates\$version]")) { throw "Templates.pkgdef does not register IceTeaGroup.WPF-NT.Templates $version." }
           if ($pkgdef -notmatch '"CodeBase"="\$PackageFolder\$\\WpfNT.Designer.VisualStudio.dll"') { throw "The pkgdef has no CodeBase: Visual Studio could not load the package." }
+          # The options in Visual Studio's Options page, and the older dialog's page hidden while that one is shown.
+          if ($pkgdef -notmatch '"ManifestPath"="\$PackageFolder\$\\registration.json"') { throw "The pkgdef does not register registration.json: $([regex]::Match($pkgdef, '"ManifestPath".*').Value)" }
+          if ($pkgdef -notmatch '"IsInUnifiedSettings"=dword:00000001') { throw "The pkgdef does not mark the options page as migrated: $([regex]::Match($pkgdef, '"IsInUnifiedSettings".*').Value)" }
           Copy-Item $vsix.FullName "$env:RUNNER_TEMP/WpfNT.Designer.VisualStudio.vsix"
 
       - name: Upload the VSIX

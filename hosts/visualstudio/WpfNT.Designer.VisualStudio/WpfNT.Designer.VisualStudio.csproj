@@ -45,6 +45,8 @@
     <Compile Include="../../common/*.cs" Link="Common/%(Filename)%(Extension)" />
     <None Include="source.extension.vsixmanifest" SubType="Designer" />
     <Content Include="LICENSE.txt" IncludeInVSIX="true" />
+    <!-- The options in Visual Studio's Options page (Unified Settings), registered by ProvideSettingsManifest. -->
+    <Content Include="registration.json" IncludeInVSIX="true" />
     <!-- The marketplace icon and preview, and the images the extension adds to the image service (WpfNTImages); drawn by
          tools/icons/gen-icons.mjs. -->
     <Content Include="Resources/Icon90.png;Resources/Preview200.png" IncludeInVSIX="true" />

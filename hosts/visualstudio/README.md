@@ -23,6 +23,9 @@ Outline** and **WPF NT Toolbox** tool windows open with the first designer (and 
   so the client sends Ctrl+Z / Ctrl+Y / Ctrl+S as `command` messages, which run the buffer's undo history and the
   RDT save.
 - `PanelToolWindows` are panel pages of the client (Phase 9a) attached to the active designer's document.
+- `DesignerOptions` are the options (Tools > Options > WPF NT Designer). Visual Studio's Options page shows them from
+  `registration.json`; `UnifiedOptions` fills `DesignerOptions` from it, follows its changes, and copies once the values the
+  older Options dialog saved. With the older dialog turned on in Visual Studio, `DesignerOptions` is its page.
 
 ## Build
 
