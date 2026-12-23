@@ -2,7 +2,7 @@
 // Licensed under the MIT license.
 
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, symlinkSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -34,6 +34,11 @@ async function main(): Promise<void> {
   // user configs (~/.claude.json, ~/.copilot, ~/.cursor, ~/.claude/skills…) and Install Templates writes the .NET
   // template engine's ~/.templateengine, none of which may be the user's. NuGet keeps its real package folder.
   const home = mkdtempSync(join(tmpdir(), 'wpfnt-vscode-home-'));
+  if (process.platform === 'darwin') {
+    // macOS looks for the login keychain under HOME; without one VS Code waits at start for a system dialog.
+    mkdirSync(join(home, 'Library'));
+    symlinkSync(join(homedir(), 'Library', 'Keychains'), join(home, 'Library', 'Keychains'));
+  }
   const isolatedHome = {
     HOME: home,
     USERPROFILE: home,
@@ -51,7 +56,7 @@ async function main(): Promise<void> {
     version: process.env.VSCODE_TEST_VERSION ?? '1.101.2',
     extensionDevelopmentPath: root,
     extensionTestsPath: join(__dirname, 'suite', 'index.js'),
-    launchArgs: [workspace, '--disable-extensions', '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes', `--remote-debugging-port=${debugPort}`],
+    launchArgs: [workspace, '--disable-extensions', '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes', '--use-inmemory-secretstorage', `--remote-debugging-port=${debugPort}`],
     extensionTestsEnv: { ...(server ? { WPFNT_DESIGNER_SERVER: server } : {}), ...isolatedHome, WPFNT_DESIGNER_SETTINGS_DIR: settings, WPFNT_TEST_DEBUG_PORT: String(debugPort) },
   });
 }

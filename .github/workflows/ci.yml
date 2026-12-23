@@ -145,6 +145,7 @@ jobs:
       # The extension's own tests on Windows and macOS too: @vscode/test-electron needs no xvfb there.
       - name: VS Code extension tests (Windows, macOS)
         if: runner.os != 'Linux'
+        timeout-minutes: 15  # they take 2 to 3 minutes; a VS Code that waits for a dialog must not use up the job's time
         working-directory: hosts/vscode
         shell: bash
         env:
@@ -153,6 +154,11 @@ jobs:
           npm ci
           npm run typecheck
           npm run pretest
+          # Still running after 8 minutes: a picture of the screen shows what VS Code waits for.
+          if [ "$RUNNER_OS" = macOS ]; then
+            mkdir -p "$GITHUB_WORKSPACE/artifacts/test-results"
+            (sleep 480; screencapture -x "$GITHUB_WORKSPACE/artifacts/test-results/vscode-screen.png") > /dev/null 2>&1 &
+          fi
           npm test
 
       - name: Upload the VS Code extension
