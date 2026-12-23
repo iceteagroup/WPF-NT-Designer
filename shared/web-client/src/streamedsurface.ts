@@ -244,6 +244,35 @@ export class StreamedSurface {
     this.inputChain = this.inputChain.then(() => this.send('input/pointer', params));
   }
 
+  /**
+   * Sends the wheel over the surface to the editor, for a surface shown in a dialog; an inline editor leaves the wheel
+   * to the property panel, which scrolls.
+   */
+  takeWheel(): void {
+    // WPF scrolls three lines for every wheel event, whatever its size: one event for every 50 pixels (about three
+    // lines), so a mouse's notch and a touchpad's many small steps both scroll as far as they do elsewhere.
+    const step = 50;
+    let turned = 0;
+    this.canvas.addEventListener('wheel', e => {
+      if (e.ctrlKey || e.metaKey || e.deltaY === 0) return;
+      const delta = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 16 : e.deltaMode === WheelEvent.DOM_DELTA_PAGE ? e.deltaY * this.canvas.clientHeight : e.deltaY;
+      turned = Math.sign(turned) === -Math.sign(delta) ? delta : turned + delta;
+      const r = this.canvas.getBoundingClientRect();
+      const scale = r.width > 0 ? this.width / r.width : 1;
+      for (; Math.abs(turned) >= step; turned -= Math.sign(turned) * step) {
+        this.queuePointer({
+          documentId: this.documentId,
+          kind: 'wheel',
+          position: { x: (e.clientX - r.left) * scale, y: (e.clientY - r.top) * scale },
+          buttons: e.buttons,
+          modifiers: { shift: e.shiftKey, ctrl: false, alt: e.altKey, meta: false },
+          clickCount: 0,
+          deltaY: Math.sign(turned) * 100,
+        });
+      }
+    }, { passive: true });
+  }
+
   private async send<M extends 'input/pointer' | 'input/key'>(method: M, params: Requests[M]['params']): Promise<void> {
     try {
       await this.connection.request(method, params);

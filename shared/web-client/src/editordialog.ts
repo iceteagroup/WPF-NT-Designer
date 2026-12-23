@@ -39,6 +39,7 @@ export class EditorDialog {
     header.append(name, close);
     this.surface = new StreamedSurface(connection, documentId, size, this.dialog, onError, () => void this.close(), '--chrome-background', theme);
     this.surface.canvas.id = 'editor-frame';
+    this.surface.takeWheel();
     this.surface.onServerClose = () => void this.close();
     this.dialog.append(header, this.surface.canvas);
     document.body.append(this.dialog);

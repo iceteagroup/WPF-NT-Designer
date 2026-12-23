@@ -67,6 +67,28 @@ test('the Items collection editor adds an item', async ({ page }) => {
   await expect(page.locator('#outline-tree')).toHaveAttribute('data-nodes', '4'); // Canvas, ListBox and both items
 });
 
+test('the mouse wheel scrolls the type list of the Items editor', async ({ page }) => {
+  await page.click('#tb-outline');
+  await page.locator('.outline-row[data-id="e1"]').click();
+  await page.click('#tb-properties');
+  await page.locator('.prop-row[data-name="Items"] .prop-editor').click();
+  const frame = page.locator('#editor-frame');
+  await expect(frame).toHaveAttribute('data-frames', /^[1-9]/);
+  // The first row of the type list (at 320,8 192x184) shows another type when the list scrolls down, and the same one
+  // back at the top. The pointer is over a lower row, which it highlights.
+  const shown = (): Promise<string> => frame.evaluate((c: HTMLCanvasElement) => {
+    const scale = c.width / 520;
+    return Array.from(c.getContext('2d')!.getImageData(330 * scale, 12 * scale, 150 * scale, 12 * scale).data).join();
+  });
+  const top = await shown();
+  const box = (await frame.boundingBox())!;
+  await page.mouse.move(box.x + 400, box.y + 100);
+  await page.mouse.wheel(0, 200);
+  await expect.poll(async () => (await shown()) === top).toBe(false);
+  await page.mouse.wheel(0, -400);
+  await expect.poll(async () => (await shown()) === top).toBe(true);
+});
+
 // Phase 16h: the open editor survives a restart of the surface host (Reload designer): the server opens it again under
 // the same id and the dialog redraws on editor/surfaceReset, then its input still edits the document.
 test('the Items editor keeps working after Reload designer', async ({ page }) => {
