@@ -1766,7 +1766,22 @@ internal sealed partial class DesignerSession
         }
 
         (double oldWidth, double oldHeight) = (document.Host.Width, document.Host.Height);
-        await hosts.ReloadAsync(document.Host, result.NewText, cancellationToken, result.Removed);
+        // A designer edit that makes a control hang is taken back, or the next host would hang on it too and refuse every
+        // edit after it (WPF-4). Not a text from the IDE, an undo or a redo (the user's own text), nor a step whose other
+        // file has changed already.
+        bool droppable = !whileInvalid && linked is null;
+        try
+        {
+            await hosts.ReloadAsync(document.Host, result.NewText, cancellationToken, result.Removed, droppable ? result.OldText : null);
+        }
+        catch (SurfaceHostStuckException e) when (droppable)
+        {
+            document.History.RemoveLast(result.OldText, result.NewText);
+            editor.RevertStep(result, selectionBefore);
+            await SendSelectionAsync(document.Id, editor, selectionChanged: false);
+            throw new SurfaceHostStuckException($"{e.Message} Your last change was not made.");
+        }
+
         await LayOutKeepingMenusAsync(document, editor, cancellationToken);
         document.Streamer.Invalidate();
         await SendDiagnosticsAsync(document, failures);

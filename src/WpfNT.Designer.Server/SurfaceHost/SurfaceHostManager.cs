@@ -232,10 +232,20 @@ internal sealed partial class SurfaceHostManager : IAsyncDisposable
         }
     }
 
-    /// <summary>Shows new XAML text for a document (after an edit) and returns its root size and diagnostics.</summary>
-    public async Task ReloadAsync(HostDocument document, string text, CancellationToken cancellationToken = default, (int Start, int Length)? removed = null)
+    /// <summary>
+    /// Shows new XAML text for a document (after an edit) and returns its root size and diagnostics. With
+    /// <paramref name="dropWhenStuck"/>, a text the host gets stuck on is not kept: the next host opens
+    /// <paramref name="dropWhenStuck"/> instead, so it does not get stuck on it too (WPF-4).
+    /// </summary>
+    public async Task ReloadAsync(HostDocument document, string text, CancellationToken cancellationToken = default, (int Start, int Length)? removed = null, string? dropWhenStuck = null)
     {
         await swapLock.WaitAsync(cancellationToken);
+        (HostDocument Editor, int? Element)[] editors;
+        lock (documents)
+        {
+            editors = [.. documents.Where(d => d.EditorOwner == document).Select(d => (d, d.EditorElement))];
+        }
+
         try
         {
             FollowEditors(document, document.Text ?? OpenedText(document.Path), text);
@@ -247,6 +257,17 @@ internal sealed partial class SurfaceHostManager : IAsyncDisposable
                 (double width, double height, HostDiagnostic[] diagnostics, bool inPlace) = await host!.ReloadAsync(document.HostDocumentId, text, cancellationToken, removed);
                 (document.Width, document.Height, document.Diagnostics, document.ReloadedInPlace) = (width, height, diagnostics, inPlace);
             }
+        }
+        catch (SurfaceHostStuckException) when (dropWhenStuck is not null)
+        {
+            // Still under the lock: a frame waiting for it starts the next host.
+            document.Text = dropWhenStuck;
+            foreach ((HostDocument editor, int? element) in editors)
+            {
+                editor.EditorElement = element;
+            }
+
+            throw;
         }
         finally
         {

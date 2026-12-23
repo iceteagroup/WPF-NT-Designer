@@ -200,7 +200,7 @@ internal sealed partial class SurfaceHostProcess : IAsyncDisposable
                 // WPF-4: a host that does not answer is stuck; it is killed so the designer does not hang with it.
                 LogStuck(logger, process.Id, request.Operation.ToString(), RequestTimeout.TotalSeconds);
                 Kill();
-                throw new SurfaceHostException($"The designer's surface host did not answer within {RequestTimeout.TotalSeconds:0} seconds (a control may be stuck in a loop) and was stopped. The designer starts it again with the next change.");
+                throw new SurfaceHostStuckException($"The designer's surface host did not answer within {RequestTimeout.TotalSeconds:0} seconds (a control may be stuck in a loop) and was stopped. The designer starts it again with the next change.");
             }
             if (reply.Response.Id != request.Id)
             {
@@ -285,4 +285,7 @@ internal sealed partial class SurfaceHostProcess : IAsyncDisposable
 }
 
 /// <summary>A surface host operation failed; the message is for people.</summary>
-internal sealed class SurfaceHostException(string message) : Exception(message);
+internal class SurfaceHostException(string message) : Exception(message);
+
+/// <summary>The surface host did not answer in time and was killed (WPF-4); the message is for people.</summary>
+internal sealed class SurfaceHostStuckException(string message) : SurfaceHostException(message);

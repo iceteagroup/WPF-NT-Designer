@@ -50,6 +50,18 @@ internal sealed class TextHistory
         }
     }
 
+    /// <summary>Forgets the last recorded change if it is this one (the edit was taken back before anyone got its text).</summary>
+    public void RemoveLast(string before, string after)
+    {
+        lock (gate)
+        {
+            if (changes.Count > 0 && changes[^1] == (before, after))
+            {
+                changes.RemoveAt(changes.Count - 1);
+            }
+        }
+    }
+
     /// <summary>The SHA-256 of a text's UTF-8 bytes, lower-case hex (the protocol's base hash).</summary>
     public static string Hash(string text) =>
         Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)));

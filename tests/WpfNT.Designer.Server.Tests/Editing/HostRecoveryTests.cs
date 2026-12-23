@@ -66,7 +66,8 @@ public sealed class HostRecoveryTests : IAsyncLifetime
     [Fact]
     public async Task AHostThatDoesNotAnswerIsStoppedAndReplaced()
     {
-        // A project control that never returns the first time its Endless is set (a mark on disk ends it for the next host).
+        // A project control that never returns when its Endless is set, in any host: the edit must be dropped, or the next
+        // host gets stuck on it too and no edit works any more.
         // Freezing the host with SIGSTOP instead hangs this whole process on macOS: .NET's SIGCHLD handler does not finish
         // for the stopped child and keeps the lock that every other use of Process waits for.
         string projectDir = Path.Combine(Golden.RepoRoot, "artifacts", "test-projects", $"stuck-{Guid.NewGuid():N}");
@@ -79,20 +80,18 @@ public sealed class HostRecoveryTests : IAsyncLifetime
                 File.Copy(file, Path.Combine(projectDir, Path.GetFileName(file)));
             }
 
-            string mark = JsonSerializer.Serialize(Path.Combine(projectDir, "stuck.ran"));
-            await File.WriteAllTextAsync(Path.Combine(projectDir, "Stuck.cs"), $$"""
+            await File.WriteAllTextAsync(Path.Combine(projectDir, "Stuck.cs"), """
                 namespace CustomControls;
 
-                /// <summary>Never returns the first time <see cref="Endless"/> is set.</summary>
+                /// <summary>Never returns when <see cref="Endless"/> is set.</summary>
                 public class Stuck : System.Windows.Controls.Control
                 {
                     /// <summary>The <see cref="Endless"/> property.</summary>
                     public static readonly System.Windows.DependencyProperty EndlessProperty = System.Windows.DependencyProperty.Register(
                         nameof(Endless), typeof(bool), typeof(Stuck), new System.Windows.PropertyMetadata(false, (_, e) =>
                         {
-                            if ((bool)e.NewValue && !System.IO.File.Exists({{mark}}))
+                            if ((bool)e.NewValue)
                             {
-                                System.IO.File.WriteAllText({{mark}}, "stuck");
                                 System.Threading.Thread.Sleep(System.Threading.Timeout.Infinite);
                             }
                         }));
@@ -127,6 +126,16 @@ public sealed class HostRecoveryTests : IAsyncLifetime
 
             await Request(designer, "property/set", $$$"""{"documentId":{{{stuckId}}},"componentIds":["e1"],"name":"Width","text":"70"}""");
             Assert.NotEqual(stuck, projectServer.Server.Hosts.HostProcessId!.Value);
+            string document = $$$"""{"documentId":{{{stuckId}}}}""";
+            string text = (await Request(designer, "document/text", document)).GetProperty("text").GetString()!;
+            Assert.DoesNotContain("Endless", text, StringComparison.Ordinal);
+            Assert.Contains("Width=\"70\"", text, StringComparison.Ordinal);
+            Assert.Contains("Height=\"40\"", text, StringComparison.Ordinal);
+
+            // Undo skips the dropped edit: it takes back the width only.
+            await Request(designer, "undo", document);
+            text = (await Request(designer, "document/text", document)).GetProperty("text").GetString()!;
+            Assert.Contains("<c:Stuck Width=\"80\" Height=\"40\"/>", text, StringComparison.Ordinal);
         }
         finally
         {
