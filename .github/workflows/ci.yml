@@ -81,7 +81,20 @@ jobs:
 
       - name: Test
         # A test with no progress for 10 minutes ends the run and is named, rather than the job's time running out.
-        run: dotnet test WpfNT.Designer.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results --blame-hang-timeout 10m --blame-hang-dump-type none
+        run: dotnet test WpfNT.Designer.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results --blame-hang-timeout 10m --blame-hang-dump-type full
+
+      - name: Stacks of a test run that hung
+        # What every thread and async method was waiting for. The dumps hold the process's memory: they are read here and
+        # deleted, never uploaded.
+        if: failure()
+        shell: bash
+        run: |
+          trap 'find artifacts/test-results -name "*.dmp" -delete' EXIT
+          [ -n "$(find artifacts/test-results -name '*.dmp' 2>/dev/null)" ] || exit 0
+          dotnet tool install dotnet-dump --tool-path "$RUNNER_TEMP/dotnet-dump"
+          find artifacts/test-results -name '*.dmp' | while read -r dump; do
+            "$RUNNER_TEMP/dotnet-dump/dotnet-dump" analyze "$dump" -c "clrstack -all" -c "syncblk" -c "dumpasync --coalesce" -c exit < /dev/null 2>&1 | tee "artifacts/test-results/$(basename "$dump" .dmp)-stacks.txt"
+          done
 
       - name: Playwright (standalone server end to end)
         if: runner.os == 'Linux'
@@ -155,7 +168,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-results-${{ matrix.os }}
-          path: artifacts/test-results
+          path: |
+            artifacts/test-results
+            !artifacts/test-results/**/*.dmp
           if-no-files-found: ignore
 
   # Phase 11: the Rider plugin (Kotlin frontend + ReSharper backend). Rider 2026.3 is about 15 GB unpacked and its
