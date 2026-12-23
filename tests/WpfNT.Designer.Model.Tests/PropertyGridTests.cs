@@ -59,6 +59,19 @@ public sealed class PropertyGridTests : IDisposable
         return true;
     });
 
+    // The loader turns off implicit styles for a root with an x:Class; its Style row still reads as not set.
+    [Fact]
+    public Task TheStyleOfARootWithAClass_IsNotShownAsSet() => On(() =>
+    {
+        var doc = new LiveDocument("""
+            <UserControl x:Name="root" x:Class="App.Main" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"/>
+            """);
+        PropertyRow style = PropertyGrid.List([Item(doc, "root")], doc.Features, withEvents: false).Item1.Single(r => r.Name == "Style");
+        Assert.Equal(("default", false), (style.ValueSource, style.IsSet));
+        return true;
+    });
+
     // A collection shows its number of items, not "(Collection)", so one with items does not look empty.
     [Fact]
     public Task ACollection_ShowsItsNumberOfItems() => On(() =>

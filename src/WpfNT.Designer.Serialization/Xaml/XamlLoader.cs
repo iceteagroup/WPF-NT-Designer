@@ -127,7 +127,8 @@ public sealed class LoadResult
 /// <summary>
 /// Builds the live object tree of a <see cref="XamlDocument"/> with WPF NT's XAML stack, for the design surface:
 /// <list type="bullet">
-/// <item><c>x:Class</c> and event handlers are skipped, so the root is created as its base type and code-behind never runs;</item>
+/// <item><c>x:Class</c> and event handlers are skipped, so the root is created as its base type and code-behind never runs;
+/// an implicit style for that base type is not applied to it, as at run time;</item>
 /// <item><c>mc:Ignorable</c> namespaces (such as <c>d:</c>) are ignored by the reader; <c>d:DesignWidth</c>/<c>d:DesignHeight</c> size the root;</item>
 /// <item>a <c>Window</c> root is shown inside a frame the designer owns, since a Window cannot be a child;</item>
 /// <item>an element that fails to load is replaced by an error placeholder with a diagnostic, and loading goes on.</item>
@@ -516,6 +517,13 @@ public static partial class XamlLoader
                 if (pending is not null && e.Instance is not null)
                 {
                     nodes[e.Instance] = pending;
+                    if (pending == document.Root && e.Instance is FrameworkElement root && HasClass(pending))
+                    {
+                        // At run time the root is its x:Class, and an implicit style matches the exact type: one for
+                        // the base type created here does not apply. A null Style turns the lookup off, as in WPF; the
+                        // theme's style stays, and a Style the document sets comes after this and wins.
+                        root.Style = null;
+                    }
                 }
             },
         };
@@ -568,6 +576,11 @@ public static partial class XamlLoader
         member.IsEvent
         || member == XamlLanguage.Class || member == XamlLanguage.ClassModifier || member == XamlLanguage.Subclass
         || member == XamlLanguage.Code || member == XamlLanguage.FieldModifier;
+
+    // Whether an element has an x:Class, whatever the prefix.
+    private static bool HasClass(XamlElement element) => element.Attributes.Any(a =>
+        a.Name.IndexOf(':', StringComparison.Ordinal) is > 0 and var colon && a.Name[(colon + 1)..] == "Class"
+        && NamespaceOf(element, a.Name[..colon]) == XamlLanguage.Xaml2006Namespace);
 
     private static FrameworkElement Present(XamlDocument document, object instance, Dictionary<object, XamlElement> nodes, List<LoadDiagnostic> diagnostics, Uri? baseUri)
     {

@@ -104,6 +104,63 @@ public sealed class LoaderTests : IDisposable
         Assert.Equal(0, diagnostics);
     }
 
+    private sealed class CodeBehindRoot : UserControl;
+
+    // Implicit styles match the exact type. At run time the root is its x:Class, derived from the element's type.
+    [Theory]
+    [InlineData("UserControl")]
+    [InlineData("Window")]
+    [InlineData("Page")]
+    public async Task AnImplicitStyleOfTheBaseTypeIsNotAppliedToARootWithAClass(string root)
+    {
+        string Xaml(string attributes) => $"""
+            <{root} {attributes} xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                <{root}.Resources>
+                    <Style TargetType="{root}"><Setter Property="FontSize" Value="40"/><Setter Property="Tag" Value="styled"/></Style>
+                    <Style TargetType="Button"><Setter Property="Tag" Value="styled"/></Style>
+                    <Style x:Key="Explicit" TargetType="{root}"><Setter Property="Tag" Value="explicit"/></Style>
+                </{root}.Resources>
+                <Button Content="Go"/>
+            </{root}>
+            """;
+        static (object? Root, double FontSize, object? Button, int Diagnostics) Inspect(LoadResult r)
+        {
+            r.Root.Measure(new Size(400, 300));
+            r.Root.Arrange(new Rect(0, 0, 400, 300));
+            Button button = r.Nodes.Keys.OfType<Button>().Single();
+            return (((FrameworkElement)r.RootInstance).Tag, button.FontSize, button.Tag, r.Diagnostics.Count);
+        }
+
+        (object? tag, double fontSize, object? buttonTag, int diagnostics) = await Load(Xaml("x:Class=\"App.MainRoot\""), Inspect);
+        Assert.Null(tag);
+        Assert.NotEqual(40, fontSize);
+        Assert.Equal("styled", buttonTag); // other elements still take theirs
+        Assert.Equal(0, diagnostics);
+
+        // Without a class the root is the base type at run time too; a style the root names is always applied.
+        Assert.Equal("styled", (await Load(Xaml(string.Empty), Inspect)).Root);
+        Assert.Equal("explicit", (await Load(Xaml("x:Class=\"App.MainRoot\" Style=\"{DynamicResource Explicit}\""), Inspect)).Root);
+    }
+
+    // What the test above expects of the surface is what WPF NT does with a derived root.
+    [Fact]
+    public async Task WpfDoesNotApplyAnImplicitStyleOfTheBaseTypeToADerivedRoot()
+    {
+        object? tag = await ui.InvokeAsync(() =>
+        {
+            var style = new Style(typeof(UserControl));
+            style.Setters.Add(new Setter(FrameworkElement.TagProperty, "styled"));
+            var root = new CodeBehindRoot();
+            root.BeginInit();
+            root.Resources.Add(typeof(UserControl), style);
+            root.EndInit();
+            root.Measure(new Size(400, 300));
+            return root.Tag;
+        });
+        Assert.Null(tag);
+    }
+
     [Fact]
     public async Task AMissingStaticResourceIsAProblemNotAFailedLoad()
     {
