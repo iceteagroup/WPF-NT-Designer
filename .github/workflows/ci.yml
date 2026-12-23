@@ -80,7 +80,8 @@ jobs:
         run: dotnet run --project tools/WpfNT.Designer.ProtocolTsGen -c Release --no-build -- shared/protocol-ts/src/protocol.ts --check
 
       - name: Test
-        run: dotnet test WpfNT.Designer.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results
+        # A test with no progress for 10 minutes ends the run and is named, rather than the job's time running out.
+        run: dotnet test WpfNT.Designer.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results --blame-hang-timeout 10m --blame-hang-dump-type none
 
       - name: Playwright (standalone server end to end)
         if: runner.os == 'Linux'
