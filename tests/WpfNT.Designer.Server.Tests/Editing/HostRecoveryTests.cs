@@ -66,32 +66,93 @@ public sealed class HostRecoveryTests : IAsyncLifetime
     [Fact]
     public async Task AHostThatDoesNotAnswerIsStoppedAndReplaced()
     {
-        if (OperatingSystem.IsWindows())
+        // A project control that never returns the first time its Endless is set (a mark on disk ends it for the next host).
+        // Freezing the host with SIGSTOP instead hangs this whole process on macOS: .NET's SIGCHLD handler does not finish
+        // for the stopped child and keeps the lock that every other use of Process waits for.
+        string projectDir = Path.Combine(Golden.RepoRoot, "artifacts", "test-projects", $"stuck-{Guid.NewGuid():N}");
+        try
         {
-            return; // a process is frozen with SIGSTOP
-        }
+            Directory.CreateDirectory(projectDir);
+            string sample = Path.Combine(Golden.RepoRoot, "samples", "CustomControls");
+            foreach (string file in new[] { "*.cs", "*.csproj", "*.xaml", "*.png" }.SelectMany(pattern => Directory.GetFiles(sample, pattern)))
+            {
+                File.Copy(file, Path.Combine(projectDir, Path.GetFileName(file)));
+            }
 
-        server.Server.Hosts.HostRequestTimeout = TimeSpan.FromSeconds(2);
-        server.Server.Hosts.RecoveryInterval = TimeSpan.Zero;
-        await server.Server.Hosts.ReloadAsync(); // a host with the short timeout
-        await Request("property/set", $$$"""{"documentId":{{{documentId}}},"componentIds":["e1"],"name":"Height","text":"40"}""");
-        await Task.Delay(1000); // the refresh after the reload and the edit is done
-        int stuck = server.Server.Hosts.HostProcessId!.Value;
-        using (Process stop = Process.Start("kill", ["-STOP", stuck.ToString(System.Globalization.CultureInfo.InvariantCulture)]))
+            string mark = JsonSerializer.Serialize(Path.Combine(projectDir, "stuck.ran"));
+            await File.WriteAllTextAsync(Path.Combine(projectDir, "Stuck.cs"), $$"""
+                namespace CustomControls;
+
+                /// <summary>Never returns the first time <see cref="Endless"/> is set.</summary>
+                public class Stuck : System.Windows.Controls.Control
+                {
+                    /// <summary>The <see cref="Endless"/> property.</summary>
+                    public static readonly System.Windows.DependencyProperty EndlessProperty = System.Windows.DependencyProperty.Register(
+                        nameof(Endless), typeof(bool), typeof(Stuck), new System.Windows.PropertyMetadata(false, (_, e) =>
+                        {
+                            if ((bool)e.NewValue && !System.IO.File.Exists({{mark}}))
+                            {
+                                System.IO.File.WriteAllText({{mark}}, "stuck");
+                                System.Threading.Thread.Sleep(System.Threading.Timeout.Infinite);
+                            }
+                        }));
+
+                    /// <summary>Gets or sets whether the control gets stuck.</summary>
+                    public bool Endless
+                    {
+                        get => (bool)GetValue(EndlessProperty);
+                        set => SetValue(EndlessProperty, value);
+                    }
+                }
+                """);
+            string project = Path.Combine(projectDir, "CustomControls.csproj");
+            await BuildAsync(project);
+            string view = Path.Combine(projectDir, "StuckView.xaml");
+            await File.WriteAllTextAsync(view, "<Canvas xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:c=\"clr-namespace:CustomControls;assembly=CustomControls\" Width=\"400\" Height=\"300\">\n    <c:Stuck Width=\"80\" Height=\"20\"/>\n</Canvas>\n");
+
+            await using TestServer projectServer = await TestServer.StartAsync(project);
+            projectServer.Server.Hosts.HostRequestTimeout = TimeSpan.FromSeconds(8);
+            projectServer.Server.Hosts.RecoveryInterval = TimeSpan.Zero;
+            await projectServer.Server.Hosts.ReloadAsync(); // a host with the short timeout
+            using TestClient designer = await projectServer.ConnectAsync();
+            await designer.InitializeAsync();
+            int stuckId = (await Request(designer, "document/open", $$$"""{"path":{{{JsonSerializer.Serialize(view)}}}}""")).GetProperty("documentId").GetInt32();
+            await Request(designer, "property/set", $$$"""{"documentId":{{{stuckId}}},"componentIds":["e1"],"name":"Height","text":"40"}""");
+            int stuck = projectServer.Server.Hosts.HostProcessId!.Value;
+
+            var watch = Stopwatch.StartNew();
+            InvalidOperationException failed = await Assert.ThrowsAsync<InvalidOperationException>(() => Request(designer, "property/set", $$$"""{"documentId":{{{stuckId}}},"componentIds":["e1"],"name":"Endless","text":"True"}"""));
+            Assert.True(failed.Message.Contains("did not answer", StringComparison.Ordinal), failed.Message);
+            Assert.True(watch.Elapsed < TimeSpan.FromSeconds(20), watch.Elapsed.ToString());
+
+            await Request(designer, "property/set", $$$"""{"documentId":{{{stuckId}}},"componentIds":["e1"],"name":"Width","text":"70"}""");
+            Assert.NotEqual(stuck, projectServer.Server.Hosts.HostProcessId!.Value);
+        }
+        finally
         {
-            await stop.WaitForExitAsync();
+            try
+            {
+                Directory.Delete(projectDir, recursive: true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+            }
         }
-
-        var watch = Stopwatch.StartNew();
-        InvalidOperationException failed = await Assert.ThrowsAsync<InvalidOperationException>(() => Request("property/set", $$$"""{"documentId":{{{documentId}}},"componentIds":["e1"],"name":"Width","text":"90"}"""));
-        Assert.True(failed.Message.Contains("did not answer", StringComparison.Ordinal), failed.Message);
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(20), watch.Elapsed.ToString());
-
-        await Request("property/set", $$$"""{"documentId":{{{documentId}}},"componentIds":["e1"],"name":"Width","text":"70"}""");
-        Assert.NotEqual(stuck, server.Server.Hosts.HostProcessId!.Value);
     }
 
-    private async Task<JsonElement> Request(string method, string parameters)
+    private static async Task BuildAsync(string project)
+    {
+        var info = new ProcessStartInfo("dotnet", ["build", project, "-c", "Debug", "-nologo", "-v:q"]) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        using Process process = Process.Start(info)!;
+        Task<string> output = process.StandardOutput.ReadToEndAsync();
+        Task<string> errors = process.StandardError.ReadToEndAsync();
+        await process.WaitForExitAsync();
+        Assert.True(process.ExitCode == 0, $"dotnet build failed:\n{await output}\n{await errors}");
+    }
+
+    private Task<JsonElement> Request(string method, string parameters) => Request(client, method, parameters);
+
+    private async Task<JsonElement> Request(TestClient client, string method, string parameters)
     {
         int id = nextId++;
         await client.SendAsync($$$"""{"jsonrpc":"2.0","id":{{{id}}},"method":"{{{method}}}","params":{{{parameters}}}}""");
