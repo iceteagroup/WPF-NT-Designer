@@ -52,6 +52,13 @@ test('the image picker lists the images around the document and writes the relat
   await expect(list.locator('.image-option .image-name')).toHaveText(['logo.png', 'save.png']);
   await expect(list.locator('.image-option[data-path="Images/logo.png"] img')).toHaveAttribute('src', /^data:image\/png;base64,/);
 
+  // The picker is wider than the value column: it moves inside the panel, which does not scroll sideways.
+  const picker = (await row.locator('.image-picker').boundingBox())!;
+  const panel = (await page.locator('#properties').boundingBox())!;
+  expect(picker.x).toBeGreaterThanOrEqual(panel.x);
+  expect(picker.x + picker.width).toBeLessThanOrEqual(panel.x + panel.width);
+  expect(await page.locator('#properties').evaluate(p => [p, ...p.querySelectorAll('*')].filter(e => e.tagName !== 'INPUT' && e.scrollLeft > 0).length)).toBe(0);
+
   await row.locator('.image-filter').fill('save');
   await expect(list).toHaveAttribute('data-items', '1');
   await list.locator('.image-option[data-path="Images/icons/save.png"]').click();

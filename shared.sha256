@@ -406,7 +406,7 @@ a99466258cecc62513aadbea60b7d36e601d0727e63b830ece7c51f7c67487e2  shared/web-cli
 24bc0e4a11275d960f82ea60b7e985aa8b95816fb961c5965f6c3c2196a8e4e4  shared/web-client/e2e/golden/zoom.input.xaml
 6393862f98df42365753c773d6a90ad374a54f51abb60ae87bfda8e37bc3ec49  shared/web-client/e2e/golden/zoom.moved.xaml
 e11935089d1db659d887ec502ca91f1298ac60763c975e4c7600368b46691683  shared/web-client/e2e/idehost.spec.ts
-69f9f00faa0f7e9c1c2aea3b6f5aeb53be7c789283115fc4f9192632f3a130fa  shared/web-client/e2e/images.spec.ts
+7ed606aa274686dbea36223c353b97583ac0f21c50c1d52e936d8fb68eb3cffd  shared/web-client/e2e/images.spec.ts
 7dbb0dfb7a32a6480c330ece6215218d2f1eedb0475ce8b6b061634b9aad0096  shared/web-client/e2e/outline.spec.ts
 a8db14c8de4a880e359d6477802d4cb5caccc90b6a08715bf702ae45569ff19c  shared/web-client/e2e/panels.spec.ts
 d9c6fc318e7a4af0427454e1520929035565b9ca740904b103a39469b0071a81  shared/web-client/e2e/pointer.spec.ts
@@ -444,7 +444,7 @@ f4827b94745941cbbf3505250dee6dad1b318b25a12694cae12f30d69351baee  shared/web-cli
 19471db89408536137ade833722abd5bf54aba24fc34e962eb94cca37814c5b3  shared/web-client/src/dropindicator.ts
 8b8a882589b9b51a6eda6a76839b025bf8f394caf4d42456cfaa24bebe30e874  shared/web-client/src/editor.ts
 c3c9fa1d6537098b8fa3219ff8a8b4b89821469a4af93e5144d8d6500787b5ff  shared/web-client/src/editordialog.ts
-586dc5345c41ed2e2f8638cb104e3a2d6cbb9e3d6efc1acdfab6a7f4f73f267c  shared/web-client/src/editors.ts
+3a516fabd0b3dfcb878d31924e274457f47b59c527ada2ec9a2bce694bea13b2  shared/web-client/src/editors.ts
 1e5354dd78b3af905d959faf9d27022c39018fbcb1f20e3b998567c692cf8551  shared/web-client/src/fonteditor.ts
 9f41f2e0546a95d6bec1c883be09a7475728d697c31b4d57e1e742923f2ecb90  shared/web-client/src/fontproperties.ts
 acb261dcb0a322f34343a9804577296fe859395ed3d060bebd048f40e03d6aef  shared/web-client/src/framedecoder.ts

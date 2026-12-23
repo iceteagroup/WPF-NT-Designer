@@ -2,9 +2,14 @@
 // Licensed under the MIT license.
 
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Media;
+using System.Windows.Shapes;
 using WpfNT.Designer.Extensibility.Model;
 using WpfNT.Designer.Extensibility.PropertyEditing;
+using Path = System.Windows.Shapes.Path;
 
 namespace WpfNT.Designer.Design;
 
@@ -95,6 +100,9 @@ public class ItemsCollectionEditor : DialogPropertyValueEditor
         var text = new TextBox { Width = 200, Height = 24 };
         var list = new ListBox { Width = 200, Height = 152 };
         var typeList = new ListBox { Width = 192, Height = 184 };
+        text.SetResourceReference(FrameworkElement.StyleProperty, "EditorDialogTextBox");
+        list.SetResourceReference(FrameworkElement.StyleProperty, "EditorDialogListBox");
+        typeList.SetResourceReference(FrameworkElement.StyleProperty, "EditorDialogListBox");
         ModelItemCollection items = Collection(owner);
         foreach (ModelItem item in items)
         {
@@ -110,9 +118,10 @@ public class ItemsCollectionEditor : DialogPropertyValueEditor
         typeList.SelectedIndex = types.Count > 0 ? 0 : -1;
         Type? SelectedType() => typeList.SelectedIndex >= 0 && typeList.SelectedIndex < types.Count ? types[typeList.SelectedIndex] : null;
 
-        Button Add(string label, double top, Action click)
+        Button Add(object label, double top, Action click)
         {
             var button = new Button { Content = label, Width = 96, Height = 24 };
+            button.SetResourceReference(FrameworkElement.StyleProperty, "EditorDialogButton");
             button.Click += (_, _) => click();
             Place(canvas, button, 216, top);
             return button;
@@ -121,16 +130,17 @@ public class ItemsCollectionEditor : DialogPropertyValueEditor
         Place(canvas, text, 8, 8);
         Place(canvas, list, 8, 40);
         Place(canvas, typeList, 320, 8);
-        Add("Add", 8, () =>
+        Button add = Add("Add", 8, () =>
         {
             if (SelectedType() is { } type)
             {
                 Edit(owner, "Add item", () => AddItem(owner, items, type, text.Text.Length > 0 ? text.Text : $"{DefaultName} {items.Count + 1}"));
             }
         });
+        add.SetResourceReference(FrameworkElement.StyleProperty, "EditorDialogPrimaryButton");
         Add("Remove", 40, () => Selected(items, list, item => Edit(owner, "Remove item", () => items.Remove(item))));
-        Add("Up", 72, () => Selected(items, list, item => Move(owner, items, item, -1)));
-        Add("Down", 104, () => Selected(items, list, item => Move(owner, items, item, +1)));
+        Name(Add(Arrow("M8,13 L8,3 M4,7 L8,3 L12,7"), 72, () => Selected(items, list, item => Move(owner, items, item, -1))), "Move up");
+        Name(Add(Arrow("M8,3 L8,13 M4,9 L8,13 L12,9"), 104, () => Selected(items, list, item => Move(owner, items, item, +1))), "Move down");
         AddButtons(owner, items, (label, top, click) => Add(label, top, () => Selected(items, list, item =>
         {
             if (SelectedType() is { } type)
@@ -150,6 +160,30 @@ public class ItemsCollectionEditor : DialogPropertyValueEditor
     /// <param name="add">Adds a button: its label, its top, and what a click does with the selected item and type.</param>
     protected virtual void AddButtons(ModelItem owner, ModelItemCollection items, Action<string, double, Action<ModelItem, Type>> add)
     {
+    }
+
+    // A line arrow in the text colour of the button it is the content of.
+    private static Path Arrow(string data)
+    {
+        var arrow = new Path
+        {
+            Data = Geometry.Parse(data),
+            Width = 16,
+            Height = 16,
+            StrokeThickness = 1.3,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+            StrokeLineJoin = PenLineJoin.Round,
+        };
+        arrow.SetBinding(Shape.StrokeProperty, new Binding(nameof(Control.Foreground)) { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(Button), 1) });
+        return arrow;
+    }
+
+    // Names a button that shows an icon only: its tooltip, and its name for a screen reader.
+    private static void Name(Button button, string name)
+    {
+        button.ToolTip = name;
+        AutomationProperties.SetName(button, name);
     }
 
     private static void Place(Canvas canvas, UIElement element, double left, double top)

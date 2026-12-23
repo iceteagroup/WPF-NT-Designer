@@ -595,6 +595,7 @@ function imageEditor(value: string, id: string, commit: Commit, placeholder: str
     list.setAttribute('role', 'listbox');
     picker.append(filter, list);
     wrap.append(picker);
+    keepInside(picker);
     let result: ProjectImagesResult;
     try {
       result = await images();
@@ -656,6 +657,7 @@ function imageEditor(value: string, id: string, commit: Commit, placeholder: str
     };
     filter.addEventListener('input', fill);
     fill();
+    keepInside(picker);
     filter.focus();
   });
   wrap.append(browse);

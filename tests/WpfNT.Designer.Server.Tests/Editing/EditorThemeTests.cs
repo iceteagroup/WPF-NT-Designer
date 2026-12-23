@@ -149,7 +149,13 @@ public sealed class EditorThemeTests : IAsyncLifetime
         Assert.Equal((0x3f, 0x3f, 0x46), Rgb(items, 450, 18));
         Assert.True(Brightest(items, 324, 10, 420, 26) > 180, "the selected type's text is not light");
         Assert.True(Brightest(items, 10, 42, 200, 70) > 180, "the item list's text is not light");
-        Assert.True(Luminance(items, 264, 20) < 80, $"Add button {Describe(items, 264, 20)}");
+        // Its scroll bar has no light part (the theme's own has light arrows at both ends and a light thumb).
+        Assert.True(Brightest(items, 500, 10, 510, 190) < 180, "the scroll bar has a light part");
+        // Add is the main button, in the accent; the others are dark.
+        Assert.Equal((0x00, 0x78, 0xd4), Rgb(items, 230, 20));
+        Assert.True(Luminance(items, 230, 52) < 80, $"Remove button {Describe(items, 230, 52)}");
+        Assert.True(Luminance(items, 230, 84) < 80, $"Up button {Describe(items, 230, 84)}");
+        Assert.True(Brightest(items, 256, 74, 272, 94) > 180, "the Up button's arrow is not light");
     }
 
     [Fact]
