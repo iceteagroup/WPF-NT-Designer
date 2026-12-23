@@ -1,3 +1,5 @@
+[![WPF-NT Designer: one designer, every IDE, every OS. Visual Studio, VS Code and Rider.](https://raw.githubusercontent.com/iceteagroup/WPF-NT-Designer/main/docs/images/banner/banner-dark.svg)](https://wpf-nt.org/designer)
+
 # IceTeaGroup.WPF-NT.Designer.Extensibility
 
 The extensibility API of the [WPF-NT Designer](https://github.com/iceteagroup/WPF-NT-Designer), the visual XAML designer of

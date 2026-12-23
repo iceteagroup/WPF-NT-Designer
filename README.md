@@ -1,3 +1,7 @@
+<p align="center">
+<a href="https://wpf-nt.org/designer"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/banner/banner-dark.svg"><img src="docs/images/banner/banner-light.svg" alt="WPF-NT Designer: one designer, every IDE, every OS. Visual Studio, VS Code and Rider." width="100%"></picture></a>
+</p>
+
 # WPF-NT Designer
 
 **Downloads (Visual Studio, VS Code, Rider): [wpf-nt.org](https://wpf-nt.org)**
