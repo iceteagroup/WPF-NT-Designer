@@ -344,7 +344,7 @@ public static partial class XamlEditor
     public static string IndentUnit(XamlDocument document)
     {
         string? best = null;
-        foreach (XamlElement element in document.Elements)
+        foreach (XamlElement element in document.WrittenElements)
         {
             if (element.Parent is not { } parent || !StartsLine(document, element.Span.Start) || !StartsLine(document, parent.Span.Start))
             {

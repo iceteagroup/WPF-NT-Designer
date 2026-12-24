@@ -107,7 +107,7 @@ public static class PropertyGrid
             return ([], []);
         }
 
-        List<PropertyRow>[] perItem = [.. items.Select(i => Rows(i, features).ToList())];
+        List<PropertyRow>[] perItem = [.. items.Select(i => InheritedRows(i, Rows(i, features)).ToList())];
         var shared = new List<PropertyRow>();
         foreach (PropertyRow row in perItem[0])
         {
@@ -284,6 +284,11 @@ public static class PropertyGrid
     private static void SetName(IReadOnlyList<XamlModelItem> items, string? text)
     {
         string? value = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+        if (items.FirstOrDefault(i => i.Inherited is not null && i.Name != value) is { } inherited)
+        {
+            throw new ArgumentException($"'{inherited.Name}' is inherited; its name cannot be changed.", nameof(text));
+        }
+
         if (value is not null && !System.Text.RegularExpressions.Regex.IsMatch(value, @"^[\p{L}_][\p{L}\p{Nd}_]*$"))
         {
             throw new ArgumentException($"'{value}' is not a valid name: use letters, digits and underscores, starting with a letter or underscore.", nameof(text));
@@ -315,6 +320,14 @@ public static class PropertyGrid
                 item.Service.Apply([new SourceEdit(item.Element.NameSpan.End, 0, $" {written}=\"{XamlEditor.EscapeAttribute(value, '"')}\"")]));
         }
     }
+
+    // An inherited element keeps its name; one that its class keeps private cannot be changed at all.
+    private static IEnumerable<PropertyRow> InheritedRows(XamlModelItem item, IEnumerable<PropertyRow> rows) => item.Inherited switch
+    {
+        null => rows,
+        { IsReadOnly: true } => rows.Select(r => r with { IsReadOnly = true, HasEditor = false, CanCreate = false, IsBindable = false }),
+        _ => rows.Select(r => r.Name == "Name" ? r with { IsReadOnly = true } : r),
+    };
 
     private static IEnumerable<PropertyRow> Rows(XamlModelItem item, FeatureHost features)
     {
@@ -374,7 +387,7 @@ public static class PropertyGrid
         var listed = new HashSet<string>(StringComparer.Ordinal);
         if (item.Parent is { } parent)
         {
-            IReadOnlyList<PlacementAdapter> adapters = features.Get<PlacementAdapter>(parent.ItemType);
+            IReadOnlyList<PlacementAdapter> adapters = features.Get<PlacementAdapter>(item.ParentType ?? parent.ItemType);
             IEnumerable<PropertyIdentifier> attached = adapters.Count > 0 ? adapters[0].GetAttachedProperties(parent) : [];
             foreach (PropertyIdentifier id in attached)
             {
@@ -423,7 +436,7 @@ public static class PropertyGrid
             yield return (PropertyIdentifier.Attached(owner, name), category);
         }
 
-        if (item.Parent?.ItemType.IsAssignableTo(typeof(System.Windows.Controls.Panel)) == true)
+        if (item.ParentType?.IsAssignableTo(typeof(System.Windows.Controls.Panel)) == true)
         {
             // A panel's children are drawn in ZIndex order (Visual Studio lists it under Layout).
             yield return (PropertyIdentifier.Attached(typeof(System.Windows.Controls.Panel), "ZIndex"), "Layout");
@@ -580,7 +593,8 @@ public static class PropertyGrid
                 BaseValueSource.Style or BaseValueSource.DefaultStyle or BaseValueSource.ImplicitStyleReference
                     or BaseValueSource.StyleTrigger or BaseValueSource.TemplateTrigger or BaseValueSource.DefaultStyleTrigger or BaseValueSource.ParentTemplate
                     or BaseValueSource.ParentTemplateTrigger => "style",
-                BaseValueSource.Local => "local",
+                // Not written in this document: an inherited element has it from its base class.
+                BaseValueSource.Local => item.Inherited is null ? "local" : "inherited",
                 _ => "default",
             };
         }
@@ -766,7 +780,7 @@ public static class PropertyGrid
         }
 
         PropertyIdentifier? id = null;
-        if (item.Parent is { } parent && features.Get<PlacementAdapter>(parent.ItemType) is { Count: > 0 } adapters)
+        if (item.Parent is { } parent && features.Get<PlacementAdapter>(item.ParentType ?? parent.ItemType) is { Count: > 0 } adapters)
         {
             id = adapters[0].GetAttachedProperties(parent).Cast<PropertyIdentifier?>().FirstOrDefault(i => i!.Value.ToString() == name);
         }
@@ -776,7 +790,7 @@ public static class PropertyGrid
             // The attached properties every element lists (Phase 16n), and ScrollViewer's.
             id = Everywhere.Select(e => PropertyIdentifier.Attached(e.Owner, e.Name))
                 .Concat(ScrollViewerNames.Select(n => PropertyIdentifier.Attached(typeof(System.Windows.Controls.ScrollViewer), n)))
-                .Concat(item.Parent?.ItemType.IsAssignableTo(typeof(System.Windows.Controls.Panel)) == true ? [PropertyIdentifier.Attached(typeof(System.Windows.Controls.Panel), "ZIndex")] : [])
+                .Concat(item.ParentType?.IsAssignableTo(typeof(System.Windows.Controls.Panel)) == true ? [PropertyIdentifier.Attached(typeof(System.Windows.Controls.Panel), "ZIndex")] : [])
                 .Cast<PropertyIdentifier?>().FirstOrDefault(i => i!.Value.ToString() == name);
         }
 

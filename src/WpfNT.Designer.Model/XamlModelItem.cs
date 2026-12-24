@@ -84,6 +84,11 @@ public sealed class XamlModelItem : ModelItem
                 return null;
             }
 
+            if (Inherited is not null && service.InheritedParentOf(this) is { } inheritedParent)
+            {
+                return inheritedParent;
+            }
+
             XamlElement? p = Element.Parent;
             while (p is not null && p.IsPropertyElement)
             {
@@ -93,6 +98,18 @@ public sealed class XamlModelItem : ModelItem
             return p is null ? null : service.ItemFor(p);
         }
     }
+
+    /// <summary>Gets the element of the base class that this one stands for (visual inheritance), or null.</summary>
+    public InheritedElement? Inherited => IsAttached && service.Document.Inherited.Count > 0 ? service.Document.InheritedBy(Element) : null;
+
+    /// <summary>
+    /// Gets the type of the element this one is in. The parent of an inherited element may have no name, and so no
+    /// element in the document: <see cref="Parent"/> is then the nearest one that has.
+    /// </summary>
+    internal Type? ParentType =>
+        Inherited is not null && View?.PlatformObject is FrameworkElement live && LogicalTreeHelper.GetParent(live) is { } parent
+            ? parent.GetType()
+            : Parent?.ItemType;
 
     /// <inheritdoc/>
     public override ModelItem Root => service.Root;
@@ -153,6 +170,11 @@ public sealed class XamlModelItem : ModelItem
         if (itemType == ItemType)
         {
             return;
+        }
+
+        if (Inherited is not null)
+        {
+            throw new InvalidOperationException($"The type of the inherited element '{Name}' cannot be changed.");
         }
 
         Type oldType = ItemType;

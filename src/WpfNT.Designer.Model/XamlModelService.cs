@@ -72,6 +72,15 @@ public sealed class XamlModelService : ModelService
     /// </summary>
     public bool ReplaceTextContent { get; set; }
 
+    /// <summary>
+    /// Gets or sets what finds the parent of an inherited element (visual inheritance): the load index of the nearest
+    /// element around it that the document knows, or -1. Set by the designer, which has the live tree.
+    /// </summary>
+    public Func<int, int>? InheritedParents { get; set; }
+
+    internal XamlModelItem? InheritedParentOf(XamlModelItem item) =>
+        item.LoadIndex >= 0 && InheritedParents?.Invoke(item.LoadIndex) is int index and >= 0 ? tracked.FirstOrDefault(i => i.IsAttached && i.LoadIndex == index) : null;
+
     /// <summary>Raised when an outermost editing scope completes with changes.</summary>
     public event Action<ModelCommit>? Committed;
 

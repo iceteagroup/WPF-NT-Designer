@@ -31,8 +31,9 @@ public static class GlyphBuilder
     /// Builds glyphs for a selection; the first index is the primary selection. A locked element (Phase 16m,
     /// <c>d:IsLocked</c>) gets its border and a padlock (a point at its top-left corner; the client draws it just
     /// outside), but no grab handles, alignment pins or smart tag: it can be selected but not changed on the surface.
+    /// An inherited element (visual inheritance) has a mark at its bottom-left corner.
     /// </summary>
-    public static Glyph[] Build(LayoutSnapshot layout, IReadOnlyList<int> selection, Func<int, bool>? isLocked)
+    public static Glyph[] Build(LayoutSnapshot layout, IReadOnlyList<int> selection, Func<int, bool>? isLocked, Func<int, bool>? isInherited = null)
     {
         var glyphs = new List<Glyph>();
         // The design borders first, under everything: every borderless container but the root has one, selected or not.
@@ -56,6 +57,11 @@ public static class GlyphBuilder
             bool primary = i == 0;
             var rect = new Rect { X = e.X, Y = e.Y, Width = e.Width, Height = e.Height };
             glyphs.Add(new Glyph { Id = $"{id}/border", Kind = GlyphKind.SelectionBorder, Rect = rect, Cursor = "move", ComponentId = id, IsPrimary = primary });
+            if (isInherited?.Invoke(e.Index) == true)
+            {
+                glyphs.Add(new Glyph { Id = $"{id}/inherited", Kind = GlyphKind.Inherited, Rect = new Rect { X = e.X, Y = e.Y + e.Height, Width = 0, Height = 0 }, Cursor = "default", ComponentId = id, IsPrimary = primary });
+            }
+
             if (isLocked?.Invoke(e.Index) == true)
             {
                 glyphs.Add(new Glyph { Id = $"{id}/lock", Kind = GlyphKind.Lock, Rect = new Rect { X = e.X, Y = e.Y, Width = 0, Height = 0 }, Cursor = "default", ComponentId = id, IsPrimary = primary });

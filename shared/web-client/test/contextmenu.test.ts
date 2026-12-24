@@ -71,6 +71,15 @@ describe('surfaceMenu', () => {
     expect(find(surfaceMenu({ selection: ['e2'], nodes: locked, canPaste: false, hasProperties: true }), 'Edit Text').disabled).toBe(true);
   });
 
+  it('does not remove, copy or regroup inherited elements (visual inheritance)', () => {
+    const inherited = nodes.map(n => (n.componentId === 'e2' ? { ...n, isInherited: true } : n));
+    const entries = surfaceMenu({ selection: ['e2'], nodes: inherited, canPaste: true, hasProperties: true });
+    for (const label of ['Cut', 'Copy', 'Delete', 'Order', 'Group Into', 'Ungroup']) expect(find(entries, label).disabled, label).toBe(true);
+    for (const label of ['Paste', 'Layout', 'Edit Text']) expect(find(entries, label).disabled, label).toBe(false);
+    const hidden = nodes.map(n => (n.componentId === 'e2' ? { ...n, isInherited: true, isReadOnly: true } : n));
+    expect(find(surfaceMenu({ selection: ['e2'], nodes: hidden, canPaste: true, hasProperties: true }), 'Layout').disabled).toBe(true);
+  });
+
   it('enables align and same size for two or more siblings, not the root', () => {
     expect(find(menu(['e2']), 'Align').disabled).toBe(true);
     expect(find(menu(['e2', 'e3']), 'Align').disabled).toBe(false);

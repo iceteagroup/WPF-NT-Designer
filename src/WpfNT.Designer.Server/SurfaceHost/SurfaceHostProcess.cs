@@ -107,10 +107,10 @@ internal sealed partial class SurfaceHostProcess : IAsyncDisposable
     }
 
     /// <summary>Gets the layout of a XAML document's elements.</summary>
-    public async Task<(HostElementLayout[] Elements, HostViewState[]? ViewState)> LayoutAsync(int documentId, CancellationToken cancellationToken = default)
+    public async Task<(HostElementLayout[] Elements, HostViewState[]? ViewState, HostInheritedElement[] Inherited)> LayoutAsync(int documentId, CancellationToken cancellationToken = default)
     {
         (HostResponse response, _) = await SendAsync(new HostRequest { Id = 0, Operation = HostOperation.Layout, DocumentId = documentId }, cancellationToken);
-        return (response.Elements ?? [], response.ViewState);
+        return (response.Elements ?? [], response.ViewState, response.Inherited ?? []);
     }
 
     /// <summary>Rebuilds a XAML document's live tree from new text.</summary>

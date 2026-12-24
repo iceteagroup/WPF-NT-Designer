@@ -21,7 +21,7 @@ namespace WpfNT.Designer.Server.SurfaceHost;
 /// The design session of one XAML document in the surface host: the model over the same text the server has,
 /// the live views from the load, and the commands that run extension code. Use on the UI thread.
 /// </summary>
-internal sealed class HostDesign
+internal sealed partial class HostDesign
 {
     private readonly Dictionary<int, FrameworkElement> live = [];
     private readonly FrameworkElement root;
@@ -29,8 +29,12 @@ internal sealed class HostDesign
     private readonly string? path;
     private readonly LoadResult load;
 
-    public HostDesign(XamlDocument document, LoadResult load, FrameworkElement root, FeatureHost features, string? path = null)
+    // The document as it is saved: without the elements added for the inherited ones that it does not mention.
+    private readonly XamlDocument saved;
+
+    public HostDesign(XamlDocument document, LoadResult load, FrameworkElement root, FeatureHost features, string? path = null, XamlDocument? saved = null)
     {
+        this.saved = saved ?? document;
         this.path = path;
         this.load = load;
         this.root = root;
@@ -52,6 +56,7 @@ internal sealed class HostDesign
         };
         Model = new XamlModelService(document, Context, item => item.LoadIndex >= 0 && live.TryGetValue(item.LoadIndex, out FrameworkElement? fe) ? new LiveView(fe, this) : null,
             localAssembly: XamlLoader.LocalAssemblyFor(path));
+        Model.InheritedParents = InheritedParent;
         Model.CallbackFailed = (type, e) =>
         {
             features.ReportFailure(type, e);
@@ -708,6 +713,11 @@ internal sealed class HostDesign
     /// <summary>Runs an edit command; failures of extension code are collected while it runs.</summary>
     public HostResponse Run(long id, HostEdit edit)
     {
+        if (InheritedRefusal(edit) is { } refusal)
+        {
+            return new HostResponse { Id = id, Ok = true, Error = refusal };
+        }
+
         var failures = new List<FeatureFailure>();
         Features.Failed += failures.Add;
         try
@@ -813,13 +823,14 @@ internal sealed class HostDesign
                     edit.Target ?? 0),
                 _ => throw new ArgumentOutOfRangeException(nameof(edit), edit.Kind, "Unknown edit."),
             };
+            (string? text, int[]? selection) = Saved(result.Commit?.After, [.. result.Selection]);
             return new HostResponse
             {
                 Id = id,
                 Ok = true,
-                Text = result.Commit?.After,
+                Text = text,
                 Description = result.Commit?.Description,
-                Selection = result.Selection,
+                Selection = selection,
                 ResourceKey = edit.Kind is HostEditKind.Resource or HostEditKind.ApplyResource ? lastResourceKey : null,
                 ResourceMarkup = edit.Kind == HostEditKind.Resource ? lastResourceMarkup : null,
                 Failures = Failures(failures),

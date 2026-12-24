@@ -99,6 +99,12 @@ public sealed partial class DesignCommands
             {
                 XamlModelItem item = items[m];
                 Rect box = moves[m].Bounds;
+                if (item.Inherited is not null)
+                {
+                    PlaceInherited(item, box, resize: false);
+                    continue;
+                }
+
                 ModelItem oldParent = item.Parent ?? throw new InvalidOperationException("The root element cannot be moved.");
                 ModelItem parent = targetItem is not null && targetItem != oldParent && CanParent(targetItem, item.ItemType) ? targetItem : oldParent;
                 var center = new Point(box.X + (box.Width / 2), box.Y + (box.Height / 2));
@@ -168,6 +174,16 @@ public sealed partial class DesignCommands
                     throw new InvalidOperationException($"{item.ItemType.Name} cannot be moved into itself.");
                 }
             }
+        }
+
+        if (items.FirstOrDefault(i => i.Inherited is not null) is { } inherited)
+        {
+            if (items.Length > 1 || inherited.Parent != parent)
+            {
+                throw new InvalidOperationException($"The inherited element '{inherited.Name}' cannot be moved to another parent.");
+            }
+
+            return Run($"Move {inherited.ItemType.Name}", items, () => SetChildIndex(inherited, position));
         }
 
         int insertAt = Math.Max(0, Math.Min(position, parent.Content.Count(c => !items.Contains(c))));
@@ -606,12 +622,20 @@ public sealed partial class DesignCommands
         return new CommandResult(commit, [.. select.Where(i => i.IsAttached).Select(i => i.Element.Index)]);
     }
 
-    private void SetPosition(ModelItem parent, PlacementRequest request) =>
+    private void SetPosition(ModelItem parent, PlacementRequest request)
+    {
+        if (request.Item is XamlModelItem { Inherited: not null } inherited)
+        {
+            PlaceInherited(inherited, request.Bounds, request.IsResize);
+            return;
+        }
+
         Isolated<PlacementAdapter, bool>(parent, a =>
         {
             a.SetPosition(parent, request);
             return true;
         }, () => true);
+    }
 
     private TResult Isolated<TFeature, TResult>(ModelItem item, Func<TFeature, TResult> call, Func<TResult> fallback)
         where TFeature : FeatureProvider => features.Call(item.ItemType, call, fallback, Isolate);

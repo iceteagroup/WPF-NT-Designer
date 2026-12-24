@@ -38,6 +38,10 @@ public enum GlyphKind
     /// </summary>
     [JsonStringEnumMemberName("designBorder")]
     DesignBorder,
+
+    /// <summary>Marks a selected element that comes from the XAML of the root's base class (visual inheritance).</summary>
+    [JsonStringEnumMemberName("inherited")]
+    Inherited,
 }
 
 /// <summary>A glyph the client draws and hit-tests locally.</summary>

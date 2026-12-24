@@ -98,24 +98,76 @@ internal sealed class DocumentEditor
     /// <summary>The elements copied last (shared by the documents of a session).</summary>
     public List<ClipboardItem>? Clipboard { get; set; }
 
-    public void SetLayout(IEnumerable<HostElementLayout> elements)
+    public void SetLayout(IEnumerable<HostElementLayout> elements, IReadOnlyList<HostInheritedElement>? inherited = null)
     {
+        XamlDocument previous = Model;
+        Model = Model.WithInherited([.. (inherited ?? []).Select(e => new InheritedElement(e.Name, e.TypeName, e.NamespaceUri, e.IsReadOnly, e.DeclaringClass) { Declaration = e.Declaration })]);
+        if (Model != previous)
+        {
+            selection = KeepInherited(previous, selection);
+        }
+
         Layout = new LayoutSnapshot(elements);
         selection = [.. selection.Where(i => Layout[i] is not null)];
     }
 
-    public Glyph[] Glyphs() => GlyphBuilder.Build(Layout, selection, IsLocked);
+    public Glyph[] Glyphs() => GlyphBuilder.Build(Layout, selection, IsLocked, i => InheritedBy(i) is not null);
 
     /// <summary>
     /// Whether an element is locked (Phase 16m): it or an ancestor sets <c>d:IsLocked="True"</c>. A locked element can be
     /// selected but not moved, resized, rearranged or deleted.
     /// </summary>
     public bool IsLocked(int index) =>
-        index >= 0 && index < Model.Elements.Count && XamlLoader.IsDesignFlagInherited(Model.Elements[index], "IsLocked");
+        index >= 0 && index < Model.Elements.Count
+        && (XamlLoader.IsDesignFlagInherited(Model.Elements[index], "IsLocked") || InheritedBy(index)?.IsReadOnly == true);
+
+    /// <summary>The element of the base class that an element stands for (visual inheritance), or null.</summary>
+    public InheritedElement? InheritedBy(int index) => index >= 0 && index < Model.Elements.Count ? Model.InheritedBy(Model.Elements[index]) : null;
+
+    // The inherited elements that the text does not mention come after its last one, so their indexes move with every
+    // element the text gets or loses: selected ones are found by their name.
+    private List<int> KeepInherited(XamlDocument previous, IEnumerable<int> indexes)
+    {
+        var kept = new List<int>();
+        foreach (int index in indexes)
+        {
+            if (index < previous.Elements.Count && previous.Elements[index].IsUnwritten)
+            {
+                if (InheritedIndex(InheritedElements.NameOf(previous.Elements[index])) is int found)
+                {
+                    kept.Add(found);
+                }
+            }
+            else if (index < Model.WrittenElements.Count)
+            {
+                kept.Add(index);
+            }
+        }
+
+        return kept;
+    }
+
+    private int? InheritedIndex(string? name) =>
+        name is null || Model.Inherited.Count == 0 ? null : Model.Elements.FirstOrDefault(e => Model.InheritedBy(e)?.Name == name)?.Index;
+
+    // The base class places its elements: they cannot be taken out of it.
+    private void RefuseInherited(IEnumerable<int> indexes, string what)
+    {
+        if (indexes.Select(InheritedBy).FirstOrDefault(e => e is not null) is { } inherited)
+        {
+            throw new EditException($"'{inherited.Name}' is inherited from {inherited.DeclaringClass} and cannot be {what}.");
+        }
+    }
 
     // Refuses a change of locked elements, naming the first one.
     private void RefuseLocked(IEnumerable<int> indexes, string what)
     {
+        indexes = [.. indexes];
+        if (indexes.Select(InheritedBy).FirstOrDefault(e => e?.IsReadOnly == true) is { } hidden)
+        {
+            throw new EditException($"'{hidden.Name}' is private in {hidden.DeclaringClass} and cannot be {what}.");
+        }
+
         if (indexes.FirstOrDefault(IsLocked, -1) is int locked and >= 0)
         {
             XamlElement element = Model.Elements[locked];
@@ -175,6 +227,15 @@ internal sealed class DocumentEditor
                 parent = layout.ParentIndex >= 0 && layout.ParentIndex < Model.Elements.Count ? Model.Elements[layout.ParentIndex] : null;
             }
 
+            InheritedElement? inherited = Model.InheritedBy(element);
+            if (inherited is not null)
+            {
+                // Where the base class has it, which the document does not say.
+                parent = layout.ParentIndex >= 0 && layout.ParentIndex < Model.Elements.Count ? Model.Elements[layout.ParentIndex] : null;
+            }
+
+            // The rows, columns and cells of an inherited Grid are the base class's: not in the document.
+            bool grid = layout.Container == HostContainerKind.Grid && inherited is null;
             string? name = element.Attributes.FirstOrDefault(a => a.Name.EndsWith(":Name", StringComparison.Ordinal) && IsXamlPrefix(a.Name))?.Value
                 ?? element.Attribute("Name")?.Value;
             nodes.Add(new OutlineNode
@@ -188,25 +249,33 @@ internal sealed class DocumentEditor
                 AcceptsChildren = Layout[element.Index]?.AcceptsChildren == true,
                 IsControl = Layout[element.Index]?.IsControl == true ? true : null,
                 IsScrollViewer = Layout[element.Index]?.IsScrollViewer == true ? true : null,
-                SourceStart = element.Span.Start,
-                SourceLength = element.Span.Length,
-                Columns = Layout[element.Index]?.Container == HostContainerKind.Grid ? Layout[element.Index]!.Columns : null,
-                Rows = Layout[element.Index]?.Container == HostContainerKind.Grid ? Layout[element.Index]!.Rows : null,
-                ColumnSizes = Layout[element.Index]?.Container == HostContainerKind.Grid ? TrackSizes(element, "ColumnDefinitions", "Width") : null,
-                RowSizes = Layout[element.Index]?.Container == HostContainerKind.Grid ? TrackSizes(element, "RowDefinitions", "Height") : null,
+                SourceStart = element.IsUnwritten ? null : element.Span.Start,
+                SourceLength = element.IsUnwritten ? null : element.Span.Length,
+                IsInherited = inherited is null ? null : true,
+                IsReadOnly = inherited?.IsReadOnly == true ? true : null,
+                Columns = grid ? layout.Columns : null,
+                Rows = grid ? layout.Rows : null,
+                ColumnSizes = grid ? TrackSizes(element, "ColumnDefinitions", "Width") : null,
+                RowSizes = grid ? TrackSizes(element, "RowDefinitions", "Height") : null,
                 TabIndex = int.TryParse(element.Attribute("TabIndex")?.Value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int tab) ? tab : null,
                 TemplateOf = layout.TemplateOf is int scope ? ComponentIds.Of(scope) : null,
                 IsHidden = XamlLoader.IsDesignFlagSet(element, "IsHidden") ? true : null,
                 IsLocked = XamlLoader.IsDesignFlagSet(element, "IsLocked") ? true : null,
                 AdditionalTemplates = layout.AdditionalTemplates is { Length: > 0 } templates ? templates : null,
                 DefaultEvent = layout.DefaultEvent,
-                GridCell = parent is not null && layout.TemplateOf is null && Layout[parent.Index]?.Container == HostContainerKind.Grid ? CellOf(element) : null,
+                GridCell = parent is not null && inherited is null && layout.TemplateOf is null && Layout[parent.Index]?.Container == HostContainerKind.Grid ? CellOf(element) : null,
             });
             if (layout.TemplateOf is not null)
             {
                 parts.Add(nodes[^1]);
                 nodes.RemoveAt(nodes.Count - 1);
             }
+        }
+
+        if (Model.Inherited.Count > 0)
+        {
+            // Parents before children, which the indexes of inherited elements do not give.
+            nodes = [.. nodes.OrderBy(n => Layout[ComponentIds.Parse(n.ComponentId)]!.Order ?? int.MaxValue)];
         }
 
         if (parts.Count > 0 && nodes.FindIndex(n => n.ComponentId == parts[0].TemplateOf) is int control and >= 0)
@@ -524,6 +593,7 @@ internal sealed class DocumentEditor
         }
 
         RefuseLocked(targets, "deleted");
+        RefuseInherited(targets, "deleted");
         (int, int)? removed = targets.Length == 1 ? (Model.Elements[targets[0]].Span.Start, Model.Elements[targets[0]].Span.Length) : null;
         var tx = new Transaction(this);
         foreach (int index in targets.OrderByDescending(i => i))
@@ -542,6 +612,7 @@ internal sealed class DocumentEditor
             return;
         }
 
+        RefuseInherited(targets, "copied");
         Clipboard = ClipboardItems(targets);
     }
 
@@ -565,6 +636,7 @@ internal sealed class DocumentEditor
     public EditResult? Cut(IReadOnlyList<int> indexes)
     {
         RefuseLocked(indexes, "cut");
+        RefuseInherited(indexes, "cut");
         Copy(indexes);
         return Delete(indexes);
     }
@@ -630,7 +702,9 @@ internal sealed class DocumentEditor
 
         string before = Model.Text;
         PushUndo(before);
+        XamlDocument previous = Model;
         Model = Model.Apply([new SourceEdit(0, before.Length, text)]);
+        selection = KeepInherited(previous, selection);
         return new EditResult(before, Model.Text, selection);
     }
 
@@ -654,7 +728,7 @@ internal sealed class DocumentEditor
         SourceEdit change = Diff(before, after.Text);
         int delta = change.NewText.Length - change.Length;
         var kept = new List<int>();
-        foreach (int index in selection.Where(i => i < Model.Elements.Count))
+        foreach (int index in selection.Where(i => i < Model.WrittenElements.Count))
         {
             TextSpan span = Model.Elements[index].Span;
             int? start = span.Start < change.Start ? span.Start : span.Start >= change.End ? span.Start + delta : null;
@@ -665,8 +739,9 @@ internal sealed class DocumentEditor
         }
 
         PushUndo(before);
-        Model = after;
-        selection = kept;
+        XamlDocument previous = Model;
+        Model = after.WithInherited(previous.Inherited);
+        selection = [.. kept, .. KeepInherited(previous, selection.Where(i => i >= previous.WrittenElements.Count))];
         return new EditResult(before, Model.Text, selection);
     }
 
@@ -685,6 +760,7 @@ internal sealed class DocumentEditor
         }
 
         string before = Model.Text;
+        XamlDocument previous = Model;
         Model = Model.Apply([new SourceEdit(0, before.Length, text)]);
         if (!keepHistory)
         {
@@ -701,7 +777,7 @@ internal sealed class DocumentEditor
         }
 
         typingSince = keepHistory ? DateTime.UtcNow : null;
-        selection = [.. selection.Where(i => i < Model.Elements.Count)];
+        selection = KeepInherited(previous, selection);
         return new EditResult(before, Model.Text, selection);
     }
 
@@ -909,7 +985,7 @@ internal sealed class DocumentEditor
         Func<XamlElement, XamlElement?> follow = SurfaceHost.ViewState.Follow(previous, Model);
         return [.. selection
             .Where(i => i < previous.Elements.Count)
-            .Select(i => follow(previous.Elements[i])?.Index)
+            .Select(i => InheritedIndex(previous.InheritedBy(previous.Elements[i])?.Name) ?? (previous.Elements[i].IsUnwritten ? null : follow(previous.Elements[i])?.Index))
             .OfType<int>()
             .Distinct()];
     }
@@ -971,6 +1047,7 @@ internal sealed class DocumentEditor
             undo.Push(top with { Text = back });
         }
 
+        XamlDocument previous = Model;
         try
         {
             Model = Model.Apply([new SourceEdit(0, Model.Text.Length, text)]);
@@ -982,7 +1059,7 @@ internal sealed class DocumentEditor
             return result;
         }
 
-        selection = [.. selection.Where(i => i < Model.Elements.Count)];
+        selection = KeepInherited(previous, selection);
         return result with { NewText = Model.Text, Selection = selection };
     }
 

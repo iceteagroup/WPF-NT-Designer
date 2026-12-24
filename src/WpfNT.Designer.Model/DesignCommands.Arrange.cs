@@ -230,7 +230,11 @@ public sealed partial class DesignCommands
             foreach (XamlModelItem item in items)
             {
                 ModelProperty margin = item.Properties["Margin"];
-                if (ParseMargin(margin.IsSet ? margin.SourceText : "0") is not { } m)
+                // The base class may give an inherited element a margin.
+                string unset = item is { Inherited: not null, View.PlatformObject: System.Windows.FrameworkElement { Margin: var m0 } }
+                    ? string.Create(CultureInfo.InvariantCulture, $"{m0.Left},{m0.Top},{m0.Right},{m0.Bottom}")
+                    : "0";
+                if (ParseMargin(margin.IsSet ? margin.SourceText : unset) is not { } m)
                 {
                     continue;
                 }

@@ -83,6 +83,9 @@ public sealed class XamlElement : XamlNode
     /// <summary>Gets the element's position in document order (0 is the root).</summary>
     public int Index { get; }
 
+    /// <summary>Gets a value indicating whether this is an inherited element that the document's text does not have.</summary>
+    public bool IsUnwritten { get; internal init; }
+
     /// <summary>Gets a value indicating whether this is a property element (<c>Owner.Property</c>).</summary>
     public bool IsPropertyElement => LocalName.Contains('.', StringComparison.Ordinal);
 

@@ -14,12 +14,17 @@ public sealed class XamlDocument
 {
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
-    private XamlDocument(string text, Encoding encoding, bool byteOrderMark)
+    private XamlDocument(string text, Encoding encoding, bool byteOrderMark, IReadOnlyList<InheritedElement>? inherited = null)
     {
         Text = text;
         Encoding = encoding;
         HasByteOrderMark = byteOrderMark;
-        (Nodes, Root, Elements) = XamlParser.Parse(text);
+        (Nodes, Root, WrittenElements) = XamlParser.Parse(text);
+        Inherited = inherited ?? [];
+        InheritedElement[] missing = InheritedElements.Missing(WrittenElements, Inherited);
+        Elements = missing.Length == 0
+            ? WrittenElements
+            : [.. WrittenElements, .. missing.Select((e, i) => InheritedElements.Entry(this, e, WrittenElements.Count + i))];
     }
 
     /// <summary>Gets the document text (without the byte order mark).</summary>
@@ -37,8 +42,17 @@ public sealed class XamlDocument
     /// <summary>Gets the root element.</summary>
     public XamlElement Root { get; }
 
-    /// <summary>Gets every element in document order (<see cref="XamlElement.Index"/>).</summary>
+    /// <summary>
+    /// Gets every element in document order (<see cref="XamlElement.Index"/>), followed by the inherited ones that the
+    /// document does not mention (<see cref="XamlElement.IsUnwritten"/>).
+    /// </summary>
     public IReadOnlyList<XamlElement> Elements { get; }
+
+    /// <summary>Gets the elements in the text, in document order.</summary>
+    public IReadOnlyList<XamlElement> WrittenElements { get; }
+
+    /// <summary>Gets the elements the root inherits from the XAML of its base class (see <see cref="WithInherited"/>).</summary>
+    public IReadOnlyList<InheritedElement> Inherited { get; }
 
     /// <summary>Gets the line ending the document uses most (for inserted text).</summary>
     public string LineEnding => Text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
@@ -98,8 +112,22 @@ public sealed class XamlDocument
         }
 
         builder.Append(Text, position, Text.Length - position);
-        return new XamlDocument(builder.ToString(), Encoding, HasByteOrderMark);
+        return new XamlDocument(builder.ToString(), Encoding, HasByteOrderMark, Inherited);
     }
+
+    /// <summary>The same document, knowing the elements its root inherits; documents made from it know them too.</summary>
+    /// <param name="inherited">The inherited elements, in the order of the base class.</param>
+    /// <returns>The document (this one when it knows them already).</returns>
+    public XamlDocument WithInherited(IReadOnlyList<InheritedElement> inherited)
+    {
+        ArgumentNullException.ThrowIfNull(inherited);
+        return Inherited.SequenceEqual(inherited) ? this : new XamlDocument(Text, Encoding, HasByteOrderMark, inherited);
+    }
+
+    /// <summary>The inherited element that an element of the document stands for, or null.</summary>
+    /// <param name="element">The element.</param>
+    public InheritedElement? InheritedBy(XamlElement element) =>
+        Inherited.Count > 0 && InheritedElements.NameOf(element) is { } name ? Inherited.FirstOrDefault(i => i.Name == name) : null;
 
     /// <summary>Gets the 1-based line and column of an offset.</summary>
     public (int Line, int Column) Position(int offset)
