@@ -163,6 +163,27 @@ would** (`editors.ts`), so what is written is exactly what the source gets.
   host applies it **in place** on the live objects. Anything else (text content, markup extensions, `x:` attributes,
   names, styles, templates and resources, Window roots) reloads the document.
 
+### 8.1 Visual inheritance
+
+A document's root can be a class with XAML of its own (`<local:BaseView x:Class="App.DerivedView">`); WPF NT does the
+same at run time (its `docs/VISUAL-INHERITANCE.md`). The designer lists, marks, selects and edits the named elements of the
+base class like the document's own:
+
+- **Only differences are written.** An edit of an inherited element adds an element with its `x:Name` and the changed
+  properties; resetting the last one takes the element out again. A move in a stack or flow panel writes
+  `x:ChildIndex`.
+- **Loading.** `Serialization/Xaml/XamlLoader.Inheritance.cs` creates the base class, whose constructor loads its XAML, and applies the
+  document to it; a problem with an inherited element is a diagnostic and leaves the element as the base class made it.
+- **Indexes.** Elements that the document does not mention have the indexes after its last one, on both sides. The server's
+  document has them without text (`XamlDocument.WithInherited`, `XamlElement.IsUnwritten`); the host works on the text
+  extended with an empty element for each (`InheritedElements.Extend`) and takes the untouched ones out of the result
+  (`InheritedElements.Reduce`).
+- **Refused.** Deleting, cutting, copying, renaming, moving to another parent or changing the type of an inherited
+  element, and any change of one that its class keeps private.
+- **Limits.** Elements without a name are shown but cannot be selected. The rows and columns of an inherited Grid, the
+  alignment pins, order and group commands work only in the base class. A document with
+  inherited elements is always reloaded in full. The base class is the built one: build the project to see changes of it.
+
 ## 9. Extensibility model
 
 The vendor guide is [EXTENSIBILITY.md](EXTENSIBILITY.md). It follows Visual Studio's **XAML designer extensibility**

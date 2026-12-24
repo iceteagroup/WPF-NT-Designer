@@ -83,25 +83,27 @@ export function surfaceMenu(ctx: MenuContext): MenuEntry[] {
   // The locked elements of the selection (Phase 16m): it or an ancestor sets d:IsLocked.
   const lockedIds = selection.filter(id => {
     for (let n = byId.get(id); n; n = n.parentId === undefined ? undefined : byId.get(n.parentId)) if (n.isLocked) return true;
-    return false;
+    return byId.get(id)?.isReadOnly === true;
   });
   // Commands that move, resize, remove or regroup elements are disabled for a locked selection; Copy and Select stay.
   const locked = lockedIds.length > 0;
+  // The base class places its elements (visual inheritance): they cannot be removed, copied or regrouped here.
+  const inherited = selection.some(id => byId.get(id)?.isInherited);
   const grid = siblings && !locked && primary?.parentId !== undefined ? byId.get(primary.parentId) : undefined;
   const panel = ctx.panel === true;
 
   return [
-    { command: 'cut', label: 'Cut', shortcut: 'Ctrl+X', disabled: !editable || locked },
-    { command: 'copy', label: 'Copy', shortcut: 'Ctrl+C', disabled: !editable },
+    { command: 'cut', label: 'Cut', shortcut: 'Ctrl+X', disabled: !editable || locked || inherited },
+    { command: 'copy', label: 'Copy', shortcut: 'Ctrl+C', disabled: !editable || inherited },
     { command: 'paste', label: 'Paste', shortcut: 'Ctrl+V', disabled: !ctx.canPaste },
-    { command: 'delete', label: 'Delete', shortcut: 'Del', disabled: !editable || locked },
+    { command: 'delete', label: 'Delete', shortcut: 'Del', disabled: !editable || locked || inherited },
     separator,
     { command: 'selectParent', label: 'Select Parent', shortcut: 'Esc', disabled: !primary || primary.parentId === undefined },
     { command: 'selectAll', label: 'Select All', shortcut: 'Ctrl+A' },
     selectUnder(ctx.underPointer ?? [], byId, selection[0]),
     separator,
     {
-      command: '', label: 'Order', disabled: !siblings || locked, submenu: [
+      command: '', label: 'Order', disabled: !siblings || locked || inherited, submenu: [
         { command: 'order:front', label: 'Bring to Front', shortcut: 'Ctrl+Shift+]' },
         { command: 'order:forward', label: 'Bring Forward', shortcut: 'Ctrl+]' },
         { command: 'order:backward', label: 'Send Backward', shortcut: 'Ctrl+[' },
@@ -137,13 +139,13 @@ export function surfaceMenu(ctx: MenuContext): MenuEntry[] {
     },
     gridLayout(grid, primary),
     {
-      command: '', label: 'Group Into', disabled: !siblings || locked, submenu: GROUP_CONTAINERS.map(c => ({
+      command: '', label: 'Group Into', disabled: !siblings || locked || inherited, submenu: GROUP_CONTAINERS.map(c => ({
         command: `group:${c.type}`,
         label: c.type,
         disabled: c.singleChild && selection.length > 1,
       })),
     },
-    { command: 'ungroup', label: 'Ungroup', disabled: !canUngroup || locked },
+    { command: 'ungroup', label: 'Ungroup', disabled: !canUngroup || locked || inherited },
     separator,
     // F2 (Phase 16l): the server says whether the element's content is plain text (and refuses with a message if not).
     { command: 'editText', label: 'Edit Text', shortcut: 'F2', disabled: selection.length !== 1 || hasRoot || locked || panel },

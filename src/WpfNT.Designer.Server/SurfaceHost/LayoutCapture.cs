@@ -73,6 +73,18 @@ internal static class LayoutCapture
             }
         }
 
+        // Inherited elements (visual inheritance): where they are in the live tree, not in the document, is their place.
+        bool inherits = design?.LoadedDocument.Inherited.Count > 0;
+        var liveIndexes = new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
+        if (inherits)
+        {
+            foreach ((int index, FrameworkElement element) in byIndex)
+            {
+                liveIndexes[element] = index;
+            }
+        }
+
+        Dictionary<int, int>? order = inherits ? DrawingOrder(root, liveIndexes) : null;
         var result = new List<HostElementLayout>(byIndex.Count);
         foreach ((int index, FrameworkElement element) in byIndex.OrderBy(p => p.Key))
         {
@@ -88,7 +100,13 @@ internal static class LayoutCapture
             else
             {
                 XamlElement node = load.Nodes[element];
-                for (XamlElement? p = node.Parent; p is not null; p = p.Parent)
+                bool inherited = inherits && design!.LoadedDocument.InheritedBy(node) is not null;
+                if (inherited)
+                {
+                    parent = LiveParent(element, liveIndexes) ?? 0;
+                }
+
+                for (XamlElement? p = inherited ? null : node.Parent; p is not null; p = p.Parent)
                 {
                     if (byIndex.ContainsKey(p.Index) && !partParents.ContainsKey(p.Index))
                     {
@@ -125,6 +143,7 @@ internal static class LayoutCapture
             {
                 Index = index,
                 ParentIndex = parent,
+                Order = order?.GetValueOrDefault(index, index),
                 TypeName = element.GetType().Name,
                 X = bounds.X,
                 Y = bounds.Y,
@@ -144,7 +163,7 @@ internal static class LayoutCapture
                 HasActions = design?.HasActions(index) == true,
                 IsControl = element is Control,
                 IsScrollViewer = element is ScrollViewer,
-                Cell = menu ? null : CellOf(element, root),
+                Cell = menu || (inherits && design!.LoadedDocument.InheritedBy(load.Nodes.GetValueOrDefault(element, load.Nodes[root])) is not null) ? null : CellOf(element, root),
                 HorizontalAlignment = element.HorizontalAlignment.ToString(),
                 VerticalAlignment = element.VerticalAlignment.ToString(),
                 TemplateOf = partParents.ContainsKey(index) ? scope : null,
@@ -163,6 +182,42 @@ internal static class LayoutCapture
         }
 
         return [.. result];
+    }
+
+    /// <summary>The index of the nearest element around one that the document has, or null.</summary>
+    internal static int? LiveParent(FrameworkElement element, IReadOnlyDictionary<object, int> indexes)
+    {
+        for (DependencyObject? e = element; e is not null;)
+        {
+            e = (e is Visual ? VisualTreeHelper.GetParent(e) : null) ?? LogicalTreeHelper.GetParent(e);
+            if (e is not null && indexes.TryGetValue(e, out int index))
+            {
+                return index;
+            }
+        }
+
+        return null;
+    }
+
+    private static Dictionary<int, int> DrawingOrder(FrameworkElement root, Dictionary<object, int> indexes)
+    {
+        var order = new Dictionary<int, int>();
+        void Visit(DependencyObject element)
+        {
+            if (indexes.TryGetValue(element, out int index))
+            {
+                order.TryAdd(index, order.Count);
+            }
+
+            int count = VisualTreeHelper.GetChildrenCount(element);
+            for (int i = 0; i < count; i++)
+            {
+                Visit(VisualTreeHelper.GetChild(element, i));
+            }
+        }
+
+        Visit(root);
+        return order;
     }
 
     // A container that draws no border of its own: a Panel (Grid, StackPanel, Canvas ...), a Border without a visible

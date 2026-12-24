@@ -402,7 +402,7 @@ internal static class SurfaceHostMain
                                 measured.Renderer.UpdateLayout();
                                 return (measured.Load is null ? [] : LayoutCapture.Capture(measured.Load, measured.Renderer.Root, measured.Design), measured.Design?.ViewState);
                             });
-                            await channel.WriteAsync(new HostResponse { Id = request.Id, Ok = true, Elements = elements, ViewState = measuredState }, default);
+                            await channel.WriteAsync(new HostResponse { Id = request.Id, Ok = true, Elements = elements, ViewState = measuredState, Inherited = HostDesign.ToHost(measured.Design?.LoadedDocument.Inherited) }, default);
                             break;
                         case HostOperation.Reload:
                             if (!documents.TryGetValue(request.DocumentId ?? 0, out HostSurface? previous) || previous.Path is null || request.Text is null)
@@ -661,7 +661,8 @@ internal static class SurfaceHostMain
             .Select(d => ToHost(d, isError: d.Code is "xaml-syntax" or "document-load" || d.Element is null || d.Element.Parent is null))
             .ToArray();
         var renderer = new SurfaceRenderer(result.Root);
-        HostDesign? design = document is null ? null : new HostDesign(document, result, renderer.Root, features, path);
+        HostDesign? design = document is null ? null : new HostDesign(document, result, renderer.Root, features, path,
+            document.Inherited.Count == 0 ? null : XamlDocument.Load(bytes).WithInherited(document.Inherited));
         if (design is not null)
         {
             renderer.Overlays = () => design.MenuLayers;
@@ -677,6 +678,11 @@ internal static class SurfaceHostMain
         if (previous.Design is null || previous.Load is null || previous.Path is null || previous.Editor is not null)
         {
             return null;
+        }
+
+        if (previous.Design.LoadedDocument.Inherited.Count > 0)
+        {
+            return null; // a value taken away from an inherited element is the base class's again: only a load knows it
         }
 
         XamlDocument after;
@@ -790,7 +796,7 @@ internal static class SurfaceHostMain
             Id = id,
             Ok = true,
             OwnerDocumentId = last is null ? null : editor.Owner,
-            Text = last?.After,
+            Text = owner.Design.Saved(last?.After, []).Text,
             Description = first?.Description,
             Failures = HostDesign.Failures(failures),
         };

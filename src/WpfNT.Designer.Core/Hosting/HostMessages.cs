@@ -359,6 +359,9 @@ public sealed record HostResponse
 
     public HostElementLayout[]? Elements { get; init; }
 
+    /// <summary>Gets the elements the document's root inherits (<see cref="HostOperation.Layout"/>; visual inheritance), or null for none.</summary>
+    public HostInheritedElement[]? Inherited { get; init; }
+
     /// <summary>Gets the project's controls (<see cref="HostOperation.ToolboxTypes"/>).</summary>
     public HostToolboxType[]? ToolboxTypes { get; init; }
 
@@ -447,6 +450,18 @@ public sealed record HostResponse
 /// <param name="Command">A designer command the client runs instead, or null.</param>
 /// <param name="BuiltIn">Whether it comes from the built-in design assembly.</param>
 public sealed record HostMenuItem(string Id, string? ParentId, string Title, bool Enabled, bool? Checked, string? Command, bool BuiltIn);
+
+/// <summary>
+/// An element the document's root inherits from the XAML of its base class. Those that the document does not mention have
+/// the indexes after its last element, in this order.
+/// </summary>
+/// <param name="Name">The element's name.</param>
+/// <param name="TypeName">Its type as the document writes it.</param>
+/// <param name="NamespaceUri">The XAML namespace of the type.</param>
+/// <param name="IsReadOnly">Whether its class keeps it private.</param>
+/// <param name="DeclaringClass">The class whose XAML has it.</param>
+/// <param name="Declaration">The namespace declaration it needs in the document, or null.</param>
+public sealed record HostInheritedElement(string Name, string TypeName, string NamespaceUri, bool IsReadOnly, string DeclaringClass, string? Declaration);
 
 /// <summary>The kinds of edit command the host runs.</summary>
 public enum HostEditKind
@@ -718,6 +733,12 @@ public sealed record HostElementLayout
 
     /// <summary>Gets the nearest ancestor element that is on the surface, or -1 for the root.</summary>
     public required int ParentIndex { get; init; }
+
+    /// <summary>
+    /// Gets the element's position in drawing order, for a document that inherits elements (their indexes do not say it);
+    /// null when it is the index.
+    /// </summary>
+    public int? Order { get; init; }
 
     public required string TypeName { get; init; }
 

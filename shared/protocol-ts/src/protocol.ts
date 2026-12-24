@@ -36,8 +36,8 @@ export const DiagnosticSeverityValues = ['error', 'warning', 'info'] as const;
 export type DragKind = 'move' | 'resize' | 'create';
 export const DragKindValues = ['move', 'resize', 'create'] as const;
 
-export type GlyphKind = 'selectionBorder' | 'grabHandle' | 'smartTag' | 'alignmentPin' | 'containerMove' | 'lock' | 'designBorder';
-export const GlyphKindValues = ['selectionBorder', 'grabHandle', 'smartTag', 'alignmentPin', 'containerMove', 'lock', 'designBorder'] as const;
+export type GlyphKind = 'selectionBorder' | 'grabHandle' | 'smartTag' | 'alignmentPin' | 'containerMove' | 'lock' | 'designBorder' | 'inherited';
+export const GlyphKindValues = ['selectionBorder', 'grabHandle', 'smartTag', 'alignmentPin', 'containerMove', 'lock', 'designBorder', 'inherited'] as const;
 
 export type GridTrackAction = 'insert' | 'remove' | 'resize' | 'setKind' | 'insertBefore' | 'insertAfter' | 'moveBefore' | 'moveAfter' | 'delete';
 export const GridTrackActionValues = ['insert', 'remove', 'resize', 'setKind', 'insertBefore', 'insertAfter', 'moveBefore', 'moveAfter', 'delete'] as const;
@@ -692,6 +692,8 @@ export interface OutlineNode {
   templateOf?: string;
   isHidden?: boolean;
   isLocked?: boolean;
+  isInherited?: boolean;
+  isReadOnly?: boolean;
   gridCell?: GridCell;
   additionalTemplates?: string[];
   defaultEvent?: string;
@@ -1903,6 +1905,8 @@ export const schema: Readonly<Record<string, Readonly<Record<string, FieldSchema
     templateOf: { kind: 'string', optional: true },
     isHidden: { kind: 'boolean', optional: true },
     isLocked: { kind: 'boolean', optional: true },
+    isInherited: { kind: 'boolean', optional: true },
+    isReadOnly: { kind: 'boolean', optional: true },
     gridCell: { kind: 'object', type: 'GridCell', optional: true },
     additionalTemplates: { kind: 'array', items: { kind: 'string' }, optional: true },
     defaultEvent: { kind: 'string', optional: true },

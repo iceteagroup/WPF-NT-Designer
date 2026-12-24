@@ -505,6 +505,28 @@ export class Overlay {
         c.stroke();
       }
 
+      if (g.kind === 'inherited') {
+        // An arrow coming down into a tray, just below the bottom-left corner of an inherited element (visual
+        // inheritance), constant on screen; the outline's mark.
+        const size = SMART_TAG_PIXELS / this.zoom;
+        const x = g.rect.x;
+        const y = g.rect.y + 2 / this.zoom;
+        c.fillStyle = this.colors.handleFill;
+        c.strokeStyle = ACCENT;
+        c.lineWidth = px;
+        c.fillRect(x, y, size, size);
+        c.strokeRect(x, y, size, size);
+        c.beginPath();
+        c.moveTo(x + size * 0.5, y + size * 0.18);
+        c.lineTo(x + size * 0.5, y + size * 0.62);
+        c.moveTo(x + size * 0.32, y + size * 0.44);
+        c.lineTo(x + size * 0.5, y + size * 0.62);
+        c.lineTo(x + size * 0.68, y + size * 0.44);
+        c.moveTo(x + size * 0.22, y + size * 0.82);
+        c.lineTo(x + size * 0.78, y + size * 0.82);
+        c.stroke();
+      }
+
       if (g.kind === 'containerMove') {
         // A selected panel's move handle (Phase 16l): a four-way arrow in a square above its top-left corner.
         const b = Overlay.containerMoveBox(g, this.zoom);

@@ -255,8 +255,9 @@ export class OutlinePanel {
         row.dataset.id = n.componentId;
         // The whole name, also when the panel is narrower than the row.
         row.title = n.name ? `${n.typeName} ${n.name}` : n.typeName;
+        if (n.isInherited) row.title += n.isReadOnly ? ' (inherited, private in its class: cannot be changed)' : ' (inherited)';
         row.style.paddingLeft = `${4 + depth * 14}px`;
-        row.draggable = this.move !== undefined && n.parentId !== undefined;
+        row.draggable = this.move !== undefined && n.parentId !== undefined && !n.isReadOnly;
 
         const twisty = document.createElement('span');
         twisty.className = 'outline-twisty';
@@ -280,9 +281,19 @@ export class OutlinePanel {
           row.append(' ', name);
         }
 
+        if (n.isInherited) {
+          // An element of the base class's XAML (visual inheritance).
+          row.dataset.inherited = n.isReadOnly ? 'private' : 'true';
+          const mark = document.createElement('span');
+          mark.className = 'outline-inherited';
+          mark.setAttribute('role', 'img');
+          mark.setAttribute('aria-label', n.isReadOnly ? 'Inherited, cannot be changed' : 'Inherited');
+          row.append(mark);
+        }
+
         if (this.tree.flag(n.componentId, 'isHidden') !== 'off') row.dataset.hidden = 'true';
         if (this.tree.flag(n.componentId, 'isLocked') !== 'off') row.dataset.locked = 'true';
-        if (this.flags && n.parentId !== undefined) {
+        if (this.flags && n.parentId !== undefined && !n.isReadOnly) {
           // A template's parts (Phase 15g) are built by the template, where d:IsHidden does nothing: no eye there.
           const flags = document.createElement('span');
           flags.className = 'outline-flags';

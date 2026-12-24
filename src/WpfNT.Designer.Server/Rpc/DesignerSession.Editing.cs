@@ -40,7 +40,7 @@ internal sealed partial class DesignerSession
 
         HostDocument host = document.Host;
         document.Editor.Host = edit => hosts.EditAsync(host, edit, CancellationToken.None);
-        document.Editor.SetLayout(await hosts.LayoutAsync(document.Host, cancellationToken));
+        document.Editor.SetLayout(await hosts.LayoutAsync(document.Host, cancellationToken), document.Host.Inherited);
     }
 
     private DocumentEditor Editor(int documentId)
@@ -175,7 +175,15 @@ internal sealed partial class DesignerSession
     {
         var p = (ClipboardCopyParams)parameters;
         DocumentEditor editor = Editor(p.DocumentId);
-        editor.Copy([.. p.ComponentIds.Select(ComponentIds.Parse)]);
+        try
+        {
+            editor.Copy([.. p.ComponentIds.Select(ComponentIds.Parse)]);
+        }
+        catch (EditException e)
+        {
+            throw new RpcException(RpcErrorCodes.InvalidParams, e.Message);
+        }
+
         clipboard = editor.Clipboard;
         return Task.FromResult(Empty());
     }
@@ -718,7 +726,7 @@ internal sealed partial class DesignerSession
     // The live view changed without a source change (a design-time view): measure, render and draw the glyphs again.
     private async Task RefreshViewAsync(SurfaceDocument document, DocumentEditor editor, CancellationToken cancellationToken)
     {
-        editor.SetLayout(await hosts.LayoutAsync(document.Host, cancellationToken));
+        editor.SetLayout(await hosts.LayoutAsync(document.Host, cancellationToken), document.Host.Inherited);
         document.Streamer.Invalidate();
         await NotifyAsync(document.Id, "glyphs/update", new GlyphsUpdateParams { DocumentId = document.Id, Glyphs = editor.Glyphs() }, ProtocolJsonContext.Default.GlyphsUpdateParams);
         await NotifyAsync(document.Id, "document/viewChanged", new DocumentViewChangedParams { DocumentId = document.Id }, ProtocolJsonContext.Default.DocumentViewChangedParams);
@@ -731,7 +739,7 @@ internal sealed partial class DesignerSession
     private async Task LayOutKeepingMenusAsync(SurfaceDocument document, DocumentEditor editor, CancellationToken cancellationToken)
     {
         int[] before = [.. editor.Selection];
-        editor.SetLayout(await hosts.LayoutAsync(document.Host, cancellationToken));
+        editor.SetLayout(await hosts.LayoutAsync(document.Host, cancellationToken), document.Host.Inherited);
         if (before.Length == editor.Selection.Count || document.Streamer.Viewport is not { } viewport
             || !before.Except(editor.Selection).Any(i => InMenu(editor.Model, i)))
         {
@@ -745,7 +753,7 @@ internal sealed partial class DesignerSession
             return;
         }
 
-        editor.SetLayout(await hosts.LayoutAsync(document.Host, cancellationToken));
+        editor.SetLayout(await hosts.LayoutAsync(document.Host, cancellationToken), document.Host.Inherited);
         editor.Select(before, before[0]);
         document.Streamer.Invalidate();
         await NotifyAsync(document.Id, "document/viewChanged", new DocumentViewChangedParams { DocumentId = document.Id }, ProtocolJsonContext.Default.DocumentViewChangedParams);

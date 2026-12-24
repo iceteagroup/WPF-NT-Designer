@@ -309,6 +309,15 @@ public sealed record OutlineNode
     public bool? IsLocked { get; init; }
 
     /// <summary>
+    /// Gets true when the element comes from the XAML of the root's base class (visual inheritance): it can be changed but
+    /// not deleted, copied, renamed or taken out of its parent; null otherwise.
+    /// </summary>
+    public bool? IsInherited { get; init; }
+
+    /// <summary>Gets true when its class keeps the inherited element private: it is shown, but cannot be changed; null otherwise.</summary>
+    public bool? IsReadOnly { get; init; }
+
+    /// <summary>
     /// Gets, for a child of a Grid, its cell as written (<c>Grid.Row</c>, <c>Grid.Column</c> and their spans; Phase
     /// 16m), for the rails' Select Row and the Grid Layout menu; null for other elements.
     /// </summary>

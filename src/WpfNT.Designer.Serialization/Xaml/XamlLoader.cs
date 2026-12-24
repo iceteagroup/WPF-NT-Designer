@@ -149,6 +149,10 @@ public static partial class XamlLoader
     /// </summary>
     /// <param name="bytes">The file's bytes.</param>
     /// <param name="path">The file's path: relative URIs (merged dictionary sources, images) resolve against it.</param>
+    /// <returns>
+    /// The document and what it shows. A document whose root inherits elements is extended with those it does not mention
+    /// (<see cref="WithInheritedElements"/>).
+    /// </returns>
     public static (XamlDocument? Document, LoadResult Result) LoadFile(byte[] bytes, string? path = null)
     {
         XamlDocument document;
@@ -168,7 +172,9 @@ public static partial class XamlLoader
             return (null, new LoadResult(placeholder, placeholder, new Dictionary<object, XamlElement>(ReferenceEqualityComparer.Instance), [new LoadDiagnostic(message, null, null, null, Code: "xaml-syntax")]));
         }
 
-        return (document, Load(document, path is null ? null : new Uri(Path.GetFullPath(path))));
+        Uri? baseUri = path is null ? null : new Uri(Path.GetFullPath(path));
+        document = WithInheritedElements(document, baseUri);
+        return (document, Load(document, baseUri));
     }
 
     /// <summary>
@@ -339,7 +345,7 @@ public static partial class XamlLoader
             XamlElement? current = null;
             try
             {
-                object instance = Build(document, text, offsets, replaced, nodes, baseUri, e => current = e);
+                object instance = Build(document, text, offsets, replaced, nodes, baseUri, e => current = e, diagnostics);
                 FrameworkElement root = Present(document, instance, nodes, diagnostics, baseUri);
                 foreach ((XamlElement element, string message) in replaced)
                 {
@@ -496,7 +502,7 @@ public static partial class XamlLoader
         e.GetType() == typeof(Exception) && e.TargetSite?.DeclaringType?.Assembly == typeof(System.Windows.StaticResourceExtension).Assembly;
 
     private static object Build(XamlDocument document, string text, int[] offsets, IReadOnlyDictionary<XamlElement, string> replaced,
-        Dictionary<object, XamlElement> nodes, Uri? baseUri, Action<XamlElement?> setCurrent)
+        Dictionary<object, XamlElement> nodes, Uri? baseUri, Action<XamlElement?> setCurrent, List<LoadDiagnostic> diagnostics)
     {
         XamlSchemaContext schema = System.Windows.Markup.XamlReader.GetWpfSchemaContext();
         using var textReader = new StringReader(text);
@@ -507,6 +513,13 @@ public static partial class XamlLoader
         // of start tags is unchanged, placeholders only drop descendants).
         XamlDocument loaded = text == document.Text ? document : XamlDocument.Parse(text);
         XamlElement[] originals = OriginalsFor(document, loaded, replaced);
+
+        XamlElement? OriginalAt(int line, int position) => ElementAt(loaded, Offset(offsets, line, position)) is { } element ? originals[element.Index] : null;
+
+        if (document.Inherited.Count > 0)
+        {
+            return BuildInherited(reader, schema, document, OriginalAt, nodes, baseUri, setCurrent, diagnostics);
+        }
 
         XamlElement? pending = null;
         var settings = new XamlObjectWriterSettings
@@ -553,8 +566,7 @@ public static partial class XamlLoader
 
             if (reader.NodeType == XamlNodeType.StartObject && lineInfo.HasLineInfo)
             {
-                XamlElement? element = ElementAt(loaded, Offset(offsets, lineInfo.LineNumber, lineInfo.LinePosition));
-                pending = element is null ? null : originals[element.Index];
+                pending = OriginalAt(lineInfo.LineNumber, lineInfo.LinePosition);
                 setCurrent(pending);
             }
 
@@ -898,6 +910,11 @@ public static partial class XamlLoader
                 // Border is not a dictionary, so the whole document would fail with a message about the Border).
                 edits.Add(new SourceEdit(element.Span.Start, element.Span.Length, $"<ResourceDictionary xmlns=\"{Presentation}\"/>"));
             }
+            else if (!nested && document.InheritedBy(element) is { } inherited)
+            {
+                // An inherited element whose changes fail is shown as the base class has it.
+                edits.Add(new SourceEdit(element.Span.Start, element.Span.Length, InheritedElements.Markup(document, inherited)));
+            }
             else if (!nested)
             {
                 string escaped = XamlEditor.EscapeAttribute(message, '"');
@@ -972,7 +989,7 @@ public static partial class XamlLoader
             }
 
             result[j++] = original;
-            if (replaced.ContainsKey(original))
+            if (replaced.ContainsKey(original) && document.InheritedBy(original) is null)
             {
                 // The placeholder's own two elements (Border, TextBlock) stand for the failed element.
                 if (j < result.Length)

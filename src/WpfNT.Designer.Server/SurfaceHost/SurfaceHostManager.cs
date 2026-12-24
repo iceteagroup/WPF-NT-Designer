@@ -24,6 +24,9 @@ internal sealed class HostDocument(string path)
 
     public HostDiagnostic[] Diagnostics { get; set; } = [];
 
+    /// <summary>Gets or sets the elements the root inherits from its base class, as the last layout reported them.</summary>
+    public HostInheritedElement[] Inherited { get; set; } = [];
+
     /// <summary>Gets or sets whether elements hidden in the source are shown on the surface (the default).</summary>
     public bool ShowHidden { get; set; } = true;
 
@@ -282,7 +285,7 @@ internal sealed partial class SurfaceHostManager : IAsyncDisposable
         try
         {
             await EnsureLiveLockedAsync(document, cancellationToken);
-            (HostElementLayout[] elements, HostViewState[]? viewState) = await host!.LayoutAsync(document.HostDocumentId, cancellationToken);
+            (HostElementLayout[] elements, HostViewState[]? viewState, document.Inherited) = await host!.LayoutAsync(document.HostDocumentId, cancellationToken);
             document.TemplateScope = elements.FirstOrDefault(e => e.TemplateOf is not null)?.TemplateOf;
             if (document.TemplateScope is null)
             {

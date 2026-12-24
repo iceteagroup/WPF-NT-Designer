@@ -87,7 +87,7 @@ public sealed class LayoutSnapshot
     // Later in document order is on top; a template's parts are on top of the control they belong to, which comes
     // after the resources that hold them.
     // An open menu's items (Phase 16q) are drawn above the document.
-    private static (bool Part, bool Menu, int Index) Order(HostElementLayout e) => (e.TemplateOf is not null, e.InMenu, e.Index);
+    private static (bool Part, bool Menu, int Index) Order(HostElementLayout e) => (e.TemplateOf is not null, e.InMenu, e.Order ?? e.Index);
 
     private static bool Contains(HostElementLayout e, double x, double y) =>
         e.Width > 0 && e.Height > 0 && x >= e.X && y >= e.Y && x < e.X + e.Width && y < e.Y + e.Height;
