@@ -580,6 +580,8 @@ public static class PropertyGrid
                 BaseValueSource.Style or BaseValueSource.DefaultStyle or BaseValueSource.ImplicitStyleReference
                     or BaseValueSource.StyleTrigger or BaseValueSource.TemplateTrigger or BaseValueSource.DefaultStyleTrigger or BaseValueSource.ParentTemplate
                     or BaseValueSource.ParentTemplateTrigger => "style",
+                // The loader's null Style on a root with an x:Class (no implicit style of its base type) is not the document's.
+                BaseValueSource.Local when dp == FrameworkElement.StyleProperty && value is null => "default",
                 BaseValueSource.Local => "local",
                 _ => "default",
             };
