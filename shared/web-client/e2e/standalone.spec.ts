@@ -25,7 +25,7 @@ test('the client completes session/initialize', async ({ page }) => {
   await page.goto(server.url);
   const status = page.locator('#status');
   await expect(status).toHaveAttribute('data-state', 'initialized');
-  await expect(status).toContainText('protocol 1');
+  await expect(status).toHaveAttribute('title', /protocol 1/);
   expect(await page.locator('body').getAttribute('data-session-id')).toMatch(/^[0-9a-f]{12}$/);
 
   // The token is removed from the address bar.

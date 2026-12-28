@@ -200,6 +200,27 @@ test('a drag just outside a corner rotates the element around its centre, outsid
   expect(text).toMatch(/<RotateTransform Angle="-90"\/>/);
 });
 
+test('a click where the rotate and skew zones or a handle of the selection lie over another element selects that element', async ({ page }) => {
+  // "box" is 20,20 100x60, "ok" right under it at 20,100 80x24: its bottom handles and zones reach over the gap and into "ok".
+  await click(page, 60, 112);
+  await expect(selection(page)).toHaveAttribute('data-selection', 'e2');
+  // 10 px above the middle of the top edge of "ok" is its skew zone, and nothing but the root is there: the root.
+  const o = await origin(page);
+  await page.mouse.move(o.x + 60, o.y + 90);
+  await expect(selection(page)).toHaveAttribute('data-transform-zone', 'skewX');
+  await click(page, 60, 90);
+  await expect(selection(page)).toHaveAttribute('data-selection', 'e0');
+  await click(page, 60, 112);
+  // over "box", 21 px above "ok": out of reach; its top right corner's rotate zone is not over "box" either, so "ok" is moved next to it
+  await expect(selection(page)).toHaveAttribute('data-selection', 'e2');
+  await drag(page, [60, 112], [60, 93]);
+  await expect(page.locator('body')).toHaveAttribute('data-dirty', 'true');
+  await page.mouse.move(o.x + 60, o.y + 72);
+  await expect(selection(page)).toHaveAttribute('data-transform-zone', 'skewX');
+  await click(page, 60, 72);
+  await expect(selection(page)).toHaveAttribute('data-selection', 'e1');
+});
+
 test('Group Into a Grid, Escape selects the parent, Ungroup puts them back', async ({ page }) => {
   await drag(page, [8, 8], [140, 140]);
   await expect(selection(page)).toHaveAttribute('data-selection', 'e1 e2');

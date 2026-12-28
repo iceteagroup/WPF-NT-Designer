@@ -165,12 +165,14 @@ async function start(): Promise<void> {
       host,
     });
     document.body.dataset.sessionId = result.sessionId;
-    const connected = `Connected: protocol ${result.protocolVersion}, server ${result.serverVersion}, session ${result.sessionId}.`;
+    // The versions are for a report of a fault, not for the status line: they are in its tooltip.
+    document.getElementById('status')?.setAttribute('title', `Designer server ${result.serverVersion}, protocol ${result.protocolVersion}, session ${result.sessionId}`);
+    const connected = 'Connected to the designer server.';
     setState('initialized', connected);
     if (isPanelKind(panel) && Number.isInteger(attachTo) && attachTo > 0) {
       await startPanel(connection, panel, attachTo, connected);
     } else if (file) {
-      await openDocument(connection, file, connected, templateKey);
+      await openDocument(connection, file, templateKey);
     }
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
@@ -248,7 +250,7 @@ let onTemplateScope: ((active: boolean) => void) | undefined;
 /** Enters a template of the open document by its key (set once the designer's shell is up). */
 let enterTemplate: ((key: string) => Promise<void>) | undefined;
 
-async function openDocument(connection: DesignerConnection, file: string, connected: string, templateKey: string | null = null): Promise<void> {
+async function openDocument(connection: DesignerConnection, file: string, templateKey: string | null = null): Promise<void> {
   const opened = await connection.request('document/open', { path: file });
   const documentId = opened.documentId;
   document.body.dataset.documentId = String(documentId);
@@ -457,7 +459,7 @@ async function openDocument(connection: DesignerConnection, file: string, connec
   }
 
   documentShown = true;
-  setState('initialized', `${connected} Document ${documentId}: ${Math.round(opened.rootBounds.width)}×${Math.round(opened.rootBounds.height)}.`);
+  setState('initialized', `${file.split(/[\\/]/).pop() ?? file}: ${Math.round(opened.rootBounds.width)} × ${Math.round(opened.rootBounds.height)}`);
   postToHost({ type: 'opened', documentId, path: file });
   if (templateKey) await enterTemplate?.(templateKey);
 }
@@ -493,7 +495,7 @@ async function startPanel(connection: DesignerConnection, kind: PanelKind, docum
   if (client.isClosed) return;
   document.body.dataset.documentId = String(documentId);
   documentShown = true;
-  setState('initialized', `${connected} Attached to document ${documentId}.`);
+  setState('initialized', connected);
   postToHost({ type: 'attached', documentId, panel: kind });
 }
 

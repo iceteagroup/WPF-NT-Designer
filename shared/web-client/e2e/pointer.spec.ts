@@ -237,6 +237,23 @@ test('double-clicking a Button writes Click="limited_Click" and shows the handle
   expect(await saved(page)).toContain('<Button x:Name="limited" Canvas.Left="260" Canvas.Top="20" Width="80" Height="30" MaxWidth="120" Content="Limited" Click="limited_Click"/>');
 });
 
+test('a double-click on a Button that is wired already opens its handler, whatever it is called', async ({ page }) => {
+  await page.mouse.dblclick((await origin(page)).x + 300, (await origin(page)).y + 35);
+  await expect(page.locator('body')).toHaveAttribute('data-last-handler', 'limited_Click');
+  await page.locator('#source-dialog header button').click();
+  await server.stop();
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/(<Button x:Name="limited"[^>]*?)( Click="[^"]*")?\/>/, '$1 Click="Buy"/>'));
+  writeFileSync(`${file}.cs`, readFileSync(`${file}.cs`, 'utf8').replace('limited_Click', 'Buy'));
+  const code = readFileSync(`${file}.cs`, 'utf8');
+  server = await startServer(['--file', file]);
+  await page.goto(server.url);
+  await expect(surface(page)).toHaveAttribute('data-frames', /^[1-9]/);
+  await expect(page.locator('#outline-tree')).toHaveAttribute('data-nodes', /^[1-9]/);
+  await page.mouse.dblclick((await origin(page)).x + 300, (await origin(page)).y + 35);
+  await expect(page.locator('body')).toHaveAttribute('data-last-handler', 'Buy');
+  expect(readFileSync(`${file}.cs`, 'utf8')).toBe(code);
+});
+
 test('F2 on a Button edits its text in place: Enter writes Content, Escape leaves it unchanged; a Grid is refused', async ({ page }) => {
   await select(page, 300, 35, 'e4');
   await page.keyboard.press('F2');
