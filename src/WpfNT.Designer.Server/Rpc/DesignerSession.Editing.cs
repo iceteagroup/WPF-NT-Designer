@@ -485,7 +485,9 @@ internal sealed partial class DesignerSession
         XamlElement element = editor.Model.Elements[index];
         string owner = element.Attributes.FirstOrDefault(a => a.Name.EndsWith(":Name", StringComparison.Ordinal))?.Value
             ?? element.Attribute("Name")?.Value ?? element.LocalName;
-        string handler = p.Handler ?? $"{owner}_{p.Name}";
+        // Not asked for by name, the handler the XAML has is the one: a double-click on an element that is wired already opens
+        // it, whatever it is called, and writes no other in its place.
+        string handler = p.Handler ?? (element.Attribute(p.Name)?.Value is { Length: > 0 } wired ? wired.Trim() : $"{owner}_{p.Name}");
         if (!System.Text.RegularExpressions.Regex.IsMatch(handler, @"^[A-Za-z_][A-Za-z0-9_]*$"))
         {
             throw new RpcException(RpcErrorCodes.InvalidParams, $"'{handler}' is not a valid method name.");

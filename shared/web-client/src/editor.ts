@@ -80,6 +80,8 @@ interface TransformGesture {
   /** The angles the element had and whether its RenderTransformOrigin is set, once property/list has answered. */
   base: Promise<{ rotate: number; skewX: number; skewY: number; originSet: boolean }>;
   known?: { rotate: number; skewX: number; skewY: number; originSet: boolean };
+  /** The pointer went far enough for a drag. A press that never does is a click on what is under the zone. */
+  moved?: boolean;
 }
 
 /** A pan in progress (Space+drag or the middle button; Phase 16l): the last pointer position in CSS pixels. */
@@ -1022,7 +1024,16 @@ export class Editor {
 
   private async pointerUp(e: PointerEvent): Promise<void> {
     if (this.transform?.pointerId === e.pointerId) {
-      await this.endTransform(this.transform);
+      const { moved, start } = this.transform;
+      if (moved) {
+        await this.endTransform(this.transform);
+        return;
+      }
+
+      // The zones lie outside the selected element, over whatever is next to it: a click there is on that.
+      this.transform = undefined;
+      delete this.surface.dataset.transform;
+      await this.clickUnder(start, e);
       return;
     }
 
@@ -1030,6 +1041,12 @@ export class Editor {
     if (press?.pointerId === e.pointerId) {
       this.press = undefined;
       press.released = true;
+      if (press.handle && !this.onOwnElement(press.handle, press.start)) {
+        // So does the outer half of a resize handle, with the slack around it.
+        await this.clickUnder(press.start, e);
+        return;
+      }
+
       // The hit test has answered when the press knows what it would drag or draw; else pointerDown finishes the click.
       if (press.componentIds.length > 0 || press.marquee || press.cycle || press.handle) await this.click(press);
       return;
@@ -1249,6 +1266,8 @@ export class Editor {
   }
 
   private transformTo(t: TransformGesture, point: { x: number; y: number }, snap: boolean): void {
+    t.moved ||= Math.hypot(point.x - t.start.x, point.y - t.start.y) * this.zoom >= DRAG_START_PIXELS;
+    if (!t.moved) return;
     const known = t.known ?? { rotate: 0, skewX: 0, skewY: 0, originSet: false };
     const base = t.zone.kind === 'rotate' ? known.rotate : t.zone.kind === 'skewX' ? known.skewX : known.skewY;
     t.angle = transformAngle(t.zone, t.box, t.start, point, base, snap);
@@ -1334,6 +1353,24 @@ export class Editor {
     }
   }
 
+  // Whether a point on a selected element's handle is also on the element itself.
+  private onOwnElement(handle: Glyph, point: { x: number; y: number }): boolean {
+    const b = this.nodes.find(n => n.componentId === handle.componentId)?.bounds;
+    return !b || (point.x >= b.x && point.y >= b.y && point.x < b.x + b.width && point.y < b.y + b.height);
+  }
+
+  // A click where an adorner of the selection lies over another element: selects that element, as a click beside the adorner does.
+  private async clickUnder(point: { x: number; y: number }, e: PointerEvent): Promise<void> {
+    try {
+      const id = (await this.connection.request('selection/hitTest', { documentId: this.documentId, position: point })).componentId;
+      if (id === undefined) return;
+      if (!e.shiftKey && !e.ctrlKey && !e.metaKey) await this.select([id]);
+      else await this.select(this.selection.includes(id) ? this.selection.filter(s => s !== id) : [...this.selection, id]);
+    } catch (err) {
+      this.fail(err);
+    }
+  }
+
   // Ctrl over a move shows that the release will copy (Phase 16l).
   private showCopy(drag: ActiveDrag, ctrl: boolean, canvas: HTMLCanvasElement): void {
     const copy = drag.kind === 'move' && ctrl;
@@ -1387,7 +1424,8 @@ export class Editor {
     if (performance.now() - this.gestureEndedAt < 500) return;
     const r = canvas.getBoundingClientRect();
     const point = this.view.toDesign(e.clientX - r.left, e.clientY - r.top);
-    if (this.overlay.handleAt(point.x, point.y) || this.overlay.pinAt(point.x, point.y) || this.overlay.smartTagAt(point.x, point.y) || this.overlay.containerMoveAt(point.x, point.y)) return;
+    const handle = this.overlay.handleAt(point.x, point.y);
+    if ((handle && this.onOwnElement(handle, point)) || this.overlay.pinAt(point.x, point.y) || this.overlay.smartTagAt(point.x, point.y) || this.overlay.containerMoveAt(point.x, point.y)) return;
     try {
       const hit = await this.connection.request('selection/hitTest', { documentId: this.documentId, position: point });
       const id = hit.componentId;
