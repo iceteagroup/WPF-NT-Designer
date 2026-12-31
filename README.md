@@ -38,6 +38,11 @@ applications never ship.
 - The guide: [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md); a complete vendor sample: [samples/ThirdPartyControl](samples/ThirdPartyControl).
 - The package goes to nuget.org with the Publish workflow (`.github/workflows/publish.yml`, run by hand or by a pushed `v<version>` tag).
 
+A release needs passing tests: run `eng/test-release.sh` on Linux with everything committed and merge the record it writes
+(`eng/release-tests.txt`) with the pull request. The Publish and Release workflows' first job looks for the record of exactly this source and runs no
+tests itself, so any later change needs a new run. A manual run can go without in an emergency ("Publish without
+tests"); a tag can not. `--no-record` only runs the tests; `eng/release-tests.sh` lists them.
+
 ## Build and test
 
 Requires the .NET SDK (global.json) and Node.js. WPF NT is the IceTeaGroup.WPF-NT package from nuget.org, restored with

@@ -7,7 +7,8 @@
 #   wpf-nt-designer-vscode.vsix         VS Code
 #   wpf-nt-designer-rider.zip           Rider
 # Runs on a pushed tag v<version> (the release is that tag) or by hand with a version (the tag is made on the commit
-# the run builds). It builds and packs only: no tests run here. The tests are CI (ci.yml), which runs by hand.
+# the run builds). It builds and packs only: no tests run here, but the source
+# must be one tested with eng/test-release.sh (the job "Tested"). CI (ci.yml) runs by hand.
 # The release is made the latest, also for a -preview version, so the links above find it.
 name: Release
 
@@ -19,6 +20,10 @@ on:
       version:
         description: Version (the release and tag v<version>, e.g. 1.0.0-preview.1)
         required: true
+      without-tests:
+        description: Publish without tests (only for an emergency)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -32,10 +37,32 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
 
 jobs:
+  # Publishes only a tested source: looks for it in the record of eng/test-release.sh and runs no tests itself.
+  tested:
+    name: Tested
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Look for the passing tests of this source
+        env:
+          WITHOUT_TESTS: ${{ inputs.without-tests }}
+        run: |
+          if result="$(eng/test-release.sh --check 2>&1)"; then echo "$result" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          if [ "$WITHOUT_TESTS" = true ]; then
+            echo "::warning::Published without passing tests, as asked for"
+            echo "**Published without passing tests, as asked for by $GITHUB_ACTOR.** $result" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::error::$result"
+          exit 1
+
   # The designer server with its web client (eng/publish-server.sh), which every IDE package bundles, and the VS Code
   # extension.
   server:
     name: Server and VS Code extension
+    needs: tested
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
