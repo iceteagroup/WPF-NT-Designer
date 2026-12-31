@@ -26,6 +26,10 @@ on:
         description: Pack only (upload the package as an artifact, push nothing)
         type: boolean
         default: false
+      without-tests:
+        description: Publish without tests (only for an emergency)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -39,8 +43,32 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
 
 jobs:
+  # Publishes only a tested source: looks for it in the record of eng/test-release.sh and runs no tests itself.
+  tested:
+    name: Tested
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Look for the passing tests of this source
+        env:
+          PUBLISHES: ${{ github.event_name == 'push' || !inputs.pack-only }}
+          WITHOUT_TESTS: ${{ inputs.without-tests }}
+        run: |
+          if [ "$PUBLISHES" != true ]; then echo "Nothing is published by this run."; exit 0; fi
+          if result="$(eng/test-release.sh --check 2>&1)"; then echo "$result" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          if [ "$WITHOUT_TESTS" = true ]; then
+            echo "::warning::Published without passing tests, as asked for"
+            echo "**Published without passing tests, as asked for by $GITHUB_ACTOR.** $result" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::error::$result"
+          exit 1
+
   pack:
     name: Pack
+    needs: tested
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

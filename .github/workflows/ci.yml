@@ -4,8 +4,8 @@
 # Build and test on Linux, macOS and Windows. WPF NT is the IceTeaGroup.WPF-NT package from nuget.org, restored with
 # the solution and the samples.
 # The web client is built first so the server serves it; Playwright runs on Linux, the VS Code extension tests on all three.
-# Runs only by hand (Actions > Run workflow): never on a push, a tag or a release (release.yml builds and releases
-# without tests).
+# Runs only by hand (Actions > Run workflow): never on a push, a tag or a release (release.yml runs no
+# tests: it needs the record of eng/test-release.sh).
 name: CI
 
 on:
