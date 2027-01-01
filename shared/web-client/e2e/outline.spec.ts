@@ -109,6 +109,49 @@ test('rows dragged in a separate outline page move the elements', async ({ page 
   expect(text).toMatch(/<Button x:Name="d" Canvas.Left="10" Canvas.Top="20" Content="D"\/>\s*<Button x:Name="a" Content="A"\/>\s*<\/Canvas>/);
 });
 
+test('with drags=pointer, rows are dragged by the pointer and the browser starts no drag', async ({ page }) => {
+  const url = new URL(server.url);
+  url.searchParams.set('drags', 'pointer');
+  await page.goto(url.toString());
+  await expect(page.locator('#outline-tree')).toHaveAttribute('data-nodes', '6');
+  await page.click('#tb-outline');
+  // A browser's drag would end the pointer's events: Avalonia's web view on Linux gives the page none of its own back.
+  await page.evaluate(() => window.addEventListener('pointercancel', () => (document.body.dataset.nativeDrag = 'true'), true));
+
+  // The mouse through the protocol: Playwright's own waits for a browser's drag after any dragstart, the page's too.
+  const cdp = await page.context().newCDPSession(page);
+  const mouse = (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', x: number, y: number): Promise<unknown> =>
+    cdp.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+  let at = { x: 0, y: 0 };
+  const release = (): Promise<unknown> => mouse('mouseReleased', at.x, at.y);
+  const drag = async (from: string, to: string, part: number): Promise<void> => {
+    const a = (await row(page, from).boundingBox())!;
+    const b = (await row(page, to).boundingBox())!;
+    const start = a.y + a.height / 2;
+    at = { x: b.x + 60, y: b.y + b.height * part };
+    await mouse('mousePressed', a.x + 60, start);
+    for (let i = 1; i <= 8; i++) await mouse('mouseMoved', at.x, start + ((at.y - start) * i) / 8);
+  };
+  await drag('b', 'a', 0.1);
+  await expect(row(page, 'a')).toHaveAttribute('data-drop', 'before');
+  await release();
+  await expect.poll(() => names(page)).toEqual(['b', 'a', 'box', 'canvas', 'd']);
+
+  // Escape ends it: the release moves nothing, and neither does a later click.
+  await drag('box', 'b', 0.1);
+  await expect(row(page, 'b')).toHaveAttribute('data-drop', 'before');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#outline .outline-row[data-drop]')).toHaveCount(0);
+  await release();
+  await row(page, 'b').click();
+  expect(await names(page)).toEqual(['b', 'a', 'box', 'canvas', 'd']);
+  await expect(page.locator('body')).not.toHaveAttribute('data-native-drag', 'true');
+
+  const text = await saved(page);
+  expect(text.indexOf('x:Name="b"')).toBeLessThan(text.indexOf('x:Name="a"'));
+  expect(text.indexOf('x:Name="box"')).toBeGreaterThan(text.indexOf('x:Name="a"'));
+});
+
 // Phase 16m: the eye and padlock of Visual Studio's Document Outline (d:IsHidden, d:IsLocked), and the element context
 // menu in the separate outline page.
 // Declared beside the other namespaces, one per line as they are (where Visual Studio puts them).

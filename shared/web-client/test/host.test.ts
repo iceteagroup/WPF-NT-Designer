@@ -55,6 +55,8 @@ describe('hosts that load the client from the server (Rider)', () => {
   it('read their kind and theme from the page URL', () => {
     expect(hostFromQuery(new URLSearchParams('token=t&host=rider&theme=dark'))).toEqual({ host: 'rider', theme: 'dark' });
     expect(hostFromQuery(new URLSearchParams('token=t'))).toEqual({ host: 'standalone' });
+    expect(hostFromQuery(new URLSearchParams('token=t&host=rider&drags=pointer'))).toEqual({ host: 'rider', drags: 'pointer' });
+    expect(hostFromQuery(new URLSearchParams('token=t&drags=yes'))).toEqual({ host: 'standalone' });
     expect(hostFromQuery(new URLSearchParams('token=t&host=vs&theme=light'))).toEqual({ host: 'vs', theme: 'light' });
     expect(hostFromQuery(new URLSearchParams('host=evil&theme=pink'))).toEqual({ host: 'standalone' });
   });
