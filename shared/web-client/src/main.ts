@@ -15,6 +15,7 @@ import { DesignerConnection } from './connection';
 import { readOutline } from './outlineread';
 import { sameIds } from './commands';
 import { ADDITIONAL_TEMPLATE_LABELS, ContextMenu, menuExtensions, parseAdditionalCommand, surfaceMenu } from './contextmenu';
+import { usePointerDrags } from './pointerdrag';
 import { ScrollBars } from './scrollbars';
 import { askResource } from './resourcedialog';
 import { SplitView, XamlPane } from './xamlpane';
@@ -156,6 +157,7 @@ async function start(): Promise<void> {
   if (!config && fromQuery.theme) setHostTheme(fromQuery.theme, fromQuery.colors);
   hostKind = host;
   document.body.dataset.host = host;
+  if ((config ? config.drags : fromQuery.drags) === 'pointer') usePointerDrags();
   setState('connecting', 'Connecting to the designer server…');
   try {
     const connection = await DesignerConnection.connect(url);

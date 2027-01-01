@@ -147,6 +147,9 @@ would** (`editors.ts`), so what is written is exactly what the source gets.
   on the public API like a vendor's.
 - **Grid rails** and alignment pins edit rows, columns, margins and alignment (`Design/GridDesign.cs`,
   `AlignmentPins.cs`).
+- **Where the web view gives the page no drags back** (Avalonia's on Linux: its window takes the drop), the host adds
+  `drags=pointer` to the page's address (or `drags: 'pointer'` to its configuration), and the pointer does the
+  outline's drags (`pointerdrag.ts`).
 
 ## 8. Editing, source and undo
 
