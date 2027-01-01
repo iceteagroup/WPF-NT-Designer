@@ -799,6 +799,15 @@ internal sealed partial class HostDesign
                     double[]? size = edit.Text?.Split(',').Select(v => double.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
                     DesignSize.Set(Model, size?[0], size?[1]);
                 }),
+                HostEditKind.SetSnapLines => InScope(edit.Items.Length == 0 ? "Set snap lines" : "Move snap line", [.. edit.Indexes.Select(Model.ItemAt)], _ =>
+                {
+                    if (edit.Items.Length > 0)
+                    {
+                        Commands.Move(Placements(edit), null);
+                    }
+
+                    SnapLineWriter.Set(Model, edit.Text);
+                }),
                 HostEditKind.SetDataContext => InScope("Set design-time data context", [Model.ItemAt(edit.Target ?? -1)], items =>
                     DataBindings.SetDesignContext(items[0], string.IsNullOrEmpty(edit.TypeName) ? null : ResolveType(edit.TypeNamespace, edit.TypeName))),
                 HostEditKind.AddBound => AddBound(edit),

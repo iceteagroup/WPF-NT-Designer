@@ -1,7 +1,7 @@
 // Copyright (c) Ice Tea Group LLC.
 // Licensed under the MIT license.
 
-import type { DragPackage, DropTarget, Glyph, Modifiers, OutlineNode, Rect, SnapLine, TextEditInfo, ToolboxItem } from '../../protocol-ts/src/protocol';
+import type { DragPackage, DropTarget, Glyph, Modifiers, OutlineNode, Rect, SnapLine, TextEditInfo, ToolboxItem, UserSnapLine } from '../../protocol-ts/src/protocol';
 import { RpcErrorCodes } from '../../protocol-ts/src/protocol';
 import { askConfirm } from './confirmdialog';
 import { RpcRequestError, type DesignerConnection } from './connection';
@@ -12,6 +12,7 @@ import { parseTransform } from './editors';
 import { transformAngle, transformCursor, transformedOutline, transformZoneAt, type TransformZone } from './transformadorner';
 import { Overlay } from './overlay';
 import { clampSize, cycleTarget, keepAspect, lockAxis, resizeBox, snapDropPoint, snapPackageMove, snapLineSpan, snapResize, snapThreshold, tabTarget, type Box } from './snap';
+import type { UserSnapLines } from './usersnaplines';
 import { addToSelection, chooser, TOOLBOX_MIME, ToolboxView } from './toolbox';
 import { resourceKeyOf } from './resourcespanel';
 import type { View } from './view';
@@ -294,6 +295,15 @@ export class Editor {
   setNodes(nodes: readonly OutlineNode[]): void {
     this.nodes = nodes;
     if (this.gridSize !== undefined) this.setGrid(this.gridSize);
+  }
+
+  /** The user's snap lines, which are dragged on the surface too. */
+  userSnapLines: UserSnapLines | undefined;
+
+  /** Shows the user's snap lines across the surface. */
+  setUserLines(lines: readonly UserSnapLine[]): void {
+    this.overlay.setUserLines(lines);
+    this.surface.dataset.userSnapLines = lines.map(l => `${l.orientation[0]}${l.position}`).join(' ');
   }
 
   /** Shows the snapping grid on the artboard (the root element's bounds) every `size` design units, or hides it. */
@@ -841,7 +851,7 @@ export class Editor {
   }
 
   private async pointerDown(e: PointerEvent, canvas: HTMLCanvasElement): Promise<void> {
-    if (e.button !== 0 || this.drag || this.press) return;
+    if (e.button !== 0 || this.drag || this.press || this.userSnapLines?.busy) return;
     if (this.armedTool !== undefined) {
       this.drawArmed(e, canvas);
       return;
@@ -877,6 +887,13 @@ export class Editor {
       return;
     }
 
+    // A snap line the user placed is dragged; a click on it selects what is there. With a modifier the press is the control's.
+    const line = e.altKey || e.shiftKey || e.ctrlKey || e.metaKey ? undefined : this.userSnapLines?.at(point);
+    if (line) {
+      this.userSnapLines!.press(e, canvas, line, () => void this.pressElement(e, point, true));
+      return;
+    }
+
     // Just outside a corner rotates, just outside the middle of an edge skews.
     const zone = this.transformZone(point);
     if (zone) {
@@ -891,8 +908,14 @@ export class Editor {
       return;
     }
 
+    await this.pressElement(e, point);
+  }
+
+  // A press on the element under a point; released: the button is already up again, so it is a click.
+  private async pressElement(e: PointerEvent, point: { x: number; y: number }, released = false): Promise<void> {
     const press: Press = { pointerId: e.pointerId, start: point, last: point, componentIds: [] };
-    this.press = press;
+    if (released) press.released = true;
+    else this.press = press;
     // Alt alone (Phase 16l): a click cycles through what is under the pointer; a drag moves without snapping.
     const cycling = e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey;
     try {
@@ -977,8 +1000,10 @@ export class Editor {
 
     const press = this.press;
     if (!press || press.pointerId !== e.pointerId) {
+      if (this.userSnapLines?.busy) return; // a line is dragged: its cursor stays
       const zone = this.spaceHeld || this.overlay.handleAt(point.x, point.y) ? undefined : this.transformZone(point);
-      canvas.style.cursor = this.spaceHeld ? 'grab' : this.overlay.smartTagAt(point.x, point.y) || this.overlay.pinAt(point.x, point.y) ? 'pointer' : this.overlay.handleAt(point.x, point.y)?.cursor ?? (this.overlay.containerMoveAt(point.x, point.y) ? 'move' : zone ? transformCursor(zone.zone) : 'default');
+      const line = e.altKey || e.shiftKey || e.ctrlKey || e.metaKey ? undefined : this.userSnapLines?.at(point);
+      canvas.style.cursor = this.spaceHeld ? 'grab' : this.overlay.smartTagAt(point.x, point.y) || this.overlay.pinAt(point.x, point.y) ? 'pointer' : this.overlay.handleAt(point.x, point.y)?.cursor ?? (this.overlay.containerMoveAt(point.x, point.y) ? 'move' : line ? (line.orientation === 'vertical' ? 'col-resize' : 'row-resize') : zone ? transformCursor(zone.zone) : 'default');
       this.surface.dataset.transformZone = zone?.zone.kind ?? '';
       return;
     }

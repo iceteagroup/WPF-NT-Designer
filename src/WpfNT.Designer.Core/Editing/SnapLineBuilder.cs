@@ -10,13 +10,14 @@ namespace WpfNT.Designer.Core.Editing;
 /// Snap lines for a drag, with WinForms <c>SnapLine</c> semantics (edges, margins, padding, text baseline). Each line's
 /// <see cref="SnapLine.Type"/> names the edge of the dragged box it attracts (<c>left</c>, <c>right</c>, <c>top</c>,
 /// <c>bottom</c>, <c>baseline</c>) and <see cref="SnapLine.Filter"/> says why (<c>edge</c>, <c>margin</c>,
-/// <c>padding</c>, <c>baseline</c>, <c>custom</c>), so the client snaps by matching types only:
+/// <c>padding</c>, <c>baseline</c>, <c>custom</c>, <c>user</c>), so the client snaps by matching types only:
 /// <list type="bullet">
 /// <item>a sibling's left edge attracts the dragged left edge, and so on for every edge;</item>
 /// <item>a sibling's right edge plus <see cref="Spacing"/> attracts the dragged left edge (and the other three sides alike);</item>
 /// <item>the container's content box inset by <see cref="Spacing"/> attracts the matching dragged edge;</item>
 /// <item>a sibling's text baseline attracts the dragged baseline (a snap line provider's baseline replaces the measured one);</item>
-/// <item>the lines a sibling's snap line providers declare (<c>custom</c>) attract the dragged edge of their type.</item>
+/// <item>the lines a sibling's snap line providers declare (<c>custom</c>) attract the dragged edge of their type;</item>
+/// <item>the user's own lines (<c>user</c>, <see cref="BuildUser"/>) attract the edges of their orientation.</item>
 /// </list>
 /// </summary>
 public static class SnapLineBuilder
@@ -78,6 +79,15 @@ public static class SnapLineBuilder
 
         return [.. lines];
     }
+
+    /// <summary>The component id of the user's own lines: no element's.</summary>
+    public const string UserLineId = "$user";
+
+    /// <summary>Builds the snap lines of the lines the user placed from the rulers: each attracts both edges of its orientation.</summary>
+    public static IEnumerable<SnapLine> BuildUser(IEnumerable<(bool Vertical, double Position)> lines) =>
+        lines.SelectMany(l => l.Vertical
+            ? new[] { Line(UserLineId, SnapLineOrientation.Vertical, l.Position, "left", "user"), Line(UserLineId, SnapLineOrientation.Vertical, l.Position, "right", "user") }
+            : [Line(UserLineId, SnapLineOrientation.Horizontal, l.Position, "top", "user"), Line(UserLineId, SnapLineOrientation.Horizontal, l.Position, "bottom", "user")]);
 
     private static SnapLine Line(string id, SnapLineOrientation orientation, double offset, string type, string filter) =>
         new() { ComponentId = id, Orientation = orientation, Offset = Math.Round(offset, 2), Type = type, Filter = filter };

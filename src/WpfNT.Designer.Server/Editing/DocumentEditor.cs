@@ -350,7 +350,7 @@ internal sealed class DocumentEditor
         {
             SessionId = id,
             Preview = new DragPreview { FrameSeq = 0, Bounds = new Rect { X = left, Y = top, Width = right - left, Height = bottom - top } },
-            SnapLines = !options.SnapToSnapLines || (kind == DragKind.Resize && anchor?.ParentIndex < 0) ? [] : SnapLineBuilder.Build(Layout, dragged, container),
+            SnapLines = !options.SnapToSnapLines || (kind == DragKind.Resize && anchor?.ParentIndex < 0) ? [] : [.. SnapLineBuilder.Build(Layout, dragged, container), .. SnapLineBuilder.BuildUser(DocumentSnapLines.Get(Model))],
             Grid = new GridSettings { Size = options.GridSize, SnapToGrid = options.SnapToGrid },
             DropTargets = [.. Layout.Elements
                 .Where(e => (inline ? e.AcceptsInlines : e.Container != HostContainerKind.None) && !dragged.Any(d => Layout.IsWithin(e.Index, d)))
@@ -557,6 +557,30 @@ internal sealed class DocumentEditor
             Target = 0,
             Text = width is double w && height is double h ? FormattableString.Invariant($"{w},{h}") : null,
         });
+
+    /// <summary>Replaces the user's snap lines (one undo step); the selection stays.</summary>
+    public Task<EditResult?> SetSnapLinesAsync(IEnumerable<(bool Vertical, double Position)> lines) =>
+        RunAsync(new HostEdit { Kind = HostEditKind.SetSnapLines, Indexes = [.. selection], Text = DocumentSnapLines.Format(lines) });
+
+    /// <summary>Moves one of the user's snap lines and the elements on it (one undo step).</summary>
+    public Task<EditResult?> MoveSnapLineAsync(bool vertical, double from, double to)
+    {
+        IReadOnlyList<(bool Vertical, double Position)> lines = DocumentSnapLines.Get(Model);
+        int at = lines.ToList().FindIndex(l => l.Vertical == vertical && Math.Abs(l.Position - from) < 0.5);
+        if (at < 0)
+        {
+            throw new EditException("There is no such snap line.");
+        }
+
+        to = Math.Round(to);
+        return RunAsync(new HostEdit
+        {
+            Kind = HostEditKind.SetSnapLines,
+            Indexes = [.. selection],
+            Text = DocumentSnapLines.Format(lines.Select((l, i) => i == at ? (vertical, to) : l)),
+            Items = SnapLineMove.Plan(Layout, vertical, lines[at].Position, to, [.. lines.Where((l, i) => i != at && l.Vertical == vertical).Select(l => l.Position)], IsLocked),
+        });
+    }
 
     /// <summary>The prefix of the ids of data members dropped like toolbox items: <c>data:componentId:path</c>.</summary>
     public const string DataPrefix = "data:";

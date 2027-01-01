@@ -503,6 +503,12 @@ public enum HostEditKind
     SetDesignSize,
 
     /// <summary>
+    /// Write (Text) or remove (no Text) the user's snap lines, d:SnapLines, and place the elements that follow a moved
+    /// line (Items); the selection (Indexes) stays.
+    /// </summary>
+    SetSnapLines,
+
+    /// <summary>
     /// Set the design-time data context of an element (Target) to a type (TypeNamespace and TypeName), or remove it
     /// (no TypeName). Phase 9d.
     /// </summary>

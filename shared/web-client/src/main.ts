@@ -35,6 +35,7 @@ import { SmartTagPanel } from './smarttag';
 import { installSplitters } from './splitters';
 import { TabOrderView } from './taborder';
 import { Rulers } from './rulers';
+import { UserSnapLines } from './usersnaplines';
 import { rethemeEditorSurfaces, setEditorThemeSource } from './streamedsurface';
 import { ideTheme, ThemeManager } from './theme';
 import { Toolbar } from './toolbar';
@@ -529,6 +530,9 @@ async function attachShell(connection: DesignerConnection, documentId: number, e
   toolbarElement.hidden = false;
 
   const rulers = new Rulers(element<HTMLCanvasElement>('ruler-top'), element<HTMLCanvasElement>('ruler-left'), designView);
+  const userLines = new UserSnapLines(connection, documentId, rulers, designView, lines => editor.setUserLines(lines), e => setState('error', e instanceof Error ? e.message : String(e)));
+  editor.userSnapLines = userLines;
+  editor.onSourceChanged(() => void userLines.refresh());
   const info = element('selection-info');
   const outline = new OutlinePanel(element('outline-tree'), ids => void editor.select(ids), (componentIds, parentId, index) =>
     void connection.request('component/reparent', { documentId, componentIds, parentId, index }).catch(e => setState('error', e instanceof Error ? e.message : String(e))),

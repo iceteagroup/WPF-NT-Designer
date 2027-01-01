@@ -1002,6 +1002,45 @@ internal sealed partial class DesignerSession
         return Empty();
     }
 
+    private Task<JsonElement> ListSnapLinesAsync(object parameters, CancellationToken cancellationToken)
+    {
+        var p = (SnapLinesListParams)parameters;
+        UserSnapLine[] lines = [.. DocumentSnapLines.Get(Editor(p.DocumentId).Model).Select(l => new UserSnapLine
+        {
+            Orientation = l.Vertical ? SnapLineOrientation.Vertical : SnapLineOrientation.Horizontal,
+            Position = l.Position,
+        })];
+        return Task.FromResult(JsonSerializer.SerializeToElement(new SnapLinesListResult { Lines = lines }, ProtocolJsonContext.Default.SnapLinesListResult));
+    }
+
+    private async Task<JsonElement> SetSnapLinesAsync(object parameters, CancellationToken cancellationToken)
+    {
+        var p = (SnapLinesSetParams)parameters;
+        if (p.Lines.Any(l => !IsSnapLinePosition(l.Position)))
+        {
+            throw new RpcException(RpcErrorCodes.InvalidParams, "A snap line's position must be a number on the design surface.");
+        }
+
+        DocumentEditor editor = Editor(p.DocumentId);
+        await ApplyAsync(editor, () => editor.SetSnapLinesAsync(p.Lines.Select(l => (l.Orientation == SnapLineOrientation.Vertical, l.Position))), cancellationToken);
+        return Empty();
+    }
+
+    private async Task<JsonElement> MoveSnapLineAsync(object parameters, CancellationToken cancellationToken)
+    {
+        var p = (SnapLinesMoveParams)parameters;
+        if (!IsSnapLinePosition(p.To))
+        {
+            throw new RpcException(RpcErrorCodes.InvalidParams, "A snap line's position must be a number on the design surface.");
+        }
+
+        DocumentEditor editor = Editor(p.DocumentId);
+        await ApplyAsync(editor, () => editor.MoveSnapLineAsync(p.Line.Orientation == SnapLineOrientation.Vertical, p.Line.Position, p.To), cancellationToken);
+        return Empty();
+    }
+
+    private static bool IsSnapLinePosition(double position) => double.IsFinite(position) && Math.Abs(position) <= 1_000_000;
+
     // The image files an image source can point at (Phase 9e); paths relative to the document.
     private Task<JsonElement> ProjectImagesAsync(object parameters, CancellationToken cancellationToken)
     {

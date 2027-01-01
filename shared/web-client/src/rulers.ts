@@ -1,7 +1,7 @@
 // Copyright (c) Ice Tea Group LLC.
 // Licensed under the MIT license.
 
-import type { Rect } from '../../protocol-ts/src/protocol';
+import type { Rect, UserSnapLine } from '../../protocol-ts/src/protocol';
 import { rulerStep, type View } from './view';
 
 /** Ruler thickness in CSS pixels (styles.css uses the same value). */
@@ -13,6 +13,7 @@ interface RulerColors {
   text: string;
   highlight: string;
   border: string;
+  line: string;
 }
 
 function readColors(): RulerColors {
@@ -24,20 +25,22 @@ function readColors(): RulerColors {
     text: v('--ruler-text', '#5f6368'),
     highlight: v('--ruler-highlight', '#cfe3fa'),
     border: v('--chrome-border', '#e0e0e0'),
+    line: v('--snap-user', '#8a3ffc'),
   };
 }
 
 /**
  * The left and top rulers, in design units (pixels at 100%), following the view's zoom and scroll. The selection's
  * extent is highlighted: on the top ruler from its left to its right edge, on the left ruler from top to bottom,
- * covering exactly the pixels the selection covers.
+ * covering exactly the pixels the selection covers. The user's snap lines have a marker on the ruler they were placed from.
  */
 export class Rulers {
   private extent: Rect | undefined;
+  private lines: readonly UserSnapLine[] = [];
   private colors = readColors();
   private scheduled = false;
 
-  constructor(private readonly top: HTMLCanvasElement, private readonly left: HTMLCanvasElement, private readonly view: View) {
+  constructor(readonly top: HTMLCanvasElement, readonly left: HTMLCanvasElement, private readonly view: View) {
     view.onChange(() => this.invalidate());
     new ResizeObserver(() => this.invalidate()).observe(top);
     new ResizeObserver(() => this.invalidate()).observe(left);
@@ -49,6 +52,12 @@ export class Rulers {
     this.extent = extent;
     this.top.dataset.highlight = extent ? `${extent.x} ${extent.x + extent.width}` : '';
     this.left.dataset.highlight = extent ? `${extent.y} ${extent.y + extent.height}` : '';
+    this.invalidate();
+  }
+
+  /** Marks the user's snap lines: the vertical ones on the top ruler, the horizontal ones on the left ruler. */
+  setLines(lines: readonly UserSnapLine[]): void {
+    this.lines = lines;
     this.invalidate();
   }
 
@@ -123,6 +132,25 @@ export class Rulers {
         c.fillText(String(value), 0, -10);
         c.restore();
       }
+    }
+
+    // The user's snap lines: a triangle pointing at the surface.
+    c.fillStyle = colors.line;
+    for (const line of this.lines) {
+      if ((line.orientation === 'vertical') !== horizontal) continue;
+      const at = Math.round((line.position - scroll) * zoom) + 0.5;
+      c.beginPath();
+      if (horizontal) {
+        c.moveTo(at - 5, thickness - 8);
+        c.lineTo(at + 5, thickness - 8);
+        c.lineTo(at, thickness);
+      } else {
+        c.moveTo(thickness - 8, at - 5);
+        c.lineTo(thickness - 8, at + 5);
+        c.lineTo(thickness, at);
+      }
+
+      c.fill();
     }
 
     // The edge towards the surface.
