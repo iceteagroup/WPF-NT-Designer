@@ -20,6 +20,8 @@ export interface HostConfig {
   /** The panel to show (panel page) and the document it attaches to. */
   panel?: string;
   document?: number;
+  /** `pointer`: the host's web view keeps the browser's drags, so the pointer does them (pointerdrag.ts). */
+  drags?: 'pointer';
 }
 
 /** Messages the client sends to its host (VS Code: `postMessage` to the extension). */
@@ -170,9 +172,9 @@ export function parseHostColors(value: unknown): HostColors | undefined {
 /**
  * Hosts that load the client from the server (Rider) name themselves and their theme in the page URL:
  * `?token=…&host=rider&theme=dark`, with the theme's colours as JSON in `colors` (Phase 16j). Unknown values are
- * ignored.
+ * ignored. `drags=pointer` is `HostConfig.drags`.
  */
-export function hostFromQuery(query: URLSearchParams): { host: HostKind; theme?: ThemeKind; colors?: HostColors } {
+export function hostFromQuery(query: URLSearchParams): { host: HostKind; theme?: ThemeKind; colors?: HostColors; drags?: 'pointer' } {
   const host = query.get('host');
   const theme = query.get('theme');
   const colors = parseHostColors(query.get('colors'));
@@ -180,6 +182,7 @@ export function hostFromQuery(query: URLSearchParams): { host: HostKind; theme?:
     host: HOST_KINDS.includes(host as HostKind) ? (host as HostKind) : 'standalone',
     ...(THEME_KINDS.includes(theme as ThemeKind) ? { theme: theme as ThemeKind } : {}),
     ...(colors ? { colors } : {}),
+    ...(query.get('drags') === 'pointer' ? { drags: 'pointer' } : {}),
   };
 }
 
