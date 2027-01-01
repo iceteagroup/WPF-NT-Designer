@@ -153,6 +153,10 @@ test('the font editor writes the family, size, weight, style and decorations in 
   await expect(editor).toBeVisible();
   await expect(editor).toHaveAttribute('role', 'dialog');
   await expect(editor.locator('.font-preview')).toHaveValue('OK');
+  // A text of several lines keeps them, in a higher box.
+  await editor.locator('.font-preview').fill('Made to\nbe read');
+  await expect(editor.locator('.font-preview')).toHaveValue('Made to\nbe read');
+  await expect(editor.locator('.font-preview-box')).toHaveClass(/font-preview-lines/);
   await expect(editor.locator('.font-size-chip[aria-pressed="true"]')).toHaveText('12');
   // The weight list replaces Bold in WPF.
   await expect(editor.locator('.font-toggle-bold')).toHaveCount(0);
