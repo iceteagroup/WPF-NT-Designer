@@ -31,6 +31,7 @@ import { showTextDialog, viewCode } from './code';
 import { PropertiesPanel } from './properties';
 import { ScreenPoints } from './screenpoint';
 import { SmartTagPanel } from './smarttag';
+import { installSplitters } from './splitters';
 import { TabOrderView } from './taborder';
 import { Rulers } from './rulers';
 import { rethemeEditorSurfaces, setEditorThemeSource } from './streamedsurface';
@@ -776,6 +777,7 @@ async function attachShell(connection: DesignerConnection, documentId: number, e
       button.setAttribute('aria-pressed', String(!panel.hidden));
     });
   };
+  installSplitters();
   toggle('tb-toolbox', 'toolbox');
   toggle('tb-data', 'side');
   toggle('tb-outline', 'outline');

@@ -283,7 +283,7 @@ main {
   min-height: 0;
 }
 
-/* A fixed-width toolbox, so the surface beside it has a predictable size. */
+/* The side panels keep their width (the user's, or this default) whatever they show, so the surface's size is predictable. */
 #toolbox {
   flex: none;
   width: 160px;
@@ -938,10 +938,35 @@ body[data-panel] #outline h2 {
   overflow-wrap: anywhere;
 }
 
-/* The outline's left edge widens it; its rows are as wide as their names, scrolled when wider. */
-#outline.outline-edge {
+/* The splitters beside the side panels (src/splitters.ts): over the panel's edge, taking no room of their own. */
+.panel-splitter {
+  flex: none;
+  position: relative;
+  z-index: 2;
+  width: 6px;
+  margin: 0 -3px;
   cursor: col-resize;
+  touch-action: none;
 }
+
+.panel-splitter[hidden] {
+  display: none;
+}
+
+.panel-splitter:hover,
+.panel-splitter:focus-visible,
+.panel-splitter[data-dragging] {
+  background: var(--glyph);
+  forced-color-adjust: none;
+  outline: none;
+}
+
+/* A width kept from a larger window leaves room for the design. */
+body:not([data-panel]) :is(#toolbox, #side, #outline, #properties) {
+  max-width: 60vw;
+}
+
+/* The outline's rows are as wide as their names, scrolled when wider. */
 
 #outline-tree {
   min-width: max-content;
