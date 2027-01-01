@@ -33,6 +33,15 @@ describe('snapping', () => {
     expect(r.box.x).toBe(25);
   });
 
+  it('snaps to a line the user placed rather than to one that is about as near', () => {
+    const user = [v(22, 'left', 'user', '$user'), v(22, 'right', 'user', '$user')];
+    // 3 to the user's line, 2 to the sibling's edge: the user's wins. 1 to the edge: the edge wins.
+    expect(snapMove({ x: 25, y: 100, width: 50, height: 20 }, [v(23, 'left'), ...user], 8).box.x).toBe(22);
+    expect(snapMove({ x: 25, y: 100, width: 50, height: 20 }, [v(24, 'left'), ...user], 8).box.x).toBe(24);
+    // Either edge meets it.
+    expect(snapMove({ x: -30, y: 100, width: 50, height: 20 }, user, 8).box.x).toBe(-28);
+  });
+
   it('snaps the right edge to a margin line', () => {
     const r = snapMove({ x: 10, y: 0, width: 50, height: 20 }, [v(62, 'right', 'margin')], 8);
     expect(r.box.x).toBe(12);

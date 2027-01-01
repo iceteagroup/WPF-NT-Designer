@@ -24,7 +24,7 @@ public static class DesignTimeValues
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(property);
         if (!System.Text.RegularExpressions.Regex.IsMatch(property, @"^[A-Za-z_]\w*(\.[A-Za-z_]\w*)?$")
-            || property is "DesignWidth" or "DesignHeight" or "DataContext" or "IsHidden" or "IsLocked" or "DesignStyle" or "DesignSource")
+            || property is "DesignWidth" or "DesignHeight" or "DataContext" or "IsHidden" or "IsLocked" or "SnapLines" or "DesignStyle" or "DesignSource")
         {
             throw new ArgumentException($"'{property}' cannot have a design-time value here.", nameof(property));
         }

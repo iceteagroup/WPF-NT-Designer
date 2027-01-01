@@ -691,6 +691,22 @@ public static class DataBindings
         return ext.Named.FirstOrDefault(n => n.Key == "Path").Value ?? ext.Positional.FirstOrDefault() ?? string.Empty;
     }
 
+    /// <summary>Declares the design-time namespace and makes its prefix ignorable when that is missing.</summary>
+    /// <param name="model">The document.</param>
+    /// <returns>The prefix.</returns>
+    internal static string EnsureDesignPrefix(XamlModelService model)
+    {
+        string d = EnsureNamespace(model, DesignNamespace, "d");
+        string mc = EnsureNamespace(model, CompatibilityNamespace, "mc");
+        string ignorable = model.Document.Root.Attribute($"{mc}:Ignorable")?.Value ?? string.Empty;
+        if (!ignorable.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(d, StringComparer.Ordinal))
+        {
+            model.Apply(XamlEditor.DeclareNamespace(model.Document, model.Document.Root, $"{mc}:Ignorable", ignorable.Length == 0 ? d : $"{ignorable} {d}"));
+        }
+
+        return d;
+    }
+
     internal static string EnsureNamespace(XamlModelService s, string uri, string preferred)
     {
         XamlElement root = s.Document.Root;

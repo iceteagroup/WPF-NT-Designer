@@ -126,6 +126,10 @@ would** (`editors.ts`), so what is written is exactly what the source gets.
 
 ## 7. Interaction: selection, drag, resize, drop
 
+- **The user's snap lines**: placed and removed on the rulers, dragged there or on the surface (`usersnaplines.ts`;
+  `snapLines/list`, `snapLines/set`, `snapLines/move`) and kept on the root as `d:SnapLines="V120;H48"` (`DocumentSnapLines`), which the
+  built application ignores. Every drag package has them. A moved line takes the elements on it along, or resizes
+  those whose opposite edge is on another line (`Core/Editing/SnapLineMove.cs`); each change is one undo step.
 - **Selection** and hit tests are on the server, from the layout snapshot (`selection/hitTest`, `selection/set`,
   `selection/changed`).
 - **A move** (`Rpc/DesignerSession.Editing.cs`, `shared/web-client/src/editor.ts`):

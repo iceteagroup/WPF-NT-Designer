@@ -1025,6 +1025,25 @@ export interface SnapLine {
   filter?: string;
 }
 
+export interface SnapLinesListParams {
+  documentId: number;
+}
+
+export interface SnapLinesListResult {
+  lines: UserSnapLine[];
+}
+
+export interface SnapLinesMoveParams {
+  documentId: number;
+  line: UserSnapLine;
+  to: number;
+}
+
+export interface SnapLinesSetParams {
+  documentId: number;
+  lines: UserSnapLine[];
+}
+
 export interface SourceChangedParams {
   documentId: number;
   path: string;
@@ -1128,6 +1147,11 @@ export interface ToolboxListResult {
 
 export interface UndoParams {
   documentId: number;
+}
+
+export interface UserSnapLine {
+  orientation: SnapLineOrientation;
+  position: number;
 }
 
 export interface ViewOptionsParams {
@@ -1234,6 +1258,9 @@ export interface Requests {
   'selection/hitTest': { params: HitTestParams; result: HitTestResult };
   'selection/set': { params: SelectionSetParams; result: EmptyResult };
   'session/initialize': { params: InitializeParams; result: InitializeResult };
+  'snapLines/list': { params: SnapLinesListParams; result: SnapLinesListResult };
+  'snapLines/move': { params: SnapLinesMoveParams; result: EmptyResult };
+  'snapLines/set': { params: SnapLinesSetParams; result: EmptyResult };
   'source/read': { params: SourceReadParams; result: SourceReadResult };
   'tool/set': { params: ToolSetParams; result: EmptyResult };
   'toolbox/choose': { params: ToolboxChooseParams; result: ToolboxChooseResult };
@@ -1360,6 +1387,9 @@ export const Methods = {
   'selection/hitTest': { kind: 'request', params: 'HitTestParams', result: 'HitTestResult' },
   'selection/set': { kind: 'request', params: 'SelectionSetParams', result: 'EmptyResult' },
   'session/initialize': { kind: 'request', params: 'InitializeParams', result: 'InitializeResult' },
+  'snapLines/list': { kind: 'request', params: 'SnapLinesListParams', result: 'SnapLinesListResult' },
+  'snapLines/move': { kind: 'request', params: 'SnapLinesMoveParams', result: 'EmptyResult' },
+  'snapLines/set': { kind: 'request', params: 'SnapLinesSetParams', result: 'EmptyResult' },
   'source/read': { kind: 'request', params: 'SourceReadParams', result: 'SourceReadResult' },
   'surface/sizeChanged': { kind: 'serverNotification', params: 'SurfaceSizeChangedParams' },
   'tool/set': { kind: 'request', params: 'ToolSetParams', result: 'EmptyResult' },
@@ -2188,6 +2218,21 @@ export const schema: Readonly<Record<string, Readonly<Record<string, FieldSchema
     type: { kind: 'string' },
     filter: { kind: 'string', optional: true },
   },
+  SnapLinesListParams: {
+    documentId: { kind: 'integer' },
+  },
+  SnapLinesListResult: {
+    lines: { kind: 'array', items: { kind: 'object', type: 'UserSnapLine' } },
+  },
+  SnapLinesMoveParams: {
+    documentId: { kind: 'integer' },
+    line: { kind: 'object', type: 'UserSnapLine' },
+    to: { kind: 'number' },
+  },
+  SnapLinesSetParams: {
+    documentId: { kind: 'integer' },
+    lines: { kind: 'array', items: { kind: 'object', type: 'UserSnapLine' } },
+  },
   SourceChangedParams: {
     documentId: { kind: 'integer' },
     path: { kind: 'string' },
@@ -2275,6 +2320,10 @@ export const schema: Readonly<Record<string, Readonly<Record<string, FieldSchema
   },
   UndoParams: {
     documentId: { kind: 'integer' },
+  },
+  UserSnapLine: {
+    orientation: { kind: 'enum', values: SnapLineOrientationValues },
+    position: { kind: 'number' },
   },
   ViewOptionsParams: {
     documentId: { kind: 'integer' },

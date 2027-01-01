@@ -16,7 +16,8 @@ document and every decision, a web client (shared/) draws the surface, and a hos
 ## What you get
 
 - **On the surface:** select, move, resize and snap elements, edit grid rows and columns on their rails, a marquee
-  selection, zoom, and a split view beside the XAML.
+  selection, zoom, and a split view beside the XAML. A click on a ruler places a snap line of your own, kept in the
+  XAML file (`d:SnapLines`).
 - **Panels:** properties (with editors, markers and data binding), the outline, the toolbox (what the project
   uses: its WPF NT's controls, WpfNt.Modern's included, its own and those of its packages and referenced projects)
   and a resources panel.

@@ -1,7 +1,7 @@
 // Copyright (c) Ice Tea Group LLC.
 // Licensed under the MIT license.
 
-import type { Glyph, Rect, SnapLine } from '../../protocol-ts/src/protocol';
+import type { Glyph, Rect, SnapLine, UserSnapLine } from '../../protocol-ts/src/protocol';
 import type { View } from './view';
 
 /** Grab handles are drawn at a fixed screen size, whatever the zoom. */
@@ -79,7 +79,7 @@ function readColors(): Colors {
     dropFill: v('--glyph-drop-fill', 'rgba(11, 116, 222, 0.08)'),
     scopeDim: v('--scope-dim', 'rgba(0, 0, 0, 0.35)'),
     grid: v('--snap-grid', 'rgba(128, 128, 128, 0.4)'),
-    snap: { edge: accent, margin: v('--snap-margin', '#d02090'), padding: v('--snap-margin', '#d02090'), baseline: v('--snap-baseline', '#2e8b57') },
+    snap: { edge: accent, margin: v('--snap-margin', '#d02090'), padding: v('--snap-margin', '#d02090'), baseline: v('--snap-baseline', '#2e8b57'), user: v('--snap-user', '#8a3ffc') },
   };
 }
 
@@ -151,6 +151,36 @@ export class Overlay {
   }
 
   private scope: Rect | undefined;
+
+  /** Shows the user's snap lines, also during a drag. */
+  setUserLines(lines: readonly UserSnapLine[]): void {
+    this.userLines = lines;
+    this.invalidate();
+  }
+
+  private userLines: readonly UserSnapLine[] = [];
+
+  // Dashed lines across the whole view.
+  private paintUserLines(c: CanvasRenderingContext2D, px: number, visibleWidth: number, visibleHeight: number): void {
+    if (this.userLines.length === 0) return;
+    const { scrollX, scrollY } = this.view;
+    c.strokeStyle = this.colors.snap.user!;
+    c.lineWidth = px;
+    c.setLineDash([4 * px, 3 * px]);
+    c.beginPath();
+    for (const line of this.userLines) {
+      if (line.orientation === 'vertical') {
+        c.moveTo(line.position + px / 2, scrollY);
+        c.lineTo(line.position + px / 2, scrollY + visibleHeight);
+      } else {
+        c.moveTo(scrollX, line.position + px / 2);
+        c.lineTo(scrollX + visibleWidth, line.position + px / 2);
+      }
+    }
+
+    c.stroke();
+    c.setLineDash([]);
+  }
 
   /** Shows the snapping grid (behind the glyphs, at the zoom), or hides it. */
   setGrid(grid: GridVisual | undefined): void {
@@ -306,6 +336,7 @@ export class Overlay {
     const px = 1 / s; // one device pixel in design units
 
     this.paintGrid(c, px, width / s, height / s);
+    this.paintUserLines(c, px, width / s, height / s);
 
     if (this.scope) {
       const r = this.scope;

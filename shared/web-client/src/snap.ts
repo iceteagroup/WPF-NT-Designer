@@ -37,24 +37,28 @@ function edgeValue(box: Box, edge: Edge, baseline: number | undefined): number |
   }
 }
 
+/** The user's own line wins over a line at most this much nearer (design units). */
+const USER_LINE_LEAD = 1;
+
 // The best correction for one orientation: the smallest distance between one of the box's edges and a line of the
-// same type, within the threshold. Returns the correction and every line that matches it.
+// same type, within the threshold; a line the user placed wins when it is about as near. Returns the correction and
+// every line that matches it.
 function best(box: Box, lines: readonly SnapLine[], edges: readonly Edge[], threshold: number, baseline: number | undefined): { delta: number; lines: SnapLine[] } | undefined {
-  let found: { delta: number; lines: SnapLine[] } | undefined;
+  const near: { delta: number; line: SnapLine }[] = [];
   for (const line of lines) {
     if (!edges.includes(line.type as Edge)) continue;
     const value = edgeValue(box, line.type as Edge, baseline);
     if (value === undefined) continue;
     const delta = line.offset - value;
-    if (Math.abs(delta) > threshold) continue;
-    if (found === undefined || Math.abs(delta) < Math.abs(found.delta) - 1e-9) {
-      found = { delta, lines: [line] };
-    } else if (Math.abs(delta - found.delta) < 1e-9) {
-      found.lines.push(line);
-    }
+    if (Math.abs(delta) <= threshold) near.push({ delta, line });
   }
 
-  return found;
+  const nearest = (from: typeof near): number | undefined => from.reduce<number | undefined>((d, n) => (d === undefined || Math.abs(n.delta) < Math.abs(d) - 1e-9 ? n.delta : d), undefined);
+  const any = nearest(near);
+  if (any === undefined) return undefined;
+  const user = nearest(near.filter(n => n.line.filter === 'user'));
+  const delta = user !== undefined && Math.abs(user) <= Math.abs(any) + USER_LINE_LEAD ? user : any;
+  return { delta, lines: near.filter(n => Math.abs(n.delta - delta) < 1e-9).map(n => n.line) };
 }
 
 /** Rounds to the nearest grid line; a grid size of 0 (or less) leaves the value alone. */

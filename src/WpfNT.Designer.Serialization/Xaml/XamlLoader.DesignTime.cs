@@ -21,7 +21,7 @@ public static partial class XamlLoader
     // d: attributes the designer reads itself: they are not property overrides.
     private static readonly HashSet<string> DesignerAttributes = new(StringComparer.Ordinal)
     {
-        "DesignWidth", "DesignHeight", "DataContext", "DesignSource", "DesignData", "DesignInstance", "IsHidden", "IsLocked", "DesignStyle",
+        "DesignWidth", "DesignHeight", "DataContext", "DesignSource", "DesignData", "DesignInstance", "IsHidden", "IsLocked", "SnapLines", "DesignStyle",
     };
 
     /// <summary>
