@@ -181,8 +181,6 @@ export class OutlinePanel {
     host.tabIndex = 0;
     host.addEventListener('keydown', e => this.keyDown(e));
     if (move) host.before(this.toolbar());
-    const aside = host.closest<HTMLElement>('#outline');
-    if (aside) resizableEdge(aside);
   }
 
   /** The node for a component id, if it is on the surface. */
@@ -461,42 +459,4 @@ export class OutlinePanel {
     enable('promote', id !== undefined && this.tree.promote(id) !== undefined);
     enable('demote', id !== undefined && this.tree.demote(id) !== undefined);
   }
-}
-
-const OUTLINE_WIDTH_KEY = 'designer.outlineWidth';
-
-/**
- * The outline's left edge widens it, as Visual Studio's Document Outline is resized, so long names are not
- * cut. The width is kept per user. Not in a panel page, where the IDE's tool window has the size.
- */
-function resizableEdge(aside: HTMLElement): void {
-  const clamp = (w: number): number => Math.max(140, Math.min(600, Math.round(w)));
-  const onEdge = (e: PointerEvent): boolean => !document.body.hasAttribute('data-panel') && e.clientX - aside.getBoundingClientRect().left <= 5;
-  try {
-    const saved = Number(localStorage.getItem(OUTLINE_WIDTH_KEY));
-    if (saved > 0) aside.style.width = `${clamp(saved)}px`;
-  } catch { /* no storage: the default width */ }
-  let resizing: { pointer: number; x: number; width: number } | undefined;
-  aside.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || !onEdge(e)) return;
-    e.preventDefault();
-    e.stopPropagation();
-    aside.setPointerCapture(e.pointerId);
-    resizing = { pointer: e.pointerId, x: e.clientX, width: aside.getBoundingClientRect().width };
-  }, true);
-  aside.addEventListener('pointermove', e => {
-    if (resizing?.pointer === e.pointerId) {
-      aside.style.width = `${clamp(resizing.width + resizing.x - e.clientX)}px`;
-    } else {
-      aside.classList.toggle('outline-edge', onEdge(e));
-    }
-  });
-  const end = (e: PointerEvent): void => {
-    if (resizing?.pointer !== e.pointerId) return;
-    resizing = undefined;
-    try { localStorage.setItem(OUTLINE_WIDTH_KEY, String(aside.getBoundingClientRect().width)); } catch { /* not kept */ }
-  };
-  aside.addEventListener('pointerup', end);
-  aside.addEventListener('pointercancel', end);
-  aside.addEventListener('pointerleave', () => { if (!resizing) aside.classList.remove('outline-edge'); });
 }
