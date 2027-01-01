@@ -142,13 +142,20 @@ export function fontEditor(options: FontEditorOptions): HTMLElement {
   popup.setAttribute('aria-label', 'Font');
 
   // Preview: the control's text in the font, which the user can type over to try other text.
-  const preview = el('input', 'font-preview');
-  preview.type = 'text';
+  const preview = el('textarea', 'font-preview');
+  preview.wrap = 'off';
   preview.value = options.sample?.trim() ? options.sample : 'The quick brown fox jumps over the lazy dog';
   preview.spellcheck = false;
   preview.setAttribute('aria-label', 'Preview text');
   const previewBox = el('div', 'font-preview-box');
   previewBox.append(preview);
+  // A text of several lines has a higher box, whatever the size of the font: the rest of the popup stays in place.
+  const fitPreview = (): void => {
+    preview.rows = preview.value.split('\n').length;
+    previewBox.classList.toggle('font-preview-lines', preview.rows > 1);
+  };
+  preview.addEventListener('input', fitPreview);
+  fitPreview();
   const summary = el('div', 'font-summary');
   const head = el('div', 'font-editor-head');
   head.append(previewBox, summary);
